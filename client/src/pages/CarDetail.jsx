@@ -90,9 +90,9 @@ export default function CarDetail() {
   return (
     <div className="mx-auto max-w-[1700px] px-5 pt-8 pb-28 sm:px-8 lg:pb-12">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500">
-        <Link to="/" className="hover:text-stone-900">Home</Link>
+        <Link to="/" className="py-1.5 hover:text-stone-900">Home</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
-        <Link to="/cars" className="hover:text-stone-900">Cars</Link>
+        <Link to="/cars" className="py-1.5 hover:text-stone-900">Cars</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
         <span className="text-stone-900" aria-current="page">{car.displayName}</span>
       </nav>
@@ -144,9 +144,9 @@ export default function CarDetail() {
           {car.features?.length > 0 && (
             <section className="mt-10">
               <h2 className="font-display text-3xl text-stone-900">Features</h2>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {car.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-2.5 rounded-xl border border-stone-200/80 bg-white px-4 py-3 text-sm text-stone-700 transition hover:border-stone-300 hover:shadow-sm">
+                  <li key={feature} className="flex items-center gap-2 rounded-xl border border-stone-200/80 bg-white px-3 py-3 text-sm sm:gap-2.5 sm:px-4 text-stone-700 transition hover:border-stone-300 hover:shadow-sm">
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
                       <Check className="size-3.5" aria-hidden="true" />
                     </span>

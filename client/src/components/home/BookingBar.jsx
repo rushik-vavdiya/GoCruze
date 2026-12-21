@@ -9,9 +9,9 @@ const options = [
 ];
 
 // One search field: small label on top, big input below, icon on the left.
-function Field({ label, icon: Icon, children }) {
+function Field({ label, icon: Icon, children, className = "" }) {
   return (
-    <label className="group flex cursor-text items-center gap-3 rounded-xl px-4 py-3 transition hover:bg-stone-50 focus-within:bg-stone-50">
+    <label className={`group flex cursor-text items-center gap-3 rounded-xl px-4 py-3 transition hover:bg-stone-50 focus-within:bg-stone-50 ${className}`}>
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700">
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
@@ -102,7 +102,7 @@ export default function BookingBar() {
       </div>
 
       <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:items-center lg:gap-0">
-        <Field label="Pickup location" icon={MapPin}>
+        <Field label="Pickup location" icon={MapPin} className="sm:col-span-2 lg:col-span-1">
           <input className={input} placeholder="City, airport or area" value={location} onChange={(e) => setLocation(e.target.value)} />
         </Field>
         <DateField

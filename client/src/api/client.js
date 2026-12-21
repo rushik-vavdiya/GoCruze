@@ -1,4 +1,63 @@
-import axios from "axios";
+import axios, { getAdapter } from "axios";
+
+// Public lists are reused for a short time, and identical requests made together
+// share one network call. Changes made through the API clear this saved data.
+const CACHE_TIME = 30 * 1000;
+const cachedResponses = new Map();
+const pendingRequests = new Map();
+let cacheVersion = 0;
+const defaultAdapter = getAdapter(axios.defaults.adapter);
+const publicData = /^\/(cars|categories|locations|reviews|stats)(\/|\?|$)/;
+
+const canReuse = (config) => {
+  const method = (config.method || "get").toLowerCase();
+  const url = config.url || "";
+  return method === "get" && publicData.test(url) && !url.startsWith("/reviews/me");
+};
+
+const copyResponse = (response) => ({
+  ...response,
+  data: typeof structuredClone === "function" ? structuredClone(response.data) : response.data,
+});
+
+async function cachedAdapter(config) {
+  const method = (config.method || "get").toLowerCase();
+
+  if (method !== "get") {
+    try {
+      return await defaultAdapter(config);
+    } finally {
+      if (!String(config.url || "").startsWith("/auth/")) {
+        cacheVersion += 1;
+        cachedResponses.clear();
+        pendingRequests.clear();
+      }
+    }
+  }
+
+  if (!canReuse(config)) return defaultAdapter(config);
+
+  const auth = config.headers?.Authorization || config.headers?.authorization || "";
+  const reviewNeedsUser = String(config.url || "").startsWith("/reviews");
+  const key = `${axios.getUri(config)}|${reviewNeedsUser ? auth : ""}`;
+  const saved = cachedResponses.get(key);
+
+  if (saved && saved.expires > Date.now()) return copyResponse(saved.response);
+  if (pendingRequests.has(key)) return copyResponse(await pendingRequests.get(key));
+
+  const startedAt = cacheVersion;
+  const request = defaultAdapter(config)
+    .then((response) => {
+      if (startedAt === cacheVersion && response.status === 200) {
+        cachedResponses.set(key, { response, expires: Date.now() + CACHE_TIME });
+      }
+      return response;
+    })
+    .finally(() => pendingRequests.delete(key));
+
+  pendingRequests.set(key, request);
+  return copyResponse(await request);
+}
 
 // The access token lives only in memory (not localStorage), so page scripts
 // cannot steal it from storage. The refresh token is an httpOnly cookie.
@@ -8,7 +67,7 @@ let refreshPromise = null;
 let onSessionEnd = () => {};
 let onUserChange = () => {};
 
-export const api = axios.create({ baseURL: "/api/v1", withCredentials: true });
+export const api = axios.create({ baseURL: "/api/v1", withCredentials: true, adapter: cachedAdapter });
 
 // AuthProvider registers what to do when the session ends or the user changes
 export const setAuthHandlers = ({ sessionEnd, userChange }) => {

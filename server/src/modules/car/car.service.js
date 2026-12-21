@@ -14,6 +14,8 @@ const findCar = async (id) => {
   return car;
 };
 
+export const getOne = (id) => findCar(id);
+
 async function checkPlateIsFree(registration, carId) {
   if (!registration) return;
 
@@ -63,8 +65,6 @@ export const list = async (query) => {
     ],
   });
 };
-
-export const getOne = (id) => findCar(id);
 
 export const create = async (data, files = []) => {
   await checkPlateIsFree(data.registration);

@@ -8,23 +8,23 @@ export default function Hero({ user, onRegister }) {
   return (
     <section className="relative isolate bg-stone-900">
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <img src={heroImage} alt="" className="h-full w-full origin-[0%_65%] scale-[1.6] object-cover opacity-90" />
+        <img src={heroImage} alt="" fetchPriority="high" decoding="async" className="h-full w-full origin-[0%_65%] scale-[1.6] object-cover opacity-90" />
         <div className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/50 to-stone-950/10" />
       </div>
 
-      <div className="mx-auto max-w-[1700px] px-5 pt-20 pb-36 sm:px-8 sm:pt-28 sm:pb-44">
+      <div className="mx-auto max-w-[1700px] px-5 pt-14 pb-8 sm:px-8 sm:pt-24 lg:pt-28 lg:pb-44">
         <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs text-white backdrop-blur">
           <Star className="size-3.5 fill-amber-400 text-amber-400" />
           {ratingSummary.average} from {ratingSummary.total.toLocaleString()}+ happy trips
         </p>
-        <h1 className="mt-6 max-w-2xl font-display text-[48px] leading-[1] tracking-tight text-white sm:text-[78px]">
+        <h1 className="mt-6 max-w-2xl font-display text-[42px] leading-[1.02] tracking-tight text-white min-[400px]:text-[48px] sm:text-[64px] lg:text-[78px]">
           Drive somewhere worth remembering.
         </h1>
         <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-stone-200">
           Self-drive or with a driver. Clean cars, clear pricing and pickup points across the city.
         </p>
 
-        <div className="mt-9 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3 sm:mt-9">
           {user ? (
             <Link to="/profile" className="inline-flex h-11 items-center gap-2 rounded-md bg-amber-400 px-5 text-sm font-medium text-stone-900 transition hover:bg-amber-300">
               Open your profile <ArrowRight className="size-4" />
@@ -43,7 +43,7 @@ export default function Hero({ user, onRegister }) {
         </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 translate-y-1/2 px-5 sm:px-8">
+      <div className="px-5 pb-8 sm:px-8 sm:pb-10 lg:absolute lg:inset-x-0 lg:bottom-0 lg:translate-y-1/2 lg:pb-0">
         <BookingBar />
       </div>
     </section>

@@ -33,16 +33,17 @@ export const list = async (user, query) => {
 
   const sort = readSort(query, ["createdAt", "rating", "status"]);
 
-  const items = await Review.find(filter)
-    .populate(userFields)
-    .sort(sort)
-    .skip((page - 1) * limit)
-    .limit(limit);
-  const total = await Review.countDocuments(filter);
-
-  const [summary] = await Review.aggregate([
-    { $match: { status: "published" } },
-    { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+  const [items, total, [summary]] = await Promise.all([
+    Review.find(filter)
+      .populate(userFields)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Review.countDocuments(filter),
+    Review.aggregate([
+      { $match: { status: "published" } },
+      { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+    ]),
   ]);
 
   return {

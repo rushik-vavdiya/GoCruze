@@ -41,7 +41,7 @@ function SidebarContent({ onLogout }) {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
+                `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition lg:py-2 ${
                   isActive ? "bg-stone-800 text-stone-50" : "text-stone-400 hover:bg-stone-800/60 hover:text-stone-100"
                 }`
               }
@@ -108,7 +108,7 @@ export default function AdminLayout() {
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="rounded-md p-2 text-stone-600 hover:bg-stone-100"
+          className="grid size-11 place-items-center rounded-md text-stone-600 hover:bg-stone-100"
           aria-label="Open menu"
         >
           <Menu className="size-5" />

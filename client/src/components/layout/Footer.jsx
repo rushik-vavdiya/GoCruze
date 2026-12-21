@@ -89,11 +89,11 @@ export default function Footer() {
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex gap-3">
               <Mail className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-              <a href={`mailto:${CONTACT.email}`} className="break-all hover:text-white">{CONTACT.email}</a>
+              <a href={`mailto:${CONTACT.email}`} className="inline-block py-1.5 break-all hover:text-white">{CONTACT.email}</a>
             </li>
             <li className="flex gap-3">
               <Phone className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-              <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="hover:text-white">{CONTACT.phone}</a>
+              <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="inline-block py-1.5 hover:text-white">{CONTACT.phone}</a>
             </li>
             <li className="flex gap-3">
               <MapPin className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />

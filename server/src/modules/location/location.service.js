@@ -19,9 +19,10 @@ export const list = async (query) => {
   if (query.city) filter["address.city"] = sameText(query.city);
   if (query.active) filter.active = query.active === "true";
 
-  const locations = await Location.find(filter).sort({ name: 1 });
-
-  const carCounts = await Car.aggregate([{ $group: { _id: "$locationId", count: { $sum: 1 } } }]);
+  const [locations, carCounts] = await Promise.all([
+    Location.find(filter).sort({ name: 1 }),
+    Car.aggregate([{ $group: { _id: "$locationId", count: { $sum: 1 } } }]),
+  ]);
   const countById = {};
   for (const row of carCounts) {
     countById[String(row._id)] = row.count;

@@ -151,24 +151,26 @@ export default function BrowseCars() {
             label="Search cars"
             className="flex-1"
           />
-          <select
-            value={sort}
-            onChange={(e) => setFilter("sort", e.target.value === "newest" ? "" : e.target.value)}
-            className={`${control} md:w-56`}
-            aria-label="Sort cars"
-          >
-            {sortOptions.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 transition hover:border-stone-400 lg:hidden"
-          >
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-            Filters{activeCount > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-xs text-stone-900">{activeCount}</span>}
-          </button>
+          <div className="flex gap-3">
+            <select
+              value={sort}
+              onChange={(e) => setFilter("sort", e.target.value === "newest" ? "" : e.target.value)}
+              className={`${control} min-w-0 flex-1 md:w-56 md:flex-none`}
+              aria-label="Sort cars"
+            >
+              {sortOptions.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 transition hover:border-stone-400 lg:hidden"
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              Filters{activeCount > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-xs text-stone-900">{activeCount}</span>}
+            </button>
+          </div>
         </div>
 
         {(chips.length > 0 || from || to) && (

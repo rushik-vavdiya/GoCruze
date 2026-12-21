@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Gamepad2, X } from "lucide-react";
 
 // "Play game" button at the bottom right. It opens the GoCruze driving game in a chat-style panel.
 export default function GameWidget() {
   const [open, setOpen] = useState(false);
   const frameRef = useRef(null);
+  // car pages have a fixed price bar at the bottom on phones
+  const onCarPage = /^\/cars\/[^/]+/.test(useLocation().pathname);
 
   useEffect(() => {
     if (!open) return;
@@ -14,7 +17,7 @@ export default function GameWidget() {
   }, [open]);
 
   return (
-    <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6">
+    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${onCarPage ? "bottom-24" : "bottom-5"}`}>
       {open && (
         <section
           role="dialog"
@@ -55,12 +58,12 @@ export default function GameWidget() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open ? "Close game" : "Play game"}
-        className="group inline-flex h-14 items-center gap-2.5 rounded-full bg-stone-900 px-5 text-sm font-semibold text-white shadow-[0_14px_34px_-10px_rgba(28,25,23,0.55)] ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-stone-800 hover:shadow-[0_18px_40px_-10px_rgba(28,25,23,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+        className="group inline-flex size-14 items-center justify-center gap-2.5 rounded-full bg-stone-900 text-sm sm:h-14 sm:w-auto sm:px-5 font-semibold text-white shadow-[0_14px_34px_-10px_rgba(28,25,23,0.55)] ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-stone-800 hover:shadow-[0_18px_40px_-10px_rgba(28,25,23,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
       >
         <span className="grid size-8 place-items-center rounded-full bg-amber-400 text-stone-900 transition-transform duration-300 group-hover:rotate-12">
           {open ? <X className="size-4" aria-hidden="true" /> : <Gamepad2 className="size-4" aria-hidden="true" />}
         </span>
-        {open ? "Close game" : "Play game"}
+        <span className="hidden sm:inline">{open ? "Close game" : "Play game"}</span>
       </button>
     </div>
   );

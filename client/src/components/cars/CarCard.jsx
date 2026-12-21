@@ -3,6 +3,7 @@ import { CarFront, Fuel, MapPin, Settings2, Users } from "lucide-react";
 import { formatRupees } from "../../utils/format.js";
 import AvailabilityBadge from "./AvailabilityBadge.jsx";
 import { capitalize, shownPlan } from "./filterOptions.js";
+import { imageUrl } from "../../utils/image.js";
 
 // Car card for lists. `drive` picks the price for that driving option. `query` is added to the detail link.
 export default function CarCard({ car, drive = "", query = "" }) {
@@ -16,9 +17,10 @@ export default function CarCard({ car, drive = "", query = "" }) {
         {car.images?.[0]?.url ? (
           <Link to={link} className="block h-full w-full" tabIndex={-1} aria-hidden="true">
             <img
-              src={car.images[0].url}
+              src={imageUrl(car.images[0].url, 800)}
               alt={car.displayName}
               loading="lazy"
+              decoding="async"
               className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${bookable ? "" : "grayscale"}`}
             />
           </Link>

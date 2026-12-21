@@ -32,7 +32,7 @@ export default function FeaturedCars() {
   }, [load]);
 
   return (
-    <section id="cars" className="scroll-mt-20 bg-white py-20">
+    <section id="cars" className="scroll-mt-20 bg-white py-14 sm:py-20">
       <div className="mx-auto max-w-[1700px] px-5 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Popular rides" title="Hand-picked and ready" text="Every car is cleaned, inspected and insured before each trip." />
@@ -51,9 +51,11 @@ export default function FeaturedCars() {
           ) : cars.length === 0 ? (
             <EmptyState title="No cars yet" text="Cars will appear here once they are added to the fleet." />
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
               {cars.map((car) => (
-                <CarCard key={car._id} car={car} />
+                <div key={car._id} className="w-[82%] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                  <CarCard car={car} />
+                </div>
               ))}
             </div>
           )}

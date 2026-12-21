@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CarFront, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { imageUrl } from "../../utils/image.js";
 
 // Car photos with thumbnails and a full-screen view. `images` is [{ url }], `name` is used for alt text.
 export default function CarGallery({ images = [], name }) {
@@ -40,7 +41,7 @@ export default function CarGallery({ images = [], name }) {
     <div>
       <div className="group relative mx-auto aspect-square w-full max-w-[460px] overflow-hidden rounded-3xl bg-stone-100 shadow-[0_18px_50px_-30px_rgba(28,25,23,0.45)] ring-1 ring-stone-900/5">
         <button type="button" onClick={() => setOpen(true)} className="relative block h-full w-full overflow-hidden" aria-label={`Open ${name} photo ${photo + 1} full screen`}>
-          <img src={images[photo].url} alt={`${name}, photo ${photo + 1}`} className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.01]" />
+          <img src={imageUrl(images[photo].url, 1000)} alt={`${name}, photo ${photo + 1}`} decoding="async" className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.01]" />
         </button>
         <span className="pointer-events-none absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-stone-950/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
           <Expand className="size-3.5" aria-hidden="true" />
@@ -59,7 +60,7 @@ export default function CarGallery({ images = [], name }) {
               aria-current={i === photo ? "true" : undefined}
               className={`h-20 w-28 shrink-0 overflow-hidden rounded-xl transition-all duration-200 ${i === photo ? "ring-2 ring-stone-900 ring-offset-2" : "opacity-65 ring-1 ring-stone-200 hover:opacity-100 hover:ring-stone-300"}`}
             >
-              <img src={img.url} alt="" className="h-full w-full object-cover" />
+              <img src={imageUrl(img.url, 240)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -80,7 +81,7 @@ export default function CarGallery({ images = [], name }) {
                   <ChevronLeft className="size-6" aria-hidden="true" />
                 </button>
               )}
-              <img src={images[photo].url} alt={`${name}, photo ${photo + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
+              <img src={imageUrl(images[photo].url, 1600)} alt={`${name}, photo ${photo + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
               {count > 1 && (
                 <button type="button" onClick={() => move(1)} className="absolute right-3 z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6" aria-label="Next photo">
                   <ChevronRight className="size-6" aria-hidden="true" />

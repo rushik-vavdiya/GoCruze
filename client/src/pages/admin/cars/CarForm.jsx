@@ -136,10 +136,11 @@ export default function CarForm() {
   useEffect(() => {
     async function load() {
       try {
-        const categoryData = await carApi.getCategories();
+        const [categoryData, locationData] = await Promise.all([
+          carApi.getCategories(),
+          carApi.getLocations(),
+        ]);
         setCategories(categoryData.items);
-
-        const locationData = await carApi.getLocations();
         setLocations(locationData.items);
 
         if (isEdit) {

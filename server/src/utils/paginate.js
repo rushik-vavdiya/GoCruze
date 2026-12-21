@@ -55,14 +55,15 @@ export async function pageOfQuery(model, filter, query, { sort, populate = [] } 
   let find = model.find(filter).sort(sort || { createdAt: -1 });
   for (const item of populate) find = find.populate(item);
 
-  const total = await model.countDocuments(filter);
+  if (!wantsAll) find = find.skip((page - 1) * limit).limit(limit);
+
+  // Load the rows and count them at the same time.
+  const [items, total] = await Promise.all([find, model.countDocuments(filter)]);
 
   if (wantsAll) {
-    const items = await find;
     return { items, total, page: 1, limit: total, pages: 1 };
   }
 
-  const items = await find.skip((page - 1) * limit).limit(limit);
   return {
     items,
     total,
