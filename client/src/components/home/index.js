@@ -1,0 +1,9 @@
+export { default as Hero } from "./Hero.jsx";
+export { default as Stats } from "./Stats.jsx";
+export { default as Categories } from "./Categories.jsx";
+export { default as FeaturedCars } from "./FeaturedCars.jsx";
+export { default as HowItWorks } from "./HowItWorks.jsx";
+export { default as WhyUs } from "./WhyUs.jsx";
+export { default as Reviews } from "./Reviews.jsx";
+export { default as CallToAction } from "./CallToAction.jsx";
+export { default as FaqTeaser } from "./FaqTeaser.jsx";
