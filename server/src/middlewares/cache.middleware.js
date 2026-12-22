@@ -1,5 +1,8 @@
 // Keeps public list responses in memory for a short time, so repeat requests
 // do not wait for the database again. Any successful change clears the saved responses.
+// Responses are saved already serialized (no repeat JSON.stringify), carry an ETag
+// (304 when nothing changed) and Cache-Control so browsers and CDNs can reuse them.
+import { createHash } from "node:crypto";
 
 const TTL = 60 * 1000;
 const cache = new Map();
@@ -10,6 +13,17 @@ const publicList = /^\/api\/v1\/(cars|categories|locations|reviews|stats)(\/|$)/
 export function clearDataCache() {
   version += 1;
   cache.clear();
+}
+
+function sendSaved(req, res, saved, state) {
+  res.set({
+    "X-Data-Cache": state,
+    ETag: saved.etag,
+    "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+    "Content-Type": "application/json; charset=utf-8",
+  });
+  if (req.get("if-none-match") === saved.etag) return res.status(304).end();
+  return res.status(saved.status).send(saved.json);
 }
 
 export function cachePublicData(req, res, next) {
@@ -33,19 +47,19 @@ export function cachePublicData(req, res, next) {
 
   const key = req.originalUrl;
   const saved = cache.get(key);
-  if (saved && saved.expires > Date.now()) {
-    res.set("X-Data-Cache", "HIT");
-    return res.status(saved.status).json(saved.body);
-  }
+  if (saved && saved.expires > Date.now()) return sendSaved(req, res, saved, "HIT");
 
   const startedAt = version;
   const sendJson = res.json.bind(res);
   res.json = (body) => {
     if (res.statusCode === 200 && startedAt === version) {
       if (cache.size > 200) cache.clear();
-      cache.set(key, { status: res.statusCode, body, expires: Date.now() + TTL });
+      const json = JSON.stringify(body);
+      const etag = `"${createHash("sha1").update(json).digest("base64url")}"`;
+      const entry = { status: 200, json, etag, expires: Date.now() + TTL };
+      cache.set(key, entry);
+      return sendSaved(req, res, entry, "MISS");
     }
-    res.set("X-Data-Cache", "MISS");
     return sendJson(body);
   };
 

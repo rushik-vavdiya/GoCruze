@@ -35,6 +35,7 @@ export const list = async (query = {}) => {
   const sort = readSort(query, ["name", "slug", "createdAt", "active"], { name: 1 });
   return pageOfQuery(Category, filter, query, {
     sort,
+    lean: true,
     populate: [{ path: "parentId", select: "name" }],
   });
 };

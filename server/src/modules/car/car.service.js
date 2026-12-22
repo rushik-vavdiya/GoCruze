@@ -59,6 +59,7 @@ export const list = async (query) => {
   const sort = readSort(query, ["displayName", "year", "createdAt", "registration", "seats", "status"]);
   return pageOfQuery(Car, filter, query, {
     sort,
+    lean: true,
     populate: [
       { path: "categoryId", select: "name slug" },
       { path: "locationId", select: "name address" },

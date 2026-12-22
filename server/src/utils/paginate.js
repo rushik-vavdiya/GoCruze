@@ -49,13 +49,14 @@ export function pageOfList(items, query = {}) {
 }
 
 // Runs a database query for one page and counts all matching rows.
-export async function pageOfQuery(model, filter, query, { sort, populate = [] } = {}) {
+export async function pageOfQuery(model, filter, query, { sort, populate = [], lean = false } = {}) {
   const { wantsAll, page, limit } = readPaging(query);
 
   let find = model.find(filter).sort(sort || { createdAt: -1 });
   for (const item of populate) find = find.populate(item);
 
   if (!wantsAll) find = find.skip((page - 1) * limit).limit(limit);
+  if (lean) find = find.lean(); // plain objects: much faster for read-only lists
 
   // Load the rows and count them at the same time.
   const [items, total] = await Promise.all([find, model.countDocuments(filter)]);

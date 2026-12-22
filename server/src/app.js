@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import compression from "compression";
 import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import v1Routes from "./routes/v1.routes.js";
@@ -13,6 +14,7 @@ const app = express();
 app.set("trust proxy", 1); // correct client IP behind Vercel / Render / nginx
 app.disable("x-powered-by");
 
+app.use(compression()); // gzip/brotli-style shrinking of JSON responses
 app.use(helmet());
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 app.use(express.json({ limit: "100kb" }));

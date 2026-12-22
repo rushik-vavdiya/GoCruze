@@ -11,11 +11,13 @@
     "seed": "node scripts/seed.js",
     "import-cars": "node scripts/import-cars.js",
     "add-per-km": "node scripts/add-per-km-plans.js",
-    "add-bookings": "node scripts/add-booking-data.js"
+    "add-bookings": "node scripts/add-booking-data.js",
+    "add-category-images": "node scripts/add-category-images.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.12.0",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "country-state-city": "^3.2.1",
