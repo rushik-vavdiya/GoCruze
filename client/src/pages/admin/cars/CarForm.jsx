@@ -326,7 +326,7 @@ export default function CarForm() {
 
       <div className="mt-3 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{isEdit ? "Edit car" : "Add a new car"}</h1>
+          <h1 className="font-display text-4xl leading-tight tracking-tight text-stone-900 sm:text-5xl">{isEdit ? "Edit car" : "Add a new car"}</h1>
           <p className="mt-1 text-sm text-stone-500">
             {isEdit ? `Update the details of ${form.displayName}.` : "Fill in the details below. Fields with * are required."}
           </p>
@@ -600,6 +600,14 @@ export default function CarForm() {
               />
             </div>
           </Section>
+        </div>
+      </div>
+
+      <div className="sticky bottom-4 z-10 mt-8 flex items-center justify-between gap-3 rounded-full bg-stone-900 px-3 py-2.5 pl-6 text-white shadow-xl">
+        <p className="hidden text-sm text-stone-300 sm:block">{isEdit ? "Save your changes when you are done." : "Check the details, then add the car."}</p>
+        <div className="ml-auto flex gap-2">
+          <Button variant="ghost" onClick={() => navigate("/admin/cars")} className="!text-white hover:!bg-white/10">Cancel</Button>
+          <Button type="submit" variant="accent" loading={saving}>{isEdit ? "Save changes" : "Add car"}</Button>
         </div>
       </div>
 

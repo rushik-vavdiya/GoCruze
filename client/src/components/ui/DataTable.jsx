@@ -78,7 +78,7 @@ export default function DataTable({
                     <th
                       key={column.key}
                       scope="col"
-                      className={`px-5 pb-1 text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-stone-500 uppercase ${column.className || ""}`}
+                      className={`px-4 pb-1 text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-stone-500 uppercase ${column.className || ""}`}
                       aria-sort={active ? (sortDown ? "descending" : "ascending") : undefined}
                     >
                       {column.sortable && onSort ? (
@@ -108,7 +108,7 @@ export default function DataTable({
                 ? skeletonRows.map((index) => (
                     <tr key={index}>
                       {columns.map((column, i) => (
-                        <td key={column.key} className={`bg-white px-5 py-5 ${i === 0 ? "rounded-l-2xl" : ""} ${!actions && !onRowClick && i === columns.length - 1 ? "rounded-r-2xl" : ""}`}>
+                        <td key={column.key} className={`bg-white px-4 py-5 ${i === 0 ? "rounded-l-2xl" : ""} ${!actions && !onRowClick && i === columns.length - 1 ? "rounded-r-2xl" : ""}`}>
                           <Skeleton className="h-4 w-full max-w-[160px]" />
                         </td>
                       ))}
@@ -124,7 +124,7 @@ export default function DataTable({
                       {columns.map((column, i) => (
                         <td
                           key={column.key}
-                          className={`bg-white px-5 py-4 align-middle transition duration-200 group-hover/row:bg-amber-50/70 group-focus-visible/row:bg-amber-50 ${i === 0 ? "rounded-l-2xl shadow-[inset_3px_0_0_transparent] group-hover/row:shadow-[inset_3px_0_0_#fbbf24]" : ""} ${!actions && !onRowClick && i === columns.length - 1 ? "rounded-r-2xl" : ""} ${column.className || ""}`}
+                          className={`bg-white px-4 py-4 align-middle transition duration-200 group-hover/row:bg-amber-50/70 group-focus-visible/row:bg-amber-50 ${i === 0 ? "rounded-l-2xl shadow-[inset_3px_0_0_transparent] group-hover/row:shadow-[inset_3px_0_0_#fbbf24]" : ""} ${!actions && !onRowClick && i === columns.length - 1 ? "rounded-r-2xl" : ""} ${column.className || ""}`}
                         >
                           {cell(column, row)}
                         </td>
