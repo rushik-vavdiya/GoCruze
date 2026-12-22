@@ -124,6 +124,13 @@ export const create = async (userId, data) => {
 
 export const listMine = (userId) => Booking.find({ userId }).populate(carFields).sort({ startDate: -1 });
 
+// Lists only show the first car photo, so the other photos are not sent.
+const listCarFields = {
+  path: "carId",
+  select: { displayName: 1, registration: 1, images: { $slice: 1 }, locationId: 1 },
+  populate: { path: "locationId", select: "name" },
+};
+
 export const listAll = async (query) => {
   const filter = {};
   if (query.status) filter.status = String(query.status);
@@ -146,7 +153,7 @@ export const listAll = async (query) => {
   return pageOfQuery(Booking, filter, query, {
     sort,
     lean: true,
-    populate: [carFields, { path: "userId", select: "name email phone" }],
+    populate: [listCarFields, { path: "userId", select: "name email phone" }],
   });
 };
 

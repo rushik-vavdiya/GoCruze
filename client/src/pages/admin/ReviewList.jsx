@@ -77,31 +77,31 @@ export default function ReviewList() {
     {
       key: "customer",
       label: "Customer",
+      className: "whitespace-nowrap",
       render: (review) => (
         <div className="flex items-center gap-3">
           <Avatar user={review.userId} size="sm" />
-          <span className="font-medium text-stone-900">{review.userId?.name || "User removed"}</span>
+          <div>
+            <p className="font-medium text-stone-900">{review.userId?.name || "User removed"}</p>
+            <p className="text-xs text-stone-500">{showDate(review.createdAt)}</p>
+          </div>
         </div>
-      ),
-    },
-    {
-      key: "rating",
-      label: "Rating",
-      sortable: true,
-      render: (review) => (
-        <span className="inline-flex items-center gap-1 text-amber-700">
-          <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-          {review.rating}
-        </span>
       ),
     },
     {
       key: "comment",
       label: "Review",
-      render: (review) => <p className="max-w-md text-stone-600">{review.comment || "No comment"}</p>,
+      className: "min-w-[280px]",
+      render: (review) => (
+        <div>
+          <div className="flex items-center gap-0.5" role="img" aria-label={`${review.rating} out of 5 stars`}>
+            {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= review.rating ? "fill-amber-400 text-amber-400" : "text-stone-300"}`} aria-hidden="true" />)}
+          </div>
+          <p className="mt-1 max-w-xl text-stone-600">{review.comment || "No comment"}</p>
+        </div>
+      ),
     },
-    { key: "createdAt", label: "Date", sortable: true, render: (review) => <span className="whitespace-nowrap text-stone-500">{showDate(review.createdAt)}</span> },
-    { key: "status", label: "Status", sortable: true, render: (review) => <StatusBadge status={review.status} /> },
+    { key: "status", label: "Status", sortable: true, className: "whitespace-nowrap", render: (review) => <StatusBadge status={review.status} /> },
   ];
 
   return (
@@ -113,7 +113,15 @@ export default function ReviewList() {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs label="Review status" tabs={tabs} value={status} onChange={(value) => list.setFilter("status", value)} />
-        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by customer or comment" label="Search reviews" className="lg:w-80" />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by customer or comment" label="Search reviews" className="sm:w-72" />
+          <select value={list.sort} onChange={(e) => list.setSort(e.target.value)} aria-label="Sort reviews" className="h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none focus:border-stone-900">
+            <option value="">Newest first</option>
+            <option value="createdAt">Oldest first</option>
+            <option value="-rating">Highest rating</option>
+            <option value="rating">Lowest rating</option>
+          </select>
+        </div>
       </div>
 
       <DataTable

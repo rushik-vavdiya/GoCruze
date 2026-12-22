@@ -5,7 +5,16 @@ import { User } from "../user/user.model.js";
 import { Car } from "../car/car.model.js";
 import { Driver } from "../driver/driver.model.js";
 import { uploadFile, deleteImages } from "../upload/upload.service.js";
-import { pageOfList, readSort, searchRegex, sortList } from "../../utils/paginate.js";
+import { pageOfList, readPaging, readSort, searchRegex, sortList } from "../../utils/paginate.js";
+
+const kindNames = {
+  licence: "Driving licence",
+  idProof: "ID proof",
+  insurance: "Insurance",
+  registration: "Registration certificate",
+  pollution: "Pollution certificate",
+  other: "Other",
+};
 
 function isAdmin(user) {
   return user.role === ROLES.ADMIN;
@@ -192,10 +201,35 @@ export async function getDocuments(query) {
     filter.reviewStatus = String(query.reviewStatus);
   }
 
-  const documents = await Document.find(filter)
-    .populate("uploadedBy", "name email")
-    .sort({ createdAt: -1 })
-    .lean();
+  // Search: find the matching owners / uploaders first (small queries), then filter in the database.
+  const search = searchRegex(query.search);
+  if (search) {
+    const [users, cars, drivers] = await Promise.all([
+      User.find({ $or: [{ name: search }, { email: search }] }, "_id").lean(),
+      Car.find({ $or: [{ displayName: search }, { registration: search }] }, "_id").lean(),
+      Driver.find({ name: search }, "_id").lean(),
+    ]);
+    const userIds = users.map((u) => u._id);
+    const matchKinds = Object.keys(kindNames).filter((k) => search.test(k) || search.test(kindNames[k]));
+    filter.$or = [
+      { ownerType: "user", ownerId: { $in: userIds } },
+      { ownerType: "car", ownerId: { $in: cars.map((c) => c._id) } },
+      { ownerType: "driver", ownerId: { $in: drivers.map((d) => d._id) } },
+      { uploadedBy: { $in: userIds } },
+      { kind: { $in: matchKinds } },
+      ...["user", "car", "driver"].filter((t) => search.test(t)).map((t) => ({ ownerType: t })),
+    ];
+  }
+
+  const sort = readSort(query, ["createdAt", "expiresAt", "kind", "reviewStatus", "ownerName"]);
+  const byOwnerName = "ownerName" in sort;
+
+  // One page from the database; only the owner names of that page are looked up.
+  const paged = byOwnerName ? { ...query, page: undefined, limit: undefined } : query;
+  const { wantsAll, page, limit } = readPaging(paged);
+  let find = Document.find(filter).populate("uploadedBy", "name email").sort(byOwnerName ? { createdAt: -1 } : { ...sort, _id: -1 }).lean();
+  if (!wantsAll) find = find.skip((page - 1) * limit).limit(limit);
+  const [documents, total] = await Promise.all([find, Document.countDocuments(filter)]);
 
   // Look up every owner name with 3 queries in total (not one query per document)
   const idsOf = (type) => [...new Set(documents.filter((d) => d.ownerType === type).map((d) => String(d.ownerId)))];
@@ -217,16 +251,19 @@ export async function getDocuments(query) {
 
   let items = documents.map((document) => ({ ...document, id: String(document._id), ownerName: ownerNameOf(document) }));
 
-  const search = searchRegex(query.search);
-  if (search) {
-    items = items.filter((document) =>
-      [document.ownerName, document.kind, document.ownerType, document.uploadedBy?.name, document.uploadedBy?.email]
-        .some((value) => value && search.test(String(value)))
-    );
+  // Sorting by owner name is the only sort the database cannot do, so it works on the full list.
+  if (byOwnerName) {
+    items = sortList(items, sort);
+    return pageOfList(items, query);
   }
 
-  items = sortList(items, readSort(query, ["createdAt", "expiresAt", "kind", "ownerName", "reviewStatus"]));
-  return pageOfList(items, query);
+  return {
+    items,
+    total,
+    page: wantsAll ? 1 : page,
+    limit: wantsAll ? total : limit,
+    pages: wantsAll ? 1 : Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export async function getDocument(user, id) {

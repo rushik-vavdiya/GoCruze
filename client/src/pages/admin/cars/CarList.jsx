@@ -10,11 +10,12 @@ import DataTable from "../../../components/ui/DataTable.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
 import SearchInput from "../../../components/ui/SearchInput.jsx";
 import useListParams from "../../../hooks/useListParams.js";
+import { imageUrl } from "../../../utils/image.js";
 import { getErrorMessage } from "../../../utils/errors.js";
 import { lowestPlan, planLabel } from "../../../utils/format.js";
 
 const control =
-  "h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
+  "h-11 rounded-full border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
 
 // Admin list of cars with search, filters, sorting and pages kept in the address.
 export default function CarList() {
@@ -66,32 +67,30 @@ export default function CarList() {
       key: "displayName",
       label: "Car",
       sortable: true,
+      className: "min-w-[230px]",
       render: (car) => (
         <div className="flex items-center gap-3">
-          <div className="hidden h-10 w-14 shrink-0 overflow-hidden rounded bg-stone-100 sm:block">
-            {car.images?.[0] && <img loading="lazy" src={car.images[0].url} alt="" className="h-full w-full object-cover" />}
+          <div className="h-12 w-[72px] shrink-0 overflow-hidden rounded-lg bg-stone-100">
+            {car.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 160)} alt="" className="h-full w-full object-cover" />}
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-medium text-stone-900">{car.displayName}</p>
-            <p className="text-xs text-stone-500 capitalize">
-              {car.year} · {car.fuel} · {car.transmission} · {car.seats} seats
-            </p>
+            <p className="text-xs text-stone-500 capitalize">{car.year} · {car.fuel} · {car.seats} seats{car.categoryId?.name ? ` · ${car.categoryId.name}` : ""}</p>
+            <div className="mt-1"><StatusBadge status={car.status} /></div>
           </div>
         </div>
       ),
     },
-    { key: "registration", label: "Number plate", sortable: true, render: (car) => <NumberPlate value={car.registration} /> },
-    { key: "category", label: "Category", render: (car) => car.categoryId?.name || "—" },
-    { key: "location", label: "Location", render: (car) => car.locationId?.name || "—" },
+    { key: "registration", label: "Number plate", sortable: true, className: "whitespace-nowrap", render: (car) => <NumberPlate value={car.registration} /> },
     {
       key: "price",
       label: "From",
+      className: "whitespace-nowrap",
       render: (car) => {
         const plan = lowestPlan(car);
-        return <span className="tabular-nums">{plan ? planLabel(plan) : "—"}</span>;
+        return <span className="font-medium tabular-nums">{plan ? planLabel(plan) : "—"}</span>;
       },
     },
-    { key: "status", label: "Status", sortable: true, render: (car) => <StatusBadge status={car.status} /> },
   ];
 
   return (
@@ -106,8 +105,8 @@ export default function CarList() {
         </Link>
       </PageHeader>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by name, number plate or location" label="Search cars" className="flex-1" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by name, number plate or location" label="Search cars" className="min-w-[260px] flex-1" />
         <select value={status} onChange={(e) => list.setFilter("status", e.target.value)} className={control} aria-label="Filter by status">
           <option value="">All statuses</option>
           <option value="available">Available</option>

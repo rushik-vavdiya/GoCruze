@@ -7,7 +7,7 @@ import mongoose from "mongoose";
 import { connectDatabase } from "../src/config/database.js";
 import { Car } from "../src/modules/car/car.model.js";
 import { uploadImage, deleteImages } from "../src/modules/upload/upload.service.js";
-import { carPhotos } from "./seed-data/car-photos.js";
+import { carPhotos, carCreatedAt } from "./seed-data/car-photos.js";
 
 async function download(url) {
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -44,6 +44,10 @@ async function run() {
     const old = car.images;
     car.images = images;
     await car.save();
+    if (carCreatedAt[registration]) {
+      // write straight to the collection so Mongoose does not reset the created date
+      await Car.collection.updateOne({ _id: car._id }, { $set: { createdAt: new Date(carCreatedAt[registration]) } });
+    }
     await deleteImages(old);
     console.log(`Updated ${car.displayName}: ${images.length} photos on Cloudinary`);
   }

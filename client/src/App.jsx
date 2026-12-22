@@ -18,6 +18,8 @@ const Invoice = lazy(() => import("./pages/Invoice.jsx"));
 const MyDocuments = lazy(() => import("./pages/MyDocuments.jsx"));
 const About = lazy(() => import("./pages/About.jsx"));
 const Contact = lazy(() => import("./pages/Contact.jsx"));
+const Helicopter = lazy(() => import("./pages/Helicopter.jsx"));
+const Convoy = lazy(() => import("./pages/Convoy.jsx"));
 const Faq = lazy(() => import("./pages/Faq.jsx"));
 const DriverApply = lazy(() => import("./pages/DriverApply.jsx"));
 const BrowseCars = lazy(() => import("./pages/BrowseCars.jsx"));
@@ -32,6 +34,7 @@ const DriverList = lazy(() => import("./pages/admin/DriverList.jsx"));
 const CategoryList = lazy(() => import("./pages/admin/CategoryList.jsx"));
 const DriverDetail = lazy(() => import("./pages/admin/DriverDetail.jsx"));
 const BookingDetail = lazy(() => import("./pages/admin/BookingDetail.jsx"));
+const ServicePages = lazy(() => import("./pages/admin/ServicePages.jsx"));
 const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
@@ -62,6 +65,8 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faq" element={<Faq />} />
+          <Route path="/helicopter" element={<Helicopter />} />
+          <Route path="/convoy" element={<Convoy />} />
 
           {/* Old page links still work: they open the popup */}
           <Route path="/login" element={<Navigate to="/?auth=login" replace />} />
@@ -104,6 +109,7 @@ export default function App() {
             <Route path="documents" element={<DocumentList />} />
             <Route path="reviews" element={<ReviewList />} />
             <Route path="messages" element={<MessageList />} />
+            <Route path="services" element={<ServicePages />} />
             <Route path="users" element={<AdminUsers />} />
           </Route>
         </Route>

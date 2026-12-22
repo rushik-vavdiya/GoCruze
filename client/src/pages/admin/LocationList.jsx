@@ -68,23 +68,37 @@ export default function LocationList() {
       key: "name",
       label: "Location",
       sortable: true,
+      className: "min-w-[220px]",
       render: (location) => (
-        <div>
-          <p className="font-medium text-stone-900">{location.name}</p>
-          {location.address?.pincode && <p className="text-xs text-stone-500">Pincode {location.address.pincode}</p>}
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><MapPin className="size-5" aria-hidden="true" /></span>
+          <div>
+            <p className="font-medium text-stone-900">{location.name}</p>
+            {location.address?.pincode && <p className="text-xs text-stone-500">Pincode {location.address.pincode}</p>}
+          </div>
         </div>
       ),
     },
-    { key: "address.city", label: "City", sortable: true, render: (location) => location.address?.city || "—" },
-    { key: "address.state", label: "State", sortable: true, render: (location) => location.address?.state || "—" },
-    { key: "country", label: "Country", render: (location) => location.address?.country || "—" },
-    { key: "carCount", label: "Cars", sortable: true, render: (location) => <span className="tabular-nums">{location.carCount}</span> },
+    {
+      key: "address.city",
+      label: "City",
+      sortable: true,
+      render: (location) => (
+        <div>
+          <p className="text-stone-800">{location.address?.city || "—"}</p>
+          <p className="text-xs text-stone-500">{[location.address?.state, location.address?.country].filter(Boolean).join(", ")}</p>
+        </div>
+      ),
+    },
+    { key: "carCount", label: "Cars", sortable: true, className: "whitespace-nowrap", render: (location) => <span className="tabular-nums">{location.carCount} {location.carCount === 1 ? "car" : "cars"}</span> },
     {
       key: "active",
       label: "Status",
       sortable: true,
+      className: "whitespace-nowrap",
       render: (location) => (
-        <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${location.active ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${location.active ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"}`}>
+          <span className="size-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
           {location.active ? "Open" : "Closed"}
         </span>
       ),
@@ -93,7 +107,7 @@ export default function LocationList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Locations" description="Branches where customers pick up and return cars.">
+      <PageHeader title="Locations" description="Branches where customers pick up and return cars. Click a location to edit it.">
         <Button onClick={openAdd}>
           <Plus className="size-4" aria-hidden="true" />
           Add location
@@ -105,7 +119,7 @@ export default function LocationList() {
         <select
           value={active}
           onChange={(e) => list.setFilter("active", e.target.value)}
-          className="h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none focus:border-stone-900"
+          className="h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none focus:border-stone-900"
           aria-label="Filter by status"
         >
           <option value="">All locations</option>
@@ -126,6 +140,7 @@ export default function LocationList() {
         emptyIcon={MapPin}
         emptyTitle="No locations found"
         emptyText={list.get("search") ? "Try a different search." : "Add your first pickup branch."}
+        onRowClick={(location) => { setEditing(location); setModalOpen(true); }}
         actions={(location) => [
           { label: "Edit", icon: Pencil, onClick: () => { setEditing(location); setModalOpen(true); } },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(location) },

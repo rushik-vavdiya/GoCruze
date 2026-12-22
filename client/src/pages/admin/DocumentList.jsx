@@ -12,6 +12,8 @@ import Pagination from "../../components/ui/Pagination.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { imageUrl } from "../../utils/image.js";
+
 
 const tabs = [
   { value: "", label: "All" },
@@ -36,7 +38,7 @@ const ownerLabels = {
 };
 
 const control =
-  "h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
+  "h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
 
 function isPdf(url = "") {
   return url.toLowerCase().endsWith(".pdf");
@@ -139,7 +141,7 @@ export default function DocumentList() {
             {isPdf(document.file?.url) ? (
               <span className="text-xs font-bold text-red-700">PDF</span>
             ) : (
-              <img loading="lazy" src={document.file?.url} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={imageUrl(document.file?.url, 160)} alt="" className="h-full w-full object-cover" />
             )}
           </div>
           <div>
@@ -162,16 +164,17 @@ export default function DocumentList() {
     },
     {
       key: "createdAt",
-      label: "Uploaded",
+      label: "Dates",
       sortable: true,
+      className: "whitespace-nowrap",
       render: (document) => (
         <div>
-          <p>{formatDate(document.createdAt)}</p>
+          <p>Uploaded {formatDate(document.createdAt)}</p>
           <p className="text-xs text-stone-500">by {document.uploadedBy?.name || "Unknown"}</p>
+          <div className="mt-0.5 text-xs"><ExpiryText date={document.expiresAt} /></div>
         </div>
       ),
     },
-    { key: "expiresAt", label: "Expires", sortable: true, render: (document) => <ExpiryText date={document.expiresAt} /> },
     {
       key: "reviewStatus",
       label: "Status",
@@ -179,8 +182,12 @@ export default function DocumentList() {
       render: (document) => (
         <div>
           <StatusBadge status={document.reviewStatus} />
-          {document.reviewStatus === "rejected" && document.rejectReason && (
-            <p className="mt-1 max-w-[180px] text-xs text-stone-500">{document.rejectReason}</p>
+          {document.reviewStatus === "rejected" && document.rejectReason && <p className="mt-1 max-w-[180px] text-xs text-stone-500">{document.rejectReason}</p>}
+          {document.reviewStatus === "pending" && (
+            <div className="mt-2 flex gap-1.5">
+              <button type="button" onClick={() => handleVerify(document)} className="inline-flex h-8 items-center gap-1 rounded-full bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-700"><Check className="size-3" aria-hidden="true" /> Verify</button>
+              <button type="button" onClick={() => { setRejecting(document); setReason(""); }} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
+            </div>
           )}
         </div>
       ),

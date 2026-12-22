@@ -169,4 +169,35 @@ export const carPhotos = {
     "mahindra-scorpio-n_rppyzi.jpg?v=1797931336",
     "mahindra-scorpio-n_p6epot.jpg?v=1797931066",
   ], base2),
+  GJ01TR1201: f([
+    "white-force-traveller-rental-van-in-golden-hour-sunlight.png?v=1797940344",
+    "right-side-profile.png?v=1797940419",
+    "rear-view.png?v=1797940420",
+    "rear-three-quarter-view.png?v=1797940421",
+    "left-side-profile.png?v=1797940422",
+    "front-view.png?v=1797940423",
+  ]),
+  GJ01TR1702: f([
+    "right-side-profile_7b8cf9c7-a8ac-47be-8879-1967866dc92c.png?v=1797940518",
+    "rear-view_ed306129-5072-49c9-ade2-93a89530f342.png?v=1797940519",
+    "rear-three-quarter-view_aa951f5d-1c9a-4328-99a9-05e36e4972bd.png?v=1797940520",
+    "left-side-profile_793264f3-4471-4d7a-91ef-fe40dc2e2091.png?v=1797940521",
+    "front-view_214e35f0-8ad0-43fd-8cde-b5a387e4554e.png?v=1797940522",
+    "front-three-quarter-view.png?v=1797940523",
+  ]),
+  GJ01MB2603: f([
+    "right-side-profile_3c9477de-b216-4540-806d-6f3b476b6631.png?v=1797940728",
+    "rear-view_fb92eda0-0014-4d9a-bea5-51da97597a1f.png?v=1797940729",
+    "rear-three-quarter-view_384c734e-2d46-49af-8cdd-84630f44ec51.png?v=1797940729",
+    "left-side-profile_4792c284-d9b2-47ff-b2a0-b138a1ab1b62.png?v=1797940731",
+    "front-view_9f400e4e-2eaf-47ba-858a-cce8d985a5e4.png?v=1797940731",
+    "front-three-quarter-view_5a49bc30-56f4-4aa7-84ec-86075a447d56.png?v=1797940733",
+  ]),
+};
+
+// Created date (in the past) for cars that should show an older "added" date. Applied by update-car-images.
+export const carCreatedAt = {
+  GJ01TR1201: "2026-08-14T10:30:00.000Z",
+  GJ01TR1702: "2026-09-27T14:15:00.000Z",
+  GJ01MB2603: "2026-11-05T09:45:00.000Z",
 };

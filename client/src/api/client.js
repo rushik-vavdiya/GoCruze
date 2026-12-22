@@ -22,9 +22,11 @@ const writeStore = (key, response) => {
 const clearStore = () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
 const cachedResponses = new Map();
 const pendingRequests = new Map();
+// Private GETs (bookings, documents...) are never stored, but two identical requests at the same moment share one call.
+const privateInFlight = new Map();
 let cacheVersion = 0;
 const defaultAdapter = getAdapter(axios.defaults.adapter);
-const publicData = /^\/(cars|categories|locations|reviews|stats)(\/|\?|$)/;
+const publicData = /^\/(cars|categories|locations|reviews|stats|pages)(\/|\?|$)/;
 
 const canReuse = (config) => {
   const method = (config.method || "get").toLowerCase();
@@ -53,7 +55,15 @@ async function cachedAdapter(config) {
     }
   }
 
-  if (!canReuse(config)) return defaultAdapter(config);
+  if (!canReuse(config)) {
+    const who = config.headers?.Authorization || config.headers?.authorization || "";
+    if (!who || config.responseType === "blob") return defaultAdapter(config);
+    const privateKey = `${axios.getUri(config)}|${who}`;
+    if (privateInFlight.has(privateKey)) return copyResponse(await privateInFlight.get(privateKey));
+    const call = defaultAdapter(config).finally(() => privateInFlight.delete(privateKey));
+    privateInFlight.set(privateKey, call);
+    return call;
+  }
 
   const auth = config.headers?.Authorization || config.headers?.authorization || "";
   const reviewNeedsUser = String(config.url || "").startsWith("/reviews");
@@ -114,6 +124,7 @@ const secondsLeft = (token) => {
 export const setAccessToken = (token) => {
   accessToken = token;
   clearTimeout(refreshTimer);
+  if (token) markAnonymous(false);
   if (token) {
     const wait = Math.max(5, secondsLeft(token) - 60) * 1000;
     refreshTimer = setTimeout(() => refreshSession().catch(() => {}), wait);
@@ -124,6 +135,16 @@ export const setAccessToken = (token) => {
 // - One request at a time in this tab (refreshPromise)
 // - One request at a time across tabs (navigator.locks), so two tabs never
 //   use the same refresh token at once
+// A visitor with no session is remembered, so public pages stop asking the server
+// "am I logged in?" on every load. Cleared on login. Existing users are unaffected.
+const ANON_KEY = "gc-anon";
+export const knownAnonymous = () => {
+  try { return localStorage.getItem(ANON_KEY) === "1"; } catch { return false; }
+};
+const markAnonymous = (value) => {
+  try { value ? localStorage.setItem(ANON_KEY, "1") : localStorage.removeItem(ANON_KEY); } catch { /* ignore */ }
+};
+
 export const refreshSession = () => {
   if (!refreshPromise) {
     const run = async () => {
@@ -139,6 +160,8 @@ export const refreshSession = () => {
     refreshPromise = locked()
       .catch((error) => {
         setAccessToken(null);
+        // Only "no session" means anonymous; a network error or sleeping server does not.
+        if (error?.response?.status === 401) markAnonymous(true);
         onSessionEnd();
         throw error;
       })

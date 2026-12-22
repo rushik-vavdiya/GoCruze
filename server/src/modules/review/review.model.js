@@ -30,5 +30,6 @@ const reviewSchema = new mongoose.Schema(
 )
 
 reviewSchema.index({ status: 1, createdAt: -1 })
+reviewSchema.index({ createdAt: -1 })
 
 export const Review = mongoose.model('Review', reviewSchema)

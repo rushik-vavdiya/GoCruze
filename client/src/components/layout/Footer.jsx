@@ -17,6 +17,8 @@ const columns = [
     links: [
       { to: "/cars", label: "Browse cars" },
       { to: "/locations", label: "Locations" },
+      { to: "/helicopter", label: "Helicopter wedding entry" },
+      { to: "/convoy", label: "Wedding convoy" },
       { to: "/drive", label: "Drive with us" },
       { to: "/bookings", label: "My bookings" },
       { to: "/profile", label: "My account" },

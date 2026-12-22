@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Ban, CircleCheck, Users } from "lucide-react";
+import { Ban, CircleCheck, ShieldCheck, UserRound, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.js";
 import * as authApi from "../../api/auth.api.js";
 import Avatar from "../../components/Avatar.jsx";
-import { ROLES, ROLE_LIST, roleLabel } from "../../config/roles.js";
+import { ROLES, ROLE_INFO, ROLE_LIST, roleLabel } from "../../config/roles.js";
 import { getErrorMessage } from "../../utils/errors.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
@@ -21,7 +21,7 @@ const stats = [
 ];
 
 const control =
-  "h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
+  "h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
 
 // Admin list of user accounts with search, filters, sorting and pages.
 export default function AdminUsers() {
@@ -103,26 +103,17 @@ export default function AdminUsers() {
       key: "role",
       label: "Role",
       sortable: true,
+      className: "whitespace-nowrap",
       render: (user) => (
-        <select
-          value={user.role}
-          disabled={user.id === me.id}
-          onChange={(e) => changeRole(user.id, e.target.value)}
-          aria-label={`Role for ${user.name}`}
-          className="h-11 rounded-full border border-stone-200 bg-white px-2 text-sm text-stone-700 hover:border-stone-400 disabled:border-transparent disabled:bg-transparent disabled:opacity-70"
-        >
-          {ROLE_LIST.map((item) => (
-            <option key={item} value={item}>{roleLabel(item)}</option>
-          ))}
-        </select>
+        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${ROLE_INFO[user.role]?.badge || "border-stone-300 text-stone-600"}`}>{roleLabel(user.role)}</span>
       ),
     },
     {
       key: "status",
       label: "Status",
       render: (user) => (
-        <span className="inline-flex items-center gap-1.5 text-xs text-stone-700">
-          <span className={`size-1.5 rounded-full ${user.isActive ? "bg-emerald-600" : "bg-red-600"}`} />
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${user.isActive ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-red-50 text-red-700 ring-red-600/20"}`}>
+          <span className="size-1.5 rounded-full bg-current opacity-70" />
           {user.isActive ? "Active" : "Blocked"}
         </span>
       ),
@@ -143,14 +134,14 @@ export default function AdminUsers() {
     <div className="space-y-6">
       <PageHeader
         title="Users"
-        description="Every account in one list. Changing a role or blocking someone logs them out of every device."
+        description="Every account in one list. Use the ⋮ menu to change a role or block someone. Both log them out of every device."
       />
 
-      <dl className="grid grid-cols-3 divide-stone-200 rounded-3xl border border-stone-200/70 bg-white sm:grid-cols-5 sm:divide-x">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map(({ key, label }) => (
-          <div key={key} className="px-4 py-4">
+          <div key={key} className="rounded-2xl border border-stone-200/70 bg-white px-5 py-4">
             <dt className="text-xs text-stone-500">{label}</dt>
-            <dd className="mt-1 text-2xl font-medium text-stone-900 tabular-nums">{counts?.[key] ?? "—"}</dd>
+            <dd className="mt-1 font-display text-3xl text-stone-900 tabular-nums">{counts?.[key] ?? "—"}</dd>
           </div>
         ))}
       </dl>
@@ -187,6 +178,11 @@ export default function AdminUsers() {
           user.id === me.id
             ? []
             : [
+                ...ROLE_LIST.filter((item) => item !== user.role).map((item) => ({
+                  label: `Make ${roleLabel(item).toLowerCase()}`,
+                  icon: item === ROLES.ADMIN ? ShieldCheck : UserRound,
+                  onClick: () => { if (window.confirm(`Change ${user.name} to ${roleLabel(item).toLowerCase()}? They will be logged out of every device.`)) changeRole(user.id, item); },
+                })),
                 {
                   label: user.isActive ? "Block" : "Unblock",
                   icon: user.isActive ? Ban : CircleCheck,

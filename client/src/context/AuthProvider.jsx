@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext.js";
-import { refreshSession, setAccessToken, setAuthHandlers } from "../api/client.js";
+import { knownAnonymous, refreshSession, setAccessToken, setAuthHandlers } from "../api/client.js";
 import * as authApi from "../api/auth.api.js";
 
 export default function AuthProvider({ children }) {
@@ -10,7 +10,12 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     setAuthHandlers({ sessionEnd: () => setUser(null), userChange: setUser });
 
-    // On page load: if the refresh cookie is still valid, log in silently
+    // On page load: if the refresh cookie is still valid, log in silently.
+    // Known visitors without a session skip the call, so the page does not wait for it.
+    if (knownAnonymous()) {
+      setLoading(false);
+      return;
+    }
     refreshSession()
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -30,6 +35,7 @@ export default function AuthProvider({ children }) {
     verifyEmail: async (email, otp) => startSession(await authApi.verifyEmail({ email, otp })),
     logout: async () => {
       await authApi.logoutUser().catch(() => {});
+      localStorage.setItem("gc-anon", "1");
       setAccessToken(null);
       setUser(null);
     },
