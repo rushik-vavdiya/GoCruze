@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CalendarClock, CheckCircle2, MapPin, Sun, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
 import { BookingLayout, GhostButton, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
@@ -132,6 +132,12 @@ export default function Helicopter() {
       <Steps steps={helicopterSteps} />
 
       <TermsSection
+        highlights={[
+          { icon: Wallet, value: "50%", label: "advance confirms your date" },
+          { icon: CalendarClock, value: "7–14 days", label: "to get landing permissions, so book early" },
+          { icon: Sun, value: "Daylight", label: "flights only, sunrise to sunset" },
+          { icon: MapPin, value: "30 × 30 m", label: "clear, flat landing area needed at the venue" },
+        ]}
         conditions={helicopterConditions}
         rules={helicopterRules}
         note="Aviation rules and approvals change by state and airspace. The final rules come from the licensed operator and the authorities for your venue."

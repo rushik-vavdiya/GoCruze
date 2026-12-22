@@ -58,34 +58,51 @@ export function SectionTitle({ eyebrow, title, text, dark }) {
   );
 }
 
-// Terms as two columns on an ivory sheet with gold-edged cards.
-export function TermsSection({ conditions, rules, note }) {
+// Terms: key facts as tiles, then conditions as a clean list and rules as open-and-close rows.
+export function TermsSection({ highlights = [], conditions, rules, note }) {
   return (
-    <section id="rules" className="bg-stone-100 py-16 sm:py-24">
+    <section id="rules" className="scroll-mt-20 bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-[1700px] px-5 sm:px-8">
-        <SectionTitle eyebrow="Please read" title="Conditions & rules" />
-        <div className="mt-12 grid gap-10 lg:grid-cols-2">
+        <SectionTitle eyebrow="Please read" title="Conditions & rules" text="The important points first. Open any rule to read the details." />
+
+        {highlights.length > 0 && (
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {highlights.map(({ icon: Icon, value, label }) => (
+              <li key={label} className="rounded-3xl bg-stone-950 p-6 text-white">
+                <span className="grid size-11 place-items-center rounded-2xl bg-amber-400 text-stone-900"><Icon className="size-5" aria-hidden="true" /></span>
+                <p className="mt-5 font-display text-3xl text-amber-400">{value}</p>
+                <p className="mt-1 text-sm text-stone-300">{label}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
           <div>
-            <h3 className="font-display text-2xl text-stone-900">Conditions</h3>
-            <ul className="mt-4 space-y-3">
-              {conditions.map((c) => (
-                <li key={c} className="flex gap-3 rounded-2xl border border-amber-400/40 bg-white p-4 text-sm leading-relaxed text-stone-700">
-                  <span className="mt-1.5 size-2 shrink-0 rotate-45 bg-amber-500" aria-hidden="true" />{c}
+            <h3 className="font-display text-3xl text-stone-900">Conditions</h3>
+            <ol className="mt-5 divide-y divide-stone-200 border-y border-stone-200">
+              {conditions.map((c, i) => (
+                <li key={c} className="flex gap-4 py-4 text-[15px] leading-relaxed text-stone-700">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-semibold text-amber-800">{i + 1}</span>
+                  <span>{c}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
           <div>
-            <h3 className="font-display text-2xl text-stone-900">Rules</h3>
-            <dl className="mt-4 space-y-3">
+            <h3 className="font-display text-3xl text-stone-900">Rules</h3>
+            <div className="mt-5 space-y-3">
               {rules.map((r) => (
-                <div key={r.title} className="rounded-2xl border border-amber-400/40 bg-white p-5">
-                  <dt className="text-sm font-semibold text-stone-900">{r.title}</dt>
-                  <dd className="mt-1.5 text-sm leading-relaxed text-stone-600">{r.text}</dd>
-                </div>
+                <details key={r.title} className="group rounded-2xl bg-stone-100 open:bg-amber-50 open:ring-1 open:ring-amber-200">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 text-[15px] font-semibold text-stone-900 [&::-webkit-details-marker]:hidden">
+                    {r.title}
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-lg leading-none text-stone-700 transition group-open:rotate-45 group-open:bg-amber-400" aria-hidden="true">+</span>
+                  </summary>
+                  <p className="px-5 pb-5 text-sm leading-relaxed text-stone-600">{r.text}</p>
+                </details>
               ))}
-            </dl>
-            {note && <p className="mt-4 rounded-2xl bg-stone-900 p-4 text-sm leading-relaxed text-stone-300">{note}</p>}
+            </div>
+            {note && <p className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-stone-700">{note}</p>}
           </div>
         </div>
       </div>

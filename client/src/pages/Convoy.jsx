@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CarFront, CheckCircle2 } from "lucide-react";
+import { CalendarClock, CarFront, CheckCircle2, Gauge, Undo2, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
 import { carCount, convoyCars, convoyConditions, convoyExtraHour, convoyExtraKm, convoyPackages, convoyRules, convoySteps, packagePrice } from "../data/convoy.js";
@@ -153,6 +153,12 @@ export default function Convoy() {
       <Steps steps={convoySteps} />
 
       <TermsSection
+        highlights={[
+          { icon: Wallet, value: "30%", label: "advance confirms your date" },
+          { icon: Gauge, value: "100 km", label: "and 10 hours included per car, per day" },
+          { icon: CalendarClock, value: "3 days", label: "before the wedding to pay the balance" },
+          { icon: Undo2, value: "90%", label: "of the advance refunded if you cancel 7+ days before" },
+        ]}
         conditions={convoyConditions}
         rules={convoyRules}
         note={`Extra km ₹${convoyExtraKm}/km and extra hours ₹${convoyExtraHour}/hour per car after 100 km and 10 hours.`}
