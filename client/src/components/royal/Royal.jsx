@@ -22,14 +22,14 @@ export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit,
     <section className="relative isolate overflow-hidden bg-stone-950 text-white">
       {image && (
         // The photo fills the right side at full brightness and fades into the dark on the left, so the text stays readable.
-        <div className="absolute inset-0 -z-20 lg:left-auto lg:w-[64%] lg:[mask-image:linear-gradient(to_right,transparent,#000_38%)]">
-          <img src={image} srcSet={srcSet} sizes="(min-width: 1024px) 64vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-center" />
+        <div className="absolute inset-0 -z-20 lg:left-auto lg:w-[72%] lg:[mask-image:linear-gradient(to_right,transparent,#000_26%)]">
+          <img src={image} srcSet={srcSet} sizes="(min-width: 1024px) 72vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-center brightness-[1.35] contrast-[1.05] saturate-[1.1]" />
         </div>
       )}
-      {image && <div className="absolute inset-0 -z-10 bg-stone-950/55 lg:hidden" />}
+      {image && <div className="absolute inset-0 -z-10 bg-stone-950/45 lg:hidden" />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950/50 via-transparent to-transparent" />
       {gallery && <div className="absolute -top-32 -right-32 -z-10 size-[34rem] rounded-full bg-amber-500/15 blur-[130px]" />}
-      <div className={`mx-auto max-w-[1700px] px-5 sm:px-8 ${gallery ? "grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-14" : "flex min-h-[34rem] flex-col justify-center py-24 sm:py-32"}`}>
+      <div className={`mx-auto max-w-[1700px] px-5 sm:px-8 ${gallery ? "grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-14" : "flex min-h-[34rem] flex-col justify-center py-24 sm:py-32 lg:min-h-[40rem]"}`}>
         <div>
         <p className="inline-flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">
           <span className="h-px w-10 bg-amber-400" aria-hidden="true" /> {eyebrow}
