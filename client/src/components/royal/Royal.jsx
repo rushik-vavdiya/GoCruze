@@ -147,14 +147,86 @@ export function Steps({ steps }) {
   );
 }
 
-// Booking form shell: ivory sheet with a gold border, and a maroon summary card beside it.
+// Booking form shell: one white card with numbered sections, and a sticky summary card beside it.
 export function BookingLayout({ id = "book", children, summary }) {
   return (
-    <section id={id} className="scroll-mt-24 bg-stone-100 py-16 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-6 px-5 sm:px-8 lg:grid-cols-[1.35fr_0.65fr]">
-        <div className="rounded-[2rem] border border-amber-400/50 bg-white p-6 shadow-[0_30px_70px_-40px_rgba(28,25,23,0.5)] sm:p-10">{children}</div>
-        {summary && <aside className="h-fit rounded-[2rem] bg-stone-900 p-7 text-white ring-1 ring-amber-400/40 lg:sticky lg:top-24">{summary}</aside>}
+    <section id={id} className="scroll-mt-20 bg-stone-100 py-16 sm:py-24">
+      <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
+        <SectionTitle eyebrow="Book now" title="Your booking" text="Fill in three short steps. This is a request, nothing is charged until we confirm the final quote." />
+        <div className="mt-12 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+          <div className="rounded-[2rem] bg-white p-5 shadow-[0_30px_70px_-45px_rgba(28,25,23,0.5)] ring-1 ring-stone-900/5 sm:p-10">{children}</div>
+          {summary && <aside className="rounded-[2rem] bg-stone-950 p-7 text-white lg:sticky lg:top-24">{summary}</aside>}
+        </div>
       </div>
     </section>
+  );
+}
+
+// One numbered step of the form.
+export function FormStep({ n, title, hint, children }) {
+  return (
+    <fieldset className="border-t border-stone-200 py-8 first:border-t-0 first:pt-0">
+      <legend className="sr-only">{title}</legend>
+      <div className="flex items-start gap-4">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-stone-900 text-sm font-semibold text-amber-400">{n}</span>
+        <div>
+          <h3 className="font-display text-2xl text-stone-900">{title}</h3>
+          {hint && <p className="mt-0.5 text-sm text-stone-500">{hint}</p>}
+        </div>
+      </div>
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 sm:pl-[3.25rem]">{children}</div>
+    </fieldset>
+  );
+}
+
+// Package choice as big radio cards instead of a dropdown.
+export function PackagePicker({ options, value, onChange }) {
+  return (
+    <div role="radiogroup" aria-label="Package" className={`grid gap-3 sm:col-span-2 lg:gap-4 ${options.length === 4 ? "sm:grid-cols-2" : "lg:grid-cols-3"}`}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
+            className={`rounded-2xl border p-4 text-left transition ${on ? "border-stone-900 bg-stone-900 text-white ring-2 ring-amber-400" : "border-stone-300 bg-white text-stone-900 hover:border-stone-500"}`}>
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{o.name}</span>
+              <span className={`grid size-5 place-items-center rounded-full border ${on ? "border-amber-400 bg-amber-400" : "border-stone-300"}`}>{on && <span className="size-2 rounded-full bg-stone-900" />}</span>
+            </span>
+            <span className={`mt-1 block text-xs ${on ? "text-stone-300" : "text-stone-500"}`}>{o.meta}</span>
+            <span className={`mt-3 block font-display text-xl ${on ? "text-amber-400" : "text-stone-900"}`}>{o.price}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Consent, submit and a reassurance line.
+export function FormFooter({ agree, onAgree, error, sending, label, children }) {
+  return (
+    <div className="border-t border-stone-200 pt-8">
+      <label className="flex items-start gap-3 text-sm text-stone-700">
+        <input type="checkbox" checked={agree} onChange={(e) => onAgree(e.target.checked)} className="mt-0.5 size-4 accent-stone-900" />
+        <span>I have read the conditions and rules above.</span>
+      </label>
+      {error && <p className="mt-1.5 text-xs text-red-700">{error}</p>}
+      {children}
+      <p className="mt-3 text-center text-xs text-stone-500">No payment now. We reply by email with the final quote.</p>
+    </div>
+  );
+}
+
+// Summary card rows.
+export const SummaryRow = ({ label, value }) => (
+  <div className="flex justify-between gap-3"><dt className="text-stone-400">{label}</dt><dd className="text-right font-medium">{value}</dd></div>
+);
+
+export function HelpBox({ phone }) {
+  return (
+    <div className="mt-6 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
+      <p className="font-semibold">Need help booking?</p>
+      <p className="mt-1 text-stone-400">Call us any day, 7 am to 10 pm.</p>
+      <a href={`tel:${phone.replace(/\s/g, "")}`} className="mt-2 inline-block font-display text-xl text-amber-400">{phone}</a>
+    </div>
   );
 }

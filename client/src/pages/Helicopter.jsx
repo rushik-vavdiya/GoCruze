@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock, CheckCircle2, MapPin, Sun, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
-import { BookingLayout, GhostButton, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
+import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
 import { helicopterConditions, helicopterExtras, helicopterPackages, helicopterRules, helicopterSteps } from "../data/helicopter.js";
 import Input from "../components/ui/Input.jsx";
 import Button from "../components/ui/Button.jsx";
@@ -149,52 +149,54 @@ export default function Helicopter() {
             <>
               <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Your booking</p>
               <p className="mt-2 font-display text-3xl">{selected?.name}</p>
-              <p className="text-sm text-stone-300">{selected?.flight}</p>
-              <p className="mt-4 font-display text-4xl text-amber-400">{rupees(selected?.price || 0)}</p>
-              <p className="text-xs text-stone-300">+ 18% GST · sample price</p>
-              <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
-                <div className="flex justify-between"><dt className="text-stone-300">Advance (50%)</dt><dd>{rupees(Math.round((selected?.price || 0) / 2))}</dd></div>
-                <div className="flex justify-between"><dt className="text-stone-300">Passengers</dt><dd>{form.people || "-"}</dd></div>
-                <div className="flex justify-between"><dt className="text-stone-300">Date</dt><dd>{form.date || "-"}</dd></div>
+              <p className="text-sm text-stone-400">{selected?.flight}</p>
+              <p className="mt-5 font-display text-4xl text-amber-400">{rupees(selected?.price || 0)}</p>
+              <p className="text-xs text-stone-400">+ 18% GST · sample price</p>
+              <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                <SummaryRow label="Advance (50%)" value={rupees(Math.round((selected?.price || 0) / 2))} />
+                <SummaryRow label="Date" value={form.date || "Not chosen"} />
+                <SummaryRow label="Venue" value={form.venue || "Not added"} />
+                <SummaryRow label="Passengers" value={form.people || "-"} />
               </dl>
+              <ul className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm text-stone-300">
+                {(selected?.includes || []).slice(0, 3).map((x) => <li key={x} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />{x}</li>)}
+              </ul>
+              <HelpBox phone={CONTACT.phone} />
             </>
           )
         }
       >
         {sent ? (
           <div className="grid place-items-center py-10 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
+            <span className="grid size-16 place-items-center rounded-full bg-amber-400 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
             <h2 className="mt-6 font-display text-3xl text-stone-900 sm:text-4xl">Booking request sent</h2>
             <p className="mt-2 max-w-sm text-sm text-stone-600">Thank you. We will check the landing site and send a quote to your email. For urgent dates call {CONTACT.phone}.</p>
             <Link to="/" className="mt-6 text-sm font-semibold text-stone-900 underline">Back to home</Link>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">Helicopter booking form</p>
-            <h2 className="mt-1 font-display text-3xl text-stone-900 sm:text-4xl">Book your helicopter entry</h2>
-            <p className="mt-1 text-sm text-stone-500">Nothing is charged now. We confirm permissions and the final quote first.</p>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Input label="Your name" value={form.name} onChange={set("name")} error={errors.name} />
-              <Input label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} />
-              <Input label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
+            <FormStep n="1" title="Choose your package" hint="You can change this any time before we confirm.">
+              <PackagePicker value={form.packageId} onChange={(id) => setForm((f) => ({ ...f, packageId: id }))}
+                options={helicopterPackages.map((p) => ({ id: p.id, name: p.name, meta: p.flight, price: rupees(p.price) }))} />
+              <Input label="Passengers (1 to 4)" type="number" min="1" max="4" value={form.people} onChange={set("people")} error={errors.people} />
+            </FormStep>
+
+            <FormStep n="2" title="Your details" hint="Where we send the quote.">
+              <Input label="Full name" value={form.name} onChange={set("name")} error={errors.name} autoComplete="name" />
+              <Input label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" />
+              <Input label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" className="sm:col-span-2" />
+            </FormStep>
+
+            <FormStep n="3" title="Wedding details" hint="We check the landing site and permissions for this place.">
               <Input label="Wedding date" type="date" min={today} value={form.date} onChange={set("date")} error={errors.date} />
               <Input label="City" value={form.city} onChange={set("city")} error={errors.city} />
-              <Input label="Venue name" value={form.venue} onChange={set("venue")} error={errors.venue} />
-              <div>
-                <label htmlFor="heli-pack" className="mb-1.5 block text-[13px] font-medium text-stone-700">Package</label>
-                <select id="heli-pack" value={form.packageId} onChange={set("packageId")} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10">
-                  {helicopterPackages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-              </div>
-              <Input label="Passengers (1 to 4)" type="number" min="1" max="4" value={form.people} onChange={set("people")} error={errors.people} />
+              <Input label="Venue name" value={form.venue} onChange={set("venue")} error={errors.venue} className="sm:col-span-2" />
               <Textarea label="Anything else? (optional)" rows={4} value={form.note} onChange={set("note")} className="sm:col-span-2" />
-            </div>
-            <label className="mt-5 flex items-start gap-3 text-sm text-stone-700">
-              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-stone-900" />
-              <span>I have read the conditions and rules above.</span>
-            </label>
-            {errors.agree && <p className="mt-1.5 text-xs text-red-700">{errors.agree}</p>}
-            <Button type="submit" size="lg" loading={sending} className="mt-6 w-full">Send booking request</Button>
+            </FormStep>
+
+            <FormFooter agree={agree} onAgree={(v) => { setAgree(v); setErrors((er) => ({ ...er, agree: undefined })); }} error={errors.agree} sending={sending}>
+              <Button type="submit" size="lg" loading={sending} className="mt-5 w-full">Send booking request</Button>
+            </FormFooter>
           </form>
         )}
       </BookingLayout>

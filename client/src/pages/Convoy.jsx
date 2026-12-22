@@ -4,7 +4,7 @@ import { CalendarClock, CarFront, CheckCircle2, Gauge, Undo2, Wallet } from "luc
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
 import { carCount, convoyCars, convoyConditions, convoyExtraHour, convoyExtraKm, convoyPackages, convoyRules, convoySteps, packagePrice } from "../data/convoy.js";
-import { BookingLayout, GhostButton, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
+import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
 import Input from "../components/ui/Input.jsx";
 import Button from "../components/ui/Button.jsx";
 import Textarea from "../components/ui/Textarea.jsx";
@@ -168,53 +168,55 @@ export default function Convoy() {
         summary={
           !sent && (
             <>
-              <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Your package</p>
+              <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Your booking</p>
               <p className="mt-2 font-display text-3xl">{selected.name}</p>
-              <p className="text-sm text-stone-300">{carCount(selected)} cars · {days} day{days === 1 ? "" : "s"}</p>
-              <p className="mt-4 font-display text-4xl text-amber-400">{rupees(price.total * days)}</p>
-              <p className="text-xs text-stone-300">+ 18% GST · sample price</p>
-              <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
-                <div className="flex justify-between"><dt className="text-stone-300">Advance (30%)</dt><dd>{rupees(Math.round(price.total * days * 0.3))}</dd></div>
-                <div className="flex justify-between"><dt className="text-stone-300">Date</dt><dd>{form.date || "-"}</dd></div>
+              <p className="text-sm text-stone-400">{carCount(selected)} cars · {days} day{days === 1 ? "" : "s"}</p>
+              <p className="mt-5 font-display text-4xl text-amber-400">{rupees(price.total * days)}</p>
+              <p className="text-xs text-stone-400">+ 18% GST · sample price</p>
+              <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                <SummaryRow label="Advance (30%)" value={rupees(Math.round(price.total * days * 0.3))} />
+                <SummaryRow label="Date" value={form.date || "Not chosen"} />
+                <SummaryRow label="Pickup" value={form.pickup || "Not added"} />
               </dl>
+              <ul className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm text-stone-300">
+                {Object.entries(selected.cars).map(([id, n]) => <li key={id} className="flex justify-between"><span>{convoyCars[id].name}</span><span className="text-amber-400">× {n}</span></li>)}
+              </ul>
+              <HelpBox phone={CONTACT.phone} />
             </>
           )
         }
       >
         {sent ? (
           <div className="grid place-items-center py-10 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
+            <span className="grid size-16 place-items-center rounded-full bg-amber-400 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
             <h2 className="mt-6 font-display text-3xl text-stone-900 sm:text-4xl">Booking request sent</h2>
             <p className="mt-2 max-w-sm text-sm text-stone-600">Thank you. We will confirm the cars and send a final quote by email. For urgent dates call {CONTACT.phone}.</p>
             <Link to="/" className="mt-6 text-sm font-semibold text-stone-900 underline">Back to home</Link>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">Convoy booking form</p>
-            <h2 className="mt-1 font-display text-3xl text-stone-900 sm:text-4xl">Book your convoy</h2>
-            <p className="mt-1 text-sm text-stone-500">Nothing is charged now. We confirm the final quote first.</p>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label htmlFor="convoy-pack" className="mb-1.5 block text-[13px] font-medium text-stone-700">Package</label>
-                <select id="convoy-pack" value={packageId} onChange={(e) => setPackageId(e.target.value)} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10">
-                  {convoyPackages.map((p) => <option key={p.id} value={p.id}>{p.name} ({carCount(p)} cars)</option>)}
-                </select>
-              </div>
-              <Input label="Your name" value={form.name} onChange={set("name")} error={errors.name} />
-              <Input label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} />
-              <Input label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
-              <Input label="Wedding date" type="date" min={today} value={form.date} onChange={set("date")} error={errors.date} />
+            <FormStep n="1" title="Choose your package" hint="Want a different mix of cars? Tell us in step 3.">
+              <PackagePicker value={packageId} onChange={setPackageId}
+                options={convoyPackages.map((p) => ({ id: p.id, name: p.name, meta: `${carCount(p)} cars${p.discount ? ` · ${p.discount}% bulk saving` : ""}`, price: `${rupees(packagePrice(p).total)} / day` }))} />
               <Input label="Number of days (1 to 5)" type="number" min="1" max="5" value={form.days} onChange={set("days")} />
+            </FormStep>
+
+            <FormStep n="2" title="Your details" hint="Where we send the quote.">
+              <Input label="Full name" value={form.name} onChange={set("name")} error={errors.name} autoComplete="name" />
+              <Input label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" />
+              <Input label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} autoComplete="email" className="sm:col-span-2" />
+            </FormStep>
+
+            <FormStep n="3" title="Wedding details" hint="Where and when the convoy should arrive.">
+              <Input label="Wedding date" type="date" min={today} value={form.date} onChange={set("date")} error={errors.date} />
               <Input label="City" value={form.city} onChange={set("city")} error={errors.city} />
               <Input label="Pickup point" value={form.pickup} onChange={set("pickup")} error={errors.pickup} className="sm:col-span-2" />
-              <Textarea label="Route, timings, or changes to the package (optional)" rows={4} value={form.note} onChange={set("note")} className="sm:col-span-2" />
-            </div>
-            <label className="mt-5 flex items-start gap-3 text-sm text-stone-700">
-              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-stone-900" />
-              <span>I have read the conditions and rules above.</span>
-            </label>
-            {errors.agree && <p className="mt-1.5 text-xs text-red-700">{errors.agree}</p>}
-            <Button type="submit" size="lg" loading={sending} className="mt-6 w-full">Send booking request</Button>
+              <Textarea label="Route, timings or changes to the package (optional)" rows={4} value={form.note} onChange={set("note")} className="sm:col-span-2" />
+            </FormStep>
+
+            <FormFooter agree={agree} onAgree={(v) => { setAgree(v); setErrors((er) => ({ ...er, agree: undefined })); }} error={errors.agree} sending={sending}>
+              <Button type="submit" size="lg" loading={sending} className="mt-5 w-full">Send booking request</Button>
+            </FormFooter>
           </form>
         )}
       </BookingLayout>
