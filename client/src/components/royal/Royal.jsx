@@ -23,7 +23,7 @@ export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit,
       {image && (
         // The photo fills the right side at full brightness and fades into the dark on the left, so the text stays readable.
         <div className="absolute inset-0 -z-20 lg:left-auto lg:w-[64%] lg:[mask-image:linear-gradient(to_right,transparent,#000_38%)]">
-          <img src={image} srcSet={srcSet} sizes="(min-width: 1024px) 64vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-[60%_55%]" />
+          <img src={image} srcSet={srcSet} sizes="(min-width: 1024px) 64vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-center" />
         </div>
       )}
       {image && <div className="absolute inset-0 -z-10 bg-stone-950/55 lg:hidden" />}
