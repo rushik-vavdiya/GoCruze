@@ -18,6 +18,8 @@ const Invoice = lazy(() => import("./pages/Invoice.jsx"));
 const MyDocuments = lazy(() => import("./pages/MyDocuments.jsx"));
 const About = lazy(() => import("./pages/About.jsx"));
 const Contact = lazy(() => import("./pages/Contact.jsx"));
+const Helicopter = lazy(() => import("./pages/Helicopter.jsx"));
+const Convoy = lazy(() => import("./pages/Convoy.jsx"));
 const Faq = lazy(() => import("./pages/Faq.jsx"));
 const DriverApply = lazy(() => import("./pages/DriverApply.jsx"));
 const BrowseCars = lazy(() => import("./pages/BrowseCars.jsx"));
@@ -62,6 +64,8 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faq" element={<Faq />} />
+          <Route path="/helicopter" element={<Helicopter />} />
+          <Route path="/convoy" element={<Convoy />} />
 
           {/* Old page links still work: they open the popup */}
           <Route path="/login" element={<Navigate to="/?auth=login" replace />} />

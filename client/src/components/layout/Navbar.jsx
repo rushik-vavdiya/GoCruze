@@ -23,6 +23,8 @@ export default function Navbar() {
     { to: "/", label: "Home", end: true },
     { to: "/cars", label: "Cars" },
     { to: "/locations", label: "Locations" },
+    { to: "/helicopter", label: "Helicopter" },
+    { to: "/convoy", label: "Convoy" },
     ...(user?.role === ROLES.ADMIN ? [] : [{ to: "/drive", label: "Drive with us" }]),
     { to: "/about", label: "About" },
     { to: "/faq", label: "FAQ" },
