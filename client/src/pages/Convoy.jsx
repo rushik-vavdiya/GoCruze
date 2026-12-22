@@ -37,8 +37,11 @@ export default function Convoy() {
   const [photos, setPhotos] = useState({});
 
   // Car photos come from our own fleet, matched by car name.
+  // Photos only: loaded after the page is shown, with the same request as the Cars page so it is shared from cache.
   useEffect(() => {
-    carApi.getCars({ all: true }).then((r) => {
+    let live = true;
+    const load = () => carApi.getCars({ status: "available", all: true }).then((r) => {
+      if (!live) return;
       const map = {};
       for (const car of r.items) {
         for (const def of carList) {
@@ -47,6 +50,8 @@ export default function Convoy() {
       }
       setPhotos(map);
     }).catch(() => {});
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 300);
+    return () => { live = false; if (window.cancelIdleCallback && window.requestIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); };
   }, [carList]);
 
   const selected = convoyPackages.find((p) => p.id === packageId) || convoyPackages[0];

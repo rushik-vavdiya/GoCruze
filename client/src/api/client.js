@@ -22,6 +22,8 @@ const writeStore = (key, response) => {
 const clearStore = () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
 const cachedResponses = new Map();
 const pendingRequests = new Map();
+// Private GETs (bookings, documents...) are never stored, but two identical requests at the same moment share one call.
+const privateInFlight = new Map();
 let cacheVersion = 0;
 const defaultAdapter = getAdapter(axios.defaults.adapter);
 const publicData = /^\/(cars|categories|locations|reviews|stats|pages)(\/|\?|$)/;
@@ -53,7 +55,15 @@ async function cachedAdapter(config) {
     }
   }
 
-  if (!canReuse(config)) return defaultAdapter(config);
+  if (!canReuse(config)) {
+    const who = config.headers?.Authorization || config.headers?.authorization || "";
+    if (!who || config.responseType === "blob") return defaultAdapter(config);
+    const privateKey = `${axios.getUri(config)}|${who}`;
+    if (privateInFlight.has(privateKey)) return copyResponse(await privateInFlight.get(privateKey));
+    const call = defaultAdapter(config).finally(() => privateInFlight.delete(privateKey));
+    privateInFlight.set(privateKey, call);
+    return call;
+  }
 
   const auth = config.headers?.Authorization || config.headers?.authorization || "";
   const reviewNeedsUser = String(config.url || "").startsWith("/reviews");
