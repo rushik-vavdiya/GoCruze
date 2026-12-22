@@ -3,6 +3,8 @@ import { CalendarDays, CarFront, MapPin } from "lucide-react";
 import Button from "../ui/Button.jsx";
 import { formatRupees, paymentSummary } from "../../utils/format.js";
 import TripSummary from "./TripSummary.jsx";
+import { imageUrl } from "../../utils/image.js";
+
 
 const badge = {
   confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -26,7 +28,7 @@ export default function BookingItem({ booking, onCancel }) {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
       <div className="grid h-32 w-full shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-200 text-stone-400 sm:w-48">
         {car?.images?.[0] ? (
-          <img loading="lazy" src={car.images[0].url} alt={car.displayName || "Car"} className="h-full w-full object-cover" />
+          <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 500)} alt={car.displayName || "Car"} className="h-full w-full object-cover" />
         ) : (
           <CarFront className="size-8" aria-hidden="true" />
         )}

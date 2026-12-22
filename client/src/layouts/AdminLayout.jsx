@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, CarFront, CalendarDays, UserRound, FolderTree, MapPin, FileText,
@@ -116,11 +116,17 @@ export default function AdminLayout() {
   }, [location.pathname]);
 
   // Unread message count for the sidebar. Refreshes when you change page.
+  const lastBadgeAt = useRef(0);
   useEffect(() => {
+    if (sessionStorage.getItem("gc-no-messages") === "1") return;
+    if (Date.now() - lastBadgeAt.current < 30000) return;
+    lastBadgeAt.current = Date.now();
     messageApi
       .getMessageStats()
       .then((stats) => setBadges({ messages: stats.new }))
-      .catch(() => {});
+      .catch((err) => {
+        if (err?.response?.status === 404) sessionStorage.setItem("gc-no-messages", "1");
+      });
   }, [location.pathname]);
 
   async function handleLogout() {

@@ -10,6 +10,8 @@ import StatusBadge from "../../components/admin/StatusBadge.jsx";
 import { AreaChart, BarChart, Donut, Gauge, Heatmap, compactRupees, rupees } from "../../components/admin/charts.jsx";
 import { PageLoader } from "../../components/Spinner.jsx";
 import { getErrorMessage } from "../../utils/errors.js";
+import { imageUrl } from "../../utils/image.js";
+
 
 const tile = "min-w-0 rounded-[28px] border border-stone-200/70 bg-white p-6 shadow-[0_1px_2px_rgba(28,25,23,0.04)]";
 const day = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -272,7 +274,7 @@ export default function AdminDashboard() {
               {topCars.map(([name, v], i) => (
                 <li key={name} className="flex items-center gap-4">
                   <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-2xl bg-stone-100">
-                    {v.image && <img src={v.image} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                    {v.image && <img src={imageUrl(v.image, 200)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
                     <span className="absolute top-1 left-1 grid size-5 place-items-center rounded-full bg-stone-900/80 text-xs font-semibold text-white">{i + 1}</span>
                   </div>
                   <div className="min-w-0 flex-1">
@@ -299,7 +301,7 @@ export default function AdminDashboard() {
                 <li key={b._id}>
                   <Link to={`/admin/bookings/${b._id}`} className="flex items-center gap-4 rounded-2xl px-2 py-3 transition hover:bg-stone-50">
                     <div className="h-11 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-100">
-                      {b.carId?.images?.[0] && <img src={b.carId.images[0].url} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                      {b.carId?.images?.[0] && <img src={imageUrl(b.carId.images[0].url, 160)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-stone-900">{b.carId?.displayName || "Removed car"}</p>

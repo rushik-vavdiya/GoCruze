@@ -16,6 +16,8 @@ import Skeleton from "../../components/ui/Skeleton.jsx";
 import { ErrorState } from "../../components/ui/EmptyState.jsx";
 import { formatRupees, paymentSummary } from "../../utils/format.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { imageUrl } from "../../utils/image.js";
+
 
 const utc = { timeZone: "UTC" };
 
@@ -115,7 +117,7 @@ export default function BookingDetail() {
           <Panel title="Trip">
             <div className="flex flex-col gap-5 sm:flex-row">
               <div className="h-32 w-full shrink-0 overflow-hidden rounded-2xl bg-stone-100 sm:w-48">
-                {car?.images?.[0] && <img loading="lazy" src={car.images[0].url} alt="" className="h-full w-full object-cover" />}
+                {car?.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 200)} alt="" className="h-full w-full object-cover" />}
               </div>
               <div className="min-w-0">
                 <p className="text-lg font-semibold text-stone-900">{car?.displayName || "Car removed"}</p>

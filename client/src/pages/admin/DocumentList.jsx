@@ -12,6 +12,8 @@ import Pagination from "../../components/ui/Pagination.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { imageUrl } from "../../utils/image.js";
+
 
 const tabs = [
   { value: "", label: "All" },
@@ -139,7 +141,7 @@ export default function DocumentList() {
             {isPdf(document.file?.url) ? (
               <span className="text-xs font-bold text-red-700">PDF</span>
             ) : (
-              <img loading="lazy" src={document.file?.url} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={imageUrl(document.file?.url, 160)} alt="" className="h-full w-full object-cover" />
             )}
           </div>
           <div>

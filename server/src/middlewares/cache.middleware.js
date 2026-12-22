@@ -26,8 +26,13 @@ function sendSaved(req, res, saved, state) {
   return res.status(saved.status).send(saved.json);
 }
 
+// Everything that is not public list data (login, users, admin, bookings, documents,
+// messages, wishlist, own review) must never be stored by a CDN or shared cache.
+const keepPrivate = (res) => res.set("Cache-Control", "private, no-store");
+
 export function cachePublicData(req, res, next) {
   if (req.method !== "GET") {
+    keepPrivate(res);
     // Login and session requests do not change the public lists.
     if (!req.originalUrl.startsWith("/api/v1/auth/")) {
       res.on("finish", () => {
@@ -38,10 +43,14 @@ export function cachePublicData(req, res, next) {
   }
 
   const path = req.originalUrl.split("?")[0];
-  if (!publicList.test(path)) return next();
+  if (!publicList.test(path)) {
+    keepPrivate(res);
+    return next();
+  }
 
   // Admin review lists can include hidden reviews, so logged-in review requests are not shared.
   if (path.startsWith("/api/v1/reviews") && (req.get("authorization") || path.startsWith("/api/v1/reviews/me"))) {
+    keepPrivate(res);
     return next();
   }
 

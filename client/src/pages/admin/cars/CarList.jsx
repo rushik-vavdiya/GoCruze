@@ -10,6 +10,7 @@ import DataTable from "../../../components/ui/DataTable.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
 import SearchInput from "../../../components/ui/SearchInput.jsx";
 import useListParams from "../../../hooks/useListParams.js";
+import { imageUrl } from "../../../utils/image.js";
 import { getErrorMessage } from "../../../utils/errors.js";
 import { lowestPlan, planLabel } from "../../../utils/format.js";
 
@@ -69,7 +70,7 @@ export default function CarList() {
       render: (car) => (
         <div className="flex items-center gap-3">
           <div className="hidden h-10 w-14 shrink-0 overflow-hidden rounded bg-stone-100 sm:block">
-            {car.images?.[0] && <img loading="lazy" src={car.images[0].url} alt="" className="h-full w-full object-cover" />}
+            {car.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 160)} alt="" className="h-full w-full object-cover" />}
           </div>
           <div>
             <p className="font-medium text-stone-900">{car.displayName}</p>

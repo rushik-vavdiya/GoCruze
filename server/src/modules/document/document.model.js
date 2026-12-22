@@ -51,5 +51,7 @@ const documentSchema = new mongoose.Schema(
 documentSchema.index({ ownerType: 1, ownerId: 1 })
 documentSchema.index({ reviewStatus: 1 })
 documentSchema.index({ expiresAt: 1 })
+documentSchema.index({ createdAt: -1 })
+documentSchema.index({ uploadedBy: 1 })
 
 export const Document = mongoose.model('Document', documentSchema)

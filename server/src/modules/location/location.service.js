@@ -20,7 +20,7 @@ export const list = async (query) => {
   if (query.active) filter.active = query.active === "true";
 
   const [locations, carCounts] = await Promise.all([
-    Location.find(filter).sort({ name: 1 }),
+    Location.find(filter).sort({ name: 1 }).lean(),
     Car.aggregate([{ $group: { _id: "$locationId", count: { $sum: 1 } } }]),
   ]);
   const countById = {};
@@ -29,7 +29,7 @@ export const list = async (query) => {
   }
 
   let items = locations.map((location) => ({
-    ...location.toObject(),
+    ...location,
     carCount: countById[String(location._id)] || 0,
   }));
 

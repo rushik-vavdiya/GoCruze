@@ -114,6 +114,7 @@ const secondsLeft = (token) => {
 export const setAccessToken = (token) => {
   accessToken = token;
   clearTimeout(refreshTimer);
+  if (token) markAnonymous(false);
   if (token) {
     const wait = Math.max(5, secondsLeft(token) - 60) * 1000;
     refreshTimer = setTimeout(() => refreshSession().catch(() => {}), wait);
@@ -124,6 +125,16 @@ export const setAccessToken = (token) => {
 // - One request at a time in this tab (refreshPromise)
 // - One request at a time across tabs (navigator.locks), so two tabs never
 //   use the same refresh token at once
+// A visitor with no session is remembered, so public pages stop asking the server
+// "am I logged in?" on every load. Cleared on login. Existing users are unaffected.
+const ANON_KEY = "gc-anon";
+export const knownAnonymous = () => {
+  try { return localStorage.getItem(ANON_KEY) === "1"; } catch { return false; }
+};
+const markAnonymous = (value) => {
+  try { value ? localStorage.setItem(ANON_KEY, "1") : localStorage.removeItem(ANON_KEY); } catch { /* ignore */ }
+};
+
 export const refreshSession = () => {
   if (!refreshPromise) {
     const run = async () => {
@@ -139,6 +150,8 @@ export const refreshSession = () => {
     refreshPromise = locked()
       .catch((error) => {
         setAccessToken(null);
+        // Only "no session" means anonymous; a network error or sleeping server does not.
+        if (error?.response?.status === 401) markAnonymous(true);
         onSessionEnd();
         throw error;
       })

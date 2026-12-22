@@ -14,6 +14,8 @@ import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
 import { formatRupees } from "../../utils/format.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { imageUrl } from "../../utils/image.js";
+
 
 const tabs = [
   { value: "", label: "All" },
@@ -102,7 +104,7 @@ export default function BookingList() {
       render: (booking) => (
         <div className="flex items-center gap-3">
           <div className="hidden h-10 w-14 shrink-0 overflow-hidden rounded bg-stone-100 sm:block">
-            {booking.carId?.images?.[0] && <img loading="lazy" src={booking.carId.images[0].url} alt="" className="h-full w-full object-cover" />}
+            {booking.carId?.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(booking.carId.images[0].url, 160)} alt="" className="h-full w-full object-cover" />}
           </div>
           <div>
             <p className="font-medium text-stone-900">{booking.carId?.displayName || "Car removed"}</p>

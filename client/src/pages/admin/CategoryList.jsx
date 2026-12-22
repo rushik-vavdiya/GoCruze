@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FolderTree, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
@@ -10,6 +10,7 @@ import DataTable from "../../components/ui/DataTable.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
+import { imageUrl } from "../../utils/image.js";
 import { getErrorMessage } from "../../utils/errors.js";
 
 const control =
@@ -38,6 +39,7 @@ export default function CategoryList() {
   const [preview, setPreview] = useState("");
   const [removeImage, setRemoveImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const allLoaded = useRef(false);
   const queryKey = list.params.toString();
 
   useEffect(() => {
@@ -67,17 +69,22 @@ export default function CategoryList() {
     setFile(picked);
   }
 
-  const loadCategories = useCallback(() => {
+  const loadCategories = useCallback((refreshAll = false) => {
     setLoading(true);
     setError("");
     const params = { page: list.page, limit: list.limit };
     if (list.get("search")) params.search = list.get("search");
     if (list.sort) params.sort = list.sort;
 
-    Promise.all([adminApi.getCategories(params), adminApi.getCategories({ all: true })])
+    // The full list (parent names, parent dropdown) is loaded once and after changes only.
+    const needAll = refreshAll || !allLoaded.current;
+    Promise.all([adminApi.getCategories(params), needAll ? adminApi.getCategories({ all: true }) : null])
       .then(([pageResult, allResult]) => {
         setResult(pageResult);
-        setAllCategories(allResult.items);
+        if (allResult) {
+          setAllCategories(allResult.items);
+          allLoaded.current = true;
+        }
       })
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false));
@@ -133,7 +140,7 @@ export default function CategoryList() {
         toast.success("Category created");
       }
       setModalOpen(false);
-      loadCategories();
+      loadCategories(true);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -147,7 +154,7 @@ export default function CategoryList() {
       await adminApi.deleteCategory(category._id);
       toast.success("Category deleted");
       if (result.items.length === 1 && list.page > 1) list.setPage(list.page - 1);
-      else loadCategories();
+      else loadCategories(true);
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -169,7 +176,7 @@ export default function CategoryList() {
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-stone-100 text-stone-400">
             {category.image?.url ? (
-              <img loading="lazy" src={category.image.url} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={imageUrl(category.image.url, 160)} alt="" className="h-full w-full object-cover" />
             ) : (
               <FolderTree className="size-4" aria-hidden="true" />
             )}
@@ -210,7 +217,7 @@ export default function CategoryList() {
         rows={result?.items || []}
         loading={loading}
         error={error}
-        onRetry={loadCategories}
+        onRetry={() => loadCategories(true)}
         sort={list.sort}
         onSort={list.setSort}
         emptyIcon={FolderTree}

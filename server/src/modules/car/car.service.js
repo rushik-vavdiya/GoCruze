@@ -60,6 +60,7 @@ export const list = async (query) => {
   return pageOfQuery(Car, filter, query, {
     sort,
     lean: true,
+    select: "-documentIds -__v",
     populate: [
       { path: "categoryId", select: "name slug" },
       { path: "locationId", select: "name address" },

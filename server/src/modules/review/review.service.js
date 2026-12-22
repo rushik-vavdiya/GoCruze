@@ -38,7 +38,8 @@ export const list = async (user, query) => {
       .populate(userFields)
       .sort(sort)
       .skip((page - 1) * limit)
-      .limit(limit),
+      .limit(limit)
+      .lean(),
     Review.countDocuments(filter),
     Review.aggregate([
       { $match: { status: "published" } },

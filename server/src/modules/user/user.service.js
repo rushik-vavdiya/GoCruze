@@ -59,14 +59,17 @@ export const deleteAccount = async (userId, password) => {
 
 // Saved cars of the user
 export const getWishlist = async (user) => {
-  const fresh = await User.findById(user._id).populate({
-    path: "wishlist",
-    populate: [
-      { path: "categoryId", select: "name slug" },
-      { path: "locationId", select: "name address" },
-    ],
-  });
-  return fresh.wishlist.filter((car) => car);
+  const fresh = await User.findById(user._id, "wishlist")
+    .populate({
+      path: "wishlist",
+      select: "-documentIds -__v",
+      populate: [
+        { path: "categoryId", select: "name slug" },
+        { path: "locationId", select: "name address" },
+      ],
+    })
+    .lean();
+  return (fresh?.wishlist || []).filter((car) => car);
 };
 
 // Adds the car if it is not saved yet, removes it if it is. Returns the list of saved car ids.

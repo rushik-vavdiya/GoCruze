@@ -18,10 +18,24 @@ export default function WishlistProvider({ children }) {
       setIds([]);
       return;
     }
-    wishlistApi
-      .getWishlist()
-      .then((result) => setIds(result.items.map((car) => car._id)))
-      .catch(() => {});
+    if (sessionStorage.getItem("gc-no-wishlist") === "1") return;
+    let cancelled = false;
+    // Hearts are not needed to paint the page, so the request waits until the browser is idle.
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+    const cancelIdle = window.cancelIdleCallback || clearTimeout;
+    const handle = idle(() => {
+      wishlistApi
+        .getWishlist()
+        .then((result) => !cancelled && setIds(result.items.map((car) => car._id)))
+        .catch((err) => {
+          // 404 = the API in use does not have this route yet: do not ask again this session
+          if (err?.response?.status === 404) sessionStorage.setItem("gc-no-wishlist", "1");
+        });
+    });
+    return () => {
+      cancelled = true;
+      cancelIdle(handle);
+    };
   }, [userId]);
 
   const isSaved = (carId) => ids.includes(carId);

@@ -150,6 +150,7 @@ const carSchema = new mongoose.Schema(
 
 carSchema.index({ locationId: 1, status: 1, categoryId: 1 })
 carSchema.index({ status: 1, createdAt: -1 })
+carSchema.index({ createdAt: -1 })
 carSchema.index({ categoryId: 1, status: 1 })
 
 export const Car = mongoose.model('Car', carSchema)

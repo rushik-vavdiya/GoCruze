@@ -49,10 +49,11 @@ export function pageOfList(items, query = {}) {
 }
 
 // Runs a database query for one page and counts all matching rows.
-export async function pageOfQuery(model, filter, query, { sort, populate = [], lean = false } = {}) {
+export async function pageOfQuery(model, filter, query, { sort, populate = [], lean = false, select = "" } = {}) {
   const { wantsAll, page, limit } = readPaging(query);
 
   let find = model.find(filter).sort(sort || { createdAt: -1 });
+  if (select) find = find.select(select);
   for (const item of populate) find = find.populate(item);
 
   if (!wantsAll) find = find.skip((page - 1) * limit).limit(limit);
