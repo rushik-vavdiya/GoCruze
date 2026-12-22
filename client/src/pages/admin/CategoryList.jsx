@@ -170,30 +170,45 @@ export default function CategoryList() {
   const columns = [
     {
       key: "name",
-      label: "Name",
+      label: "Category",
       sortable: true,
+      className: "min-w-[260px]",
       render: (category) => (
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-stone-100 text-stone-400">
+          <div className="grid h-12 w-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-stone-100 text-stone-400">
             {category.image?.url ? (
               <img loading="lazy" decoding="async" src={imageUrl(category.image.url, 160)} alt="" className="h-full w-full object-cover" />
             ) : (
-              <FolderTree className="size-4" aria-hidden="true" />
+              <FolderTree className="size-5" aria-hidden="true" />
             )}
           </div>
-          <span className="font-medium text-stone-900">{category.name}</span>
+          <div className="min-w-0">
+            <p className="font-medium text-stone-900">{category.name}</p>
+            <p className="line-clamp-1 max-w-[320px] text-xs text-stone-500">{category.description || "No description"}</p>
+          </div>
         </div>
       ),
     },
-    { key: "slug", label: "Slug", sortable: true, render: (category) => <span className="text-stone-600">{category.slug}</span> },
-    { key: "parent", label: "Parent", render: parentName },
-    { key: "description", label: "Description", render: (category) => <span className="line-clamp-2 max-w-[280px]">{category.description || "—"}</span> },
+    {
+      key: "slug",
+      label: "Slug",
+      sortable: true,
+      className: "whitespace-nowrap",
+      render: (category) => (
+        <div>
+          <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-700">{category.slug}</code>
+          {parentName(category) !== "—" && <p className="mt-1 text-xs text-stone-500">Inside {parentName(category)}</p>}
+        </div>
+      ),
+    },
     {
       key: "active",
       label: "Status",
       sortable: true,
+      className: "whitespace-nowrap",
       render: (category) => (
-        <span className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${category.active ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${category.active ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-stone-100 text-stone-600 ring-stone-500/20"}`}>
+          <span className="size-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
           {category.active ? "Active" : "Archived"}
         </span>
       ),
@@ -202,14 +217,14 @@ export default function CategoryList() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Categories" description="Group cars into categories such as SUV, Sedan and Hatchback.">
+      <PageHeader title="Categories" description="Group your cars by type. Click a category to edit it.">
         <Button onClick={openAdd}>
           <Plus className="size-4" aria-hidden="true" />
           Add category
         </Button>
       </PageHeader>
 
-      <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search categories" label="Search categories" className="sm:w-80" />
+      <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search categories" label="Search categories" className="sm:w-96" />
 
       <DataTable
         label="Categories"
@@ -223,6 +238,7 @@ export default function CategoryList() {
         emptyIcon={FolderTree}
         emptyTitle="No categories found"
         emptyText={list.get("search") ? "Try a different search." : "Add a category to group your cars."}
+        onRowClick={openEdit}
         actions={(category) => [
           { label: "Edit", icon: Pencil, onClick: () => openEdit(category) },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(category) },
