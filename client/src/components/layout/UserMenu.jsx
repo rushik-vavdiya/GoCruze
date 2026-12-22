@@ -8,7 +8,7 @@ import Avatar from "../Avatar.jsx";
 import RoleBadge from "../RoleBadge.jsx";
 
 // Dropdown for a logged-in user: Profile, My bookings, Admin (admins only) and Log out.
-export default function UserMenu() {
+export default function UserMenu({ dark = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,15 +50,17 @@ export default function UserMenu() {
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={`flex min-h-11 items-center gap-2.5 rounded-full border py-1 pr-3 pl-1 shadow-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
-          open ? "border-stone-300 bg-stone-50" : "border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50 hover:shadow"
+          dark
+            ? open ? "border-white/30 bg-white/15" : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/10"
+            : open ? "border-stone-300 bg-stone-50" : "border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50 hover:shadow"
         }`}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={`Account menu for ${user.name}`}
       >
         <Avatar user={user} size="sm" className="ring-2 ring-amber-100" />
-        <span className="hidden max-w-28 truncate text-sm font-medium text-stone-800 sm:block">{user.name.split(" ")[0]}</span>
-        <ChevronDown className={`size-4 text-stone-400 transition-transform duration-200 ${open ? "rotate-180 text-stone-700" : ""}`} aria-hidden="true" />
+        <span className={`hidden max-w-28 truncate text-sm font-medium sm:block ${dark ? "text-white" : "text-stone-800"}`}>{user.name.split(" ")[0]}</span>
+        <ChevronDown className={`size-4 transition-transform duration-200 ${dark ? "text-white/60" : "text-stone-400"} ${open ? `rotate-180 ${dark ? "text-white" : "text-stone-700"}` : ""}`} aria-hidden="true" />
       </button>
 
       {open && (

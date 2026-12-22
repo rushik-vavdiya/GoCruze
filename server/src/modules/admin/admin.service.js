@@ -3,6 +3,12 @@ import { User } from "../user/user.model.js";
 import { ROLES, ROLE_LIST } from "../../config/roles.js";
 import { Session } from "../auth/session.model.js";
 import { readSort } from "../../utils/paginate.js";
+import { Car } from "../car/car.model.js";
+import { Booking } from "../booking/booking.model.js";
+import { Driver } from "../driver/driver.model.js";
+import { Document } from "../document/document.model.js";
+import { Message } from "../message/message.model.js";
+import "../location/location.model.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -70,4 +76,34 @@ export const updateStatus = async (adminId, userId, isActive) => {
   await user.save();
   if (!isActive) await Session.deleteMany({ user: user._id }); // kick out right away
   return user;
+};
+
+// Everything the dashboard shows, in ONE request. Small lean queries run together,
+// and each part falls back to an empty value so one slow part cannot block the page.
+export const getDashboard = async () => {
+  const safe = (promise, fallback) => promise.catch(() => fallback);
+  const [carRows, bookings, pendingDrivers, pendingDocuments, messageItems, messageTotal, userStats] = await Promise.all([
+    safe(Car.find({}, "status availability").lean(), []),
+    safe(
+      Booking.find({}, "status createdAt startDate endDate estimatedPaise finalPaise carId userId")
+        .sort({ createdAt: -1 })
+        .populate({ path: "carId", select: { displayName: 1, registration: 1, images: { $slice: 1 } } })
+        .populate({ path: "userId", select: "name" })
+        .lean(),
+      []
+    ),
+    safe(Driver.countDocuments({ verification: "pending" }), 0),
+    safe(Document.countDocuments({ reviewStatus: "pending" }), 0),
+    safe(Message.find({ status: "new" }).sort({ createdAt: -1 }).limit(5).lean(), []),
+    safe(Message.countDocuments({ status: "new" }), 0),
+    safe(getStats(), null),
+  ]);
+  return {
+    cars: carRows,
+    bookings,
+    pendingDrivers,
+    pendingDocuments,
+    messages: { items: messageItems, total: messageTotal },
+    userStats,
+  };
 };

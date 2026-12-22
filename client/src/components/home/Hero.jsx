@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Star } from "lucide-react";
 import { heroImage, heroSrcSet } from "../../data/images.js";
-import { ratingSummary } from "../../data/reviews.js";
 import { getStats } from "../../api/stats.api.js";
 import BookingBar from "./BookingBar.jsx";
 
@@ -37,6 +36,24 @@ function HeroStats() {
   );
 }
 
+// Rating badge with the real average and review count from the database
+function RatingBadge() {
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    getStats().then(setStats).catch(() => setStats({}));
+  }, []);
+
+  const ready = stats?.rating > 0 && stats?.reviews > 0;
+
+  return (
+    <p className="inline-flex min-h-8 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white backdrop-blur">
+      <Star className="size-3.5 fill-amber-400 text-amber-400" />
+      {ready ? `${stats.rating} from ${number(stats.reviews)} customer reviews` : stats ? "Rated by our customers" : <span className="inline-block h-3 w-40 animate-pulse rounded bg-white/20" aria-hidden="true" />}
+    </p>
+  );
+}
+
 export default function Hero({ user, onRegister }) {
   const primary =
     "inline-flex h-12 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-semibold text-stone-900 transition hover:bg-amber-300";
@@ -55,10 +72,7 @@ export default function Hero({ user, onRegister }) {
 
       <div className="mx-auto flex max-w-[1700px] flex-col justify-between gap-9 px-5 pt-10 pb-8 sm:px-8 sm:pt-12 sm:pb-9 lg:pt-14">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white backdrop-blur">
-            <Star className="size-3.5 fill-amber-400 text-amber-400" />
-            {ratingSummary.average} from {ratingSummary.total.toLocaleString()}+ happy trips
-          </p>
+          <RatingBadge />
           <h1 className="mt-6 max-w-3xl font-display text-[44px] leading-[1.02] tracking-tight text-white min-[400px]:text-[52px] sm:text-[72px] lg:text-[72px] xl:text-[80px]">
             Drive somewhere <span className="italic text-amber-400">worth remembering.</span>
           </h1>
@@ -67,14 +81,16 @@ export default function Hero({ user, onRegister }) {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link to="/cars" className={primary}>Browse cars <ArrowRight className="size-4" /></Link>
             {user ? (
-              <Link to="/profile" className={primary}>Open your profile <ArrowRight className="size-4" /></Link>
+              <Link to="/bookings" className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-sm font-medium text-white transition hover:bg-white/10">
+                My bookings
+              </Link>
             ) : (
-              <button onClick={onRegister} className={primary}>Create your account <ArrowRight className="size-4" /></button>
+              <button onClick={onRegister} className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-sm font-medium text-white transition hover:bg-white/10">
+                Create your account
+              </button>
             )}
-            <Link to="/cars" className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-sm font-medium text-white transition hover:bg-white/10">
-              Browse cars
-            </Link>
           </div>
 
 

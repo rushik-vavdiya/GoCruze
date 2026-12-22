@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowUpRight, CheckCircle2, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Clock, HelpCircle, Mail, MapPin, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
 import { pageImages } from "../data/images.js";
@@ -113,6 +114,34 @@ export default function Contact() {
             <p className="mt-2 font-display text-3xl">{CONTACT.phone}</p>
             <p className="mt-1 text-sm text-stone-400">Roadside help and replacement cars, day or night.</p>
           </div>
+
+          <div className="mt-4 rounded-3xl bg-white p-6 ring-1 ring-stone-900/5">
+            <h3 className="font-display text-2xl text-stone-900">What happens next</h3>
+            <ol className="mt-5 space-y-5">
+              {[
+                ["Send your message", "Pick a topic and tell us what you need."],
+                ["We read it the same day", "Our team looks at every message during support hours."],
+                ["You get a reply by email", "Usually within 24 hours, often much sooner."],
+              ].map(([title, text], i) => (
+                <li key={title} className="flex gap-4">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">{i + 1}</span>
+                  <div>
+                    <p className="text-sm font-semibold text-stone-900">{title}</p>
+                    <p className="mt-0.5 text-sm text-stone-600">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <Link to="/faq" className="group mt-4 flex items-center gap-4 rounded-3xl bg-amber-50 p-5 ring-1 ring-amber-200/60 transition hover:bg-amber-100">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-400 text-stone-900"><HelpCircle className="size-5" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-stone-900">Looking for a quick answer?</span>
+              <span className="block text-sm text-stone-600">Booking, pricing and trip questions are answered in our FAQ.</span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-stone-500 transition group-hover:translate-x-1 group-hover:text-stone-900" aria-hidden="true" />
+          </Link>
         </div>
 
         {/* The form sits on a single soft sheet */}
@@ -160,12 +189,15 @@ export default function Contact() {
 
       {/* Full-width map */}
       <section className="mx-auto max-w-[1700px] px-5 pb-16 sm:px-8 sm:pb-24">
-        <div className="relative overflow-hidden rounded-[2rem] ring-1 ring-stone-900/10">
+        <div className="relative h-80 w-full overflow-hidden rounded-[2rem] ring-1 ring-stone-900/10 sm:h-[26rem]">
           <iframe
             title="Office location"
             loading="lazy"
             src={`https://www.google.com/maps?q=${encodeURIComponent(CONTACT.address)}&output=embed`}
-            className="h-80 w-full sm:h-[26rem]"
+            width="100%"
+            height="100%"
+            style={{ border: 0 }}
+            className="absolute inset-0 block size-full"
           />
           <div className="pointer-events-none absolute bottom-4 left-4 max-w-[16rem] rounded-2xl bg-stone-900/90 p-4 text-white backdrop-blur sm:bottom-6 sm:left-6 sm:max-w-xs sm:p-5">
             <p className="text-xs font-medium tracking-wider text-amber-400 uppercase">Head office</p>

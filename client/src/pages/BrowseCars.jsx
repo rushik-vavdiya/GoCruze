@@ -11,6 +11,7 @@ import { SkeletonCards } from "../components/ui/Skeleton.jsx";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState.jsx";
 import Button from "../components/ui/Button.jsx";
 import Pagination from "../components/ui/Pagination.jsx";
+import { browseImage, browseSrcSet } from "../data/images.js";
 import { getErrorMessage } from "../utils/errors.js";
 
 const PAGE_SIZE = 9;
@@ -135,6 +136,11 @@ export default function BrowseCars() {
   return (
     <>
       <section className="relative overflow-hidden bg-stone-950 text-white">
+        <div className="pointer-events-none absolute inset-0 lg:left-auto lg:w-[62%] [mask-image:linear-gradient(to_right,transparent,#000_45%)]" aria-hidden="true">
+          <img src={browseImage} srcSet={browseSrcSet} sizes="(min-width: 1024px) 62vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-[50%_60%] opacity-60" />
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-950/70 to-stone-950/20 lg:via-stone-950/30 lg:to-transparent" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-stone-950/80 to-transparent" aria-hidden="true" />
         <div className="pointer-events-none absolute -top-32 right-0 size-[28rem] rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
           <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">Browse cars</p>

@@ -23,6 +23,7 @@ export const removeAvatar = () => data(api.delete("/users/me/avatar"));
 export const deleteAccount = (password) => data(api.delete("/users/me", { data: { password } }));
 
 // Admin
+export const getAdminDashboard = () => data(api.get("/admin/dashboard", { timeout: 45000 }));
 export const getAdminStats = () => data(api.get("/admin/stats"));
 export const getAdminUsers = (params) => data(api.get("/admin/users", { params }));
 export const setUserRole = (id, role) => data(api.patch(`/admin/users/${id}/role`, { role }));

@@ -93,7 +93,7 @@ let refreshPromise = null;
 let onSessionEnd = () => {};
 let onUserChange = () => {};
 
-export const api = axios.create({ baseURL: "/api/v1", withCredentials: true, adapter: cachedAdapter });
+export const api = axios.create({ baseURL: "/api/v1", withCredentials: true, adapter: cachedAdapter, timeout: 45000 });
 
 // AuthProvider registers what to do when the session ends or the user changes
 export const setAuthHandlers = ({ sessionEnd, userChange }) => {
@@ -167,6 +167,19 @@ api.interceptors.response.use(
       await refreshSession();
       return api(original);
     }
+
+    // The free host can be asleep: a read that fails because of that is tried once more
+    const method = (original?.method || "get").toLowerCase();
+    const status = error.response?.status;
+    const asleep = !error.response || status === 502 || status === 503 || status === 504;
+    if (original && method === "get" && asleep && !original._retriedAsleep) {
+      original._retriedAsleep = true;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return api(original);
+    }
     throw error;
   }
 );
+
+// Wake the API as soon as the site opens, so the first real request is not slow
+if (typeof window !== "undefined") fetch("/api/v1/health", { cache: "no-store" }).catch(() => {});

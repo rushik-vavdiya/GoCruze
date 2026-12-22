@@ -6,6 +6,11 @@ const heroId = "1493238792000-8113da705763";
 const heroUrl = (w) => `https://images.unsplash.com/photo-${heroId}?auto=format&fit=crop&w=${w}&q=80`;
 export const heroImage = heroUrl(1920);
 export const heroSrcSet = [640, 1024, 1536, 1920, 2560, 3840].map((w) => `${heroUrl(w)} ${w}w`).join(", ");
+// Background photo for the Browse cars banner
+const browseId = "1494976388531-d1058494cdd8";
+const browseUrl = (w) => `https://images.unsplash.com/photo-${browseId}?auto=format&fit=crop&w=${w}&q=75`;
+export const browseImage = browseUrl(1600);
+export const browseSrcSet = [800, 1200, 1600, 2400].map((w) => `${browseUrl(w)} ${w}w`).join(", ");
 export const ctaImage = u("1568605117036-5fe5e7bab0b7", 1600);
 export const aboutImage = u("1581540222194-0def2dda95b8", 1200); // "Why us" section
 export const selfDriveImage = u("1449965408869-eaa3f722e40d", 1100);
@@ -45,7 +50,8 @@ export const pageImages = {
   aboutStory: u("1606664515524-ed2f786a0bd6", 1000),
   aboutStoryDetail: u("1517026575980-3e1e2dedeab4", 800),
   locations: u("1465447142348-e9952c393450", 1600),
-  faq: u("1519245659620-e859806a8d3b", 2000),
+  faq: u("1603584173870-7f23fdae1b7a", 2000),
   contact: u("1568844293986-8d0400bd4745", 2000),
-  driverApply: u("1590362891991-f776e747a588", 1400),
+  documents: u("1606016159991-dfe4f2746ad5", 2000),
+  driverApply: u("1449965408869-eaa3f722e40d", 2000),
 };

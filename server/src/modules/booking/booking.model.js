@@ -102,5 +102,7 @@ const bookingSchema = new mongoose.Schema(
 
 bookingSchema.index({ carId: 1, status: 1, startDate: 1, endDate: 1 })
 bookingSchema.index({ userId: 1, createdAt: -1 })
+bookingSchema.index({ createdAt: -1 })
+bookingSchema.index({ status: 1, createdAt: -1 })
 
 export const Booking = mongoose.model('Booking', bookingSchema)

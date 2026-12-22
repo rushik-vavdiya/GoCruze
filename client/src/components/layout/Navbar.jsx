@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { CarFront, Clock, Menu, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.js";
 import { ROLES } from "../../config/roles.js";
 import useAuthModal from "../../hooks/useAuthModal.js";
 import Logo from "../Logo.jsx";
-import Button from "../ui/Button.jsx";
 import UserMenu from "./UserMenu.jsx";
 import MobileMenu from "./MobileMenu.jsx";
 
@@ -45,79 +44,99 @@ export default function Navbar() {
     toast.success("Logged out");
   }
 
+  const ghostDark = "inline-flex h-11 items-center rounded-full px-4 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400";
+
   return (
-    <header
-      className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-all duration-300 ${
-        scrolled
-          ? "border-stone-200/80 bg-white/90 shadow-[0_10px_30px_-20px_rgba(28,25,23,0.35)]"
-          : "border-stone-200/60 bg-white/80"
-      }`}
-    >
-      <div className="mx-auto grid h-[72px] max-w-[1700px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-        <div className="flex min-w-0 items-center">
-          <Logo />
-        </div>
-
-        <nav
-          className="hidden items-center gap-1 rounded-full border border-stone-200/80 bg-stone-50/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] lg:flex"
-          aria-label="Main"
-        >
-          {links.map(({ to, label, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `relative inline-flex h-11 items-center rounded-full px-4 text-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
-                  isActive
-                    ? "bg-stone-900 font-medium text-white shadow-sm"
-                    : "text-stone-600 hover:bg-white hover:text-stone-900 hover:shadow-sm"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {label}
-                  {isActive && <span className="absolute bottom-1 left-1/2 h-0.5 w-3 -translate-x-1/2 rounded-full bg-amber-400" aria-hidden="true" />}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="flex items-center justify-end gap-2">
-          <div className="hidden items-center gap-2 md:flex">
-            {loading ? (
-              <div className="h-10 w-36 animate-pulse rounded-full bg-stone-200" aria-hidden="true" />
-            ) : user ? (
-              <UserMenu />
-            ) : (
-              <>
-                <Button variant="ghost" onClick={() => openAuth("login")}>Log in</Button>
-                <Button onClick={() => openAuth("register")}>Sign up</Button>
-              </>
-            )}
-          </div>
-
-          {user && (
-            <div className="md:hidden">
-              <UserMenu />
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="grid size-11 place-items-center rounded-full border border-stone-200 bg-white text-stone-800 shadow-sm transition hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-amber-500 lg:hidden"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-          >
-            <Menu className="size-5" aria-hidden="true" />
-          </button>
+    <>
+      {/* Thin promise strip: scrolls away, the header below stays */}
+      <div className="hidden bg-amber-400 text-stone-900 md:block">
+        <div className="mx-auto flex h-8 max-w-[1700px] items-center justify-between px-5 text-xs font-medium sm:px-8">
+          <p className="flex items-center gap-2"><ShieldCheck className="size-3.5" aria-hidden="true" />Free cancellation · Insurance included · No hidden fees</p>
+          <p className="flex items-center gap-2"><Clock className="size-3.5" aria-hidden="true" />Open daily, 7 am – 10 pm</p>
         </div>
       </div>
 
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} links={links} onLogout={handleLogout} />
-    </header>
+      <header
+        className={`sticky top-0 z-30 border-b text-white backdrop-blur-xl transition-all duration-300 ${
+          scrolled
+            ? "border-white/10 bg-stone-950/95 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.6)]"
+            : "border-white/5 bg-stone-950/90"
+        }`}
+      >
+        <div className="mx-auto grid h-[72px] max-w-[1700px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="flex min-w-0 items-center">
+            <Logo light />
+          </div>
+
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+            {links.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `group relative inline-flex h-11 items-center px-3.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ${
+                    isActive ? "font-semibold text-white" : "text-white/65 hover:text-white"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {label}
+                    <span
+                      className={`absolute inset-x-3.5 bottom-1.5 h-0.5 origin-left rounded-full bg-amber-400 transition-transform duration-300 ${
+                        isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center justify-end gap-2">
+            <Link
+              to="/cars"
+              className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full bg-amber-400 px-5 text-sm font-semibold text-stone-900 shadow-[0_6px_20px_-6px_rgba(251,191,36,0.6)] transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 md:inline-flex"
+            >
+              <CarFront className="size-4" aria-hidden="true" />
+              Book a car
+            </Link>
+
+            <div className="hidden items-center gap-1 md:flex">
+              {loading ? (
+                <div className="h-10 w-36 animate-pulse rounded-full bg-white/10" aria-hidden="true" />
+              ) : user ? (
+                <UserMenu dark />
+              ) : (
+                <>
+                  <button type="button" onClick={() => openAuth("login")} className={ghostDark}>Log in</button>
+                  <button type="button" onClick={() => openAuth("register")} className="inline-flex h-11 items-center rounded-full border border-white/25 px-4 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">Sign up</button>
+                </>
+              )}
+            </div>
+
+            {user && (
+              <div className="md:hidden">
+                <UserMenu dark />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="grid size-11 place-items-center rounded-full border border-white/20 bg-white/5 text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-amber-400 lg:hidden"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+            >
+              <Menu className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} links={links} onLogout={handleLogout} />
+      </header>
+    </>
   );
 }

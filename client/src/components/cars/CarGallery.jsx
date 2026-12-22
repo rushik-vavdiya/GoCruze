@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CarFront, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { imageUrl } from "../../utils/image.js";
@@ -8,6 +8,26 @@ export default function CarGallery({ images = [], name }) {
   const [photo, setPhoto] = useState(0);
   const [open, setOpen] = useState(false);
   const count = images.length;
+  const strip = useRef(null);
+  const touchX = useRef(null);
+
+  // Swipe left / right on a phone instead of using arrow buttons that cover the photo
+  const swipe = {
+    onTouchStart: (e) => { touchX.current = e.touches[0].clientX; },
+    onTouchEnd: (e) => {
+      if (touchX.current === null || count < 2) return;
+      const dx = e.changedTouches[0].clientX - touchX.current;
+      touchX.current = null;
+      if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1);
+    },
+  };
+
+  // Keep the chosen thumbnail in view (only moves the strip, not the page)
+  useEffect(() => {
+    const box = strip.current;
+    const thumb = box?.children[photo];
+    if (thumb) box.scrollTo({ left: thumb.offsetLeft - (box.clientWidth - thumb.clientWidth) / 2, behavior: "smooth" });
+  }, [photo]);
 
   const move = (step) => setPhoto((current) => (current + step + count) % count);
 
@@ -39,7 +59,7 @@ export default function CarGallery({ images = [], name }) {
 
   return (
     <div>
-      <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-stone-100 ring-1 ring-stone-900/5 sm:aspect-[16/10]">
+      <div {...swipe} className="group relative aspect-[4/3] w-full touch-pan-y overflow-hidden rounded-3xl bg-stone-100 ring-1 ring-stone-900/5 sm:aspect-[16/10]">
         <button type="button" onClick={() => setOpen(true)} className="absolute inset-0 block cursor-zoom-in" aria-label={`Open ${name} photo ${photo + 1} full screen`}>
           <img
             key={photo}
@@ -52,10 +72,10 @@ export default function CarGallery({ images = [], name }) {
 
         {count > 1 && (
           <>
-            <button type="button" onClick={() => move(-1)} className="absolute top-1/2 left-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:left-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Previous photo">
+            <button type="button" onClick={() => move(-1)} className="absolute top-1/2 left-3 hidden size-11 sm:grid -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:left-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Previous photo">
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => move(1)} className="absolute top-1/2 right-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:right-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Next photo">
+            <button type="button" onClick={() => move(1)} className="absolute top-1/2 right-3 hidden size-11 sm:grid -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:right-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Next photo">
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
           </>
@@ -70,7 +90,7 @@ export default function CarGallery({ images = [], name }) {
       </div>
 
       {count > 1 && (
-        <div className="mt-3 grid grid-flow-col auto-cols-[5.5rem] gap-3 overflow-x-auto pb-1 sm:auto-cols-fr">
+        <div ref={strip} className="relative -mx-1.5 mt-1 grid grid-flow-col auto-cols-[5.5rem] gap-3 overflow-x-auto px-1.5 py-2 [scrollbar-width:none] sm:auto-cols-fr [&::-webkit-scrollbar]:hidden">
           {images.map((img, i) => (
             <button
               key={img.url}
@@ -95,15 +115,15 @@ export default function CarGallery({ images = [], name }) {
                 <X className="size-6" aria-hidden="true" />
               </button>
             </div>
-            <div className="relative flex flex-1 items-center justify-center px-4 pb-6">
+            <div {...swipe} className="relative flex flex-1 touch-pan-y items-center justify-center px-4 pb-6">
               {count > 1 && (
-                <button type="button" onClick={() => move(-1)} className="absolute left-3 z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:left-6" aria-label="Previous photo">
+                <button type="button" onClick={() => move(-1)} className="absolute left-3 z-10 hidden size-11 sm:grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:left-6" aria-label="Previous photo">
                   <ChevronLeft className="size-6" aria-hidden="true" />
                 </button>
               )}
               <img loading="lazy" src={imageUrl(images[photo].url, 1600)} alt={`${name}, photo ${photo + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
               {count > 1 && (
-                <button type="button" onClick={() => move(1)} className="absolute right-3 z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6" aria-label="Next photo">
+                <button type="button" onClick={() => move(1)} className="absolute right-3 z-10 hidden size-11 sm:grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6" aria-label="Next photo">
                   <ChevronRight className="size-6" aria-hidden="true" />
                 </button>
               )}

@@ -12,7 +12,9 @@
     "import-cars": "node scripts/import-cars.js",
     "add-per-km": "node scripts/add-per-km-plans.js",
     "add-bookings": "node scripts/add-booking-data.js",
-    "add-category-images": "node scripts/add-category-images.js"
+    "add-category-images": "node scripts/add-category-images.js",
+    "update-car-images": "node scripts/update-car-images.js",
+    "add-reviews": "node scripts/add-reviews.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -194,13 +194,28 @@ export async function getDocuments(query) {
 
   const documents = await Document.find(filter)
     .populate("uploadedBy", "name email")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
 
-  let items = [];
-  for (const document of documents) {
-    const ownerName = await getOwnerName(document.ownerType, document.ownerId);
-    items.push({ ...document.toObject(), ownerName });
-  }
+  // Look up every owner name with 3 queries in total (not one query per document)
+  const idsOf = (type) => [...new Set(documents.filter((d) => d.ownerType === type).map((d) => String(d.ownerId)))];
+  const [users, cars, drivers] = await Promise.all([
+    User.find({ _id: { $in: idsOf("user") } }, "name").lean(),
+    Car.find({ _id: { $in: idsOf("car") } }, "displayName registration").lean(),
+    Driver.find({ _id: { $in: idsOf("driver") } }, "name").lean(),
+  ]);
+  const userNames = new Map(users.map((u) => [String(u._id), u.name]));
+  const carNames = new Map(cars.map((c) => [String(c._id), `${c.displayName} (${c.registration})`]));
+  const driverNames = new Map(drivers.map((d) => [String(d._id), d.name]));
+  const ownerNameOf = (document) => {
+    const id = String(document.ownerId);
+    if (document.ownerType === "user") return userNames.get(id) || "Deleted user";
+    if (document.ownerType === "car") return carNames.get(id) || "Deleted car";
+    if (document.ownerType === "driver") return driverNames.get(id) || "Deleted driver";
+    return "Unknown";
+  };
+
+  let items = documents.map((document) => ({ ...document, id: String(document._id), ownerName: ownerNameOf(document) }));
 
   const search = searchRegex(query.search);
   if (search) {

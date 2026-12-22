@@ -6,6 +6,10 @@ export const getStats = asyncHandler(async (req, res) => {
   sendResponse(res, 200, "Stats", await adminService.getStats());
 });
 
+export const getDashboard = asyncHandler(async (req, res) => {
+  sendResponse(res, 200, "Dashboard", await adminService.getDashboard());
+});
+
 export const listUsers = asyncHandler(async (req, res) => {
   sendResponse(res, 200, "Users", await adminService.listUsers(req.query));
 });

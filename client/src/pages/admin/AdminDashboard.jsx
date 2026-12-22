@@ -4,11 +4,7 @@ import {
   ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, CarFront, ChevronRight, FileText, Inbox, MapPin, Plus, UserRound,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import * as carApi from "../../api/car.api.js";
 import * as authApi from "../../api/auth.api.js";
-import * as documentApi from "../../api/document.api.js";
-import * as messageApi from "../../api/message.api.js";
-import * as bookingApi from "../../api/booking.api.js";
 import { useAuth } from "../../context/AuthContext.js";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
 import { AreaChart, BarChart, Donut, Gauge, Heatmap, compactRupees, rupees } from "../../components/admin/charts.jsx";
@@ -52,29 +48,33 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const [carData, stats, driverData, documentData, bookingData, messageData] = await Promise.all([
-          carApi.getCars(),
-          authApi.getAdminStats(),
-          carApi.getDrivers({ verification: "pending" }),
-          documentApi.getDocuments({ reviewStatus: "pending" }),
-          bookingApi.getAllBookings().catch(() => ({ items: [] })),
-          messageApi.getMessages({ status: "new", limit: 5 }).catch(() => null),
-        ]);
-        setCars(carData.items);
-        setUserStats(stats);
-        setPendingDrivers(driverData.items);
-        setPendingDocuments(documentData.items);
-        setBookings(bookingData.items || []);
-        if (messageData) setMessages(messageData);
-      } catch (error) {
-        toast.error(getErrorMessage(error));
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+    let alive = true;
+    const apply = (d) => {
+      setCars(d.cars || []);
+      setUserStats(d.userStats || null);
+      setPendingDrivers(new Array(d.pendingDrivers || 0));
+      setPendingDocuments(new Array(d.pendingDocuments || 0));
+      setBookings(d.bookings || []);
+      if (d.messages) setMessages(d.messages);
+    };
+
+    // Show the last dashboard at once, then refresh it quietly (stale-while-revalidate)
+    try {
+      const old = JSON.parse(sessionStorage.getItem("gc-admin-dashboard"));
+      if (old) { apply(old); setLoading(false); }
+    } catch { /* ignore */ }
+
+    authApi.getAdminDashboard()
+      .catch(() => authApi.getAdminDashboard()) // one retry (the server may be waking up)
+      .then((d) => {
+        if (!alive) return;
+        apply(d);
+        try { sessionStorage.setItem("gc-admin-dashboard", JSON.stringify(d)); } catch { /* too big: skip */ }
+      })
+      .catch((error) => { if (alive) toast.error(getErrorMessage(error)); })
+      .finally(() => { if (alive) setLoading(false); });
+
+    return () => { alive = false; };
   }, []);
 
   if (loading) return <PageLoader />;

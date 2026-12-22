@@ -145,6 +145,7 @@ export const listAll = async (query) => {
   const sort = readSort(query, ["createdAt", "startDate", "endDate", "estimatedPaise", "status", "days"]);
   return pageOfQuery(Booking, filter, query, {
     sort,
+    lean: true,
     populate: [carFields, { path: "userId", select: "name email phone" }],
   });
 };

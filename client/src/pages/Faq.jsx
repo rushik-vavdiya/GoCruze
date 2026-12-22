@@ -49,7 +49,7 @@ export default function Faq() {
     <>
       <section className="relative isolate overflow-hidden bg-stone-950 text-white">
         <div className="absolute inset-0 -z-10 lg:left-auto lg:w-[60%] lg:[mask-image:linear-gradient(to_right,transparent,#000_45%)]">
-          <img src={pageImages.faq} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover opacity-50 lg:opacity-100" />
+          <img src={pageImages.faq} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-[50%_60%] opacity-50 lg:opacity-100" />
         </div>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950 via-stone-950/20 to-stone-950/50" />
         <div className="absolute -top-40 -left-40 -z-10 size-[34rem] rounded-full bg-amber-500/15 blur-[130px]" />

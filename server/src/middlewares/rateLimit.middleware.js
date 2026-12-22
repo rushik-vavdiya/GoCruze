@@ -1,4 +1,8 @@
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+
+// Behind the Vercel proxy every visitor reaches us from the same few proxy IPs, so the
+// real visitor is the first address in X-Forwarded-For. Without this, everyone shares one limit.
+const visitorKey = (req) => ipKeyGenerator(String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.ip);
 
 const limitMessage = (message) => ({ success: false, message, code: "TOO_MANY_REQUESTS" });
 
@@ -23,7 +27,8 @@ export const otpLimiter = rateLimit({
 // Whole API: a high safety limit
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 500,
+  limit: 1500,
+  keyGenerator: visitorKey,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: limitMessage("Too many requests. Please slow down."),
