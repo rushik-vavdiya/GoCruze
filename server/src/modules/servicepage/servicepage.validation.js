@@ -27,6 +27,10 @@ export const helicopterSchema = z.object({
     .max(12),
   conditions: lines(20),
   rules,
+  gallery: z
+    .array(z.object({ url: z.string().trim().url().max(600).refine((u) => u.startsWith("https://"), "Image link must start with https://"), alt: z.string().trim().max(200).default("") }))
+    .max(24)
+    .default([]),
 });
 
 export const convoySchema = z.object({

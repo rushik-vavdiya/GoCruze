@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock, CheckCircle2, MapPin, Sun, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
-import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
+import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, Gallery, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
 import { helicopterDefaults, helicopterSteps } from "../data/helicopter.js";
 import useServicePage from "../hooks/useServicePage.js";
 import Input from "../components/ui/Input.jsx";
@@ -22,7 +22,7 @@ const today = new Date().toISOString().slice(0, 10);
 // Helicopter rental for wedding entry: packages, conditions, rules and an enquiry form.
 // The enquiry goes to the admin Messages page with the topic "Helicopter wedding".
 export default function Helicopter() {
-  const { packages: helicopterPackages, extras: helicopterExtras, conditions: helicopterConditions, rules: helicopterRules } = useServicePage("helicopter", helicopterDefaults);
+  const { packages: helicopterPackages, extras: helicopterExtras, conditions: helicopterConditions, rules: helicopterRules, gallery: helicopterGallery } = useServicePage("helicopter", helicopterDefaults);
   const [form, setForm] = useState({ name: "", email: "", phone: "", date: "", city: "", venue: "", people: "2", packageId: "vidaai", note: "" });
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState({});
@@ -130,6 +130,8 @@ export default function Helicopter() {
           </div>
         </div>
       </section>
+
+      <Gallery images={helicopterGallery} eyebrow="Showcase" title="A grand entry, captured" text="A few moments from helicopter wedding entries. Tap a photo to see it larger." />
 
       <Steps steps={helicopterSteps} />
 

@@ -64,6 +64,8 @@ function TermsEditor({ draft, setDraft }) {
 
 function HelicopterEditor({ draft, setDraft }) {
   const setPack = (i, patch) => setDraft((d) => ({ ...d, packages: d.packages.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
+  const setGallery = (i, patch) => setDraft((d) => ({ ...d, gallery: d.gallery.map((g, k) => (k === i ? { ...g, ...patch } : g)) }));
+  const moveGallery = (i, dir) => setDraft((d) => { const g = [...d.gallery]; [g[i], g[i + dir]] = [g[i + dir], g[i]]; return { ...d, gallery: g }; });
   const setExtra = (i, patch) => setDraft((d) => ({ ...d, extras: d.extras.map((x, k) => (k === i ? { ...x, ...patch } : x)) }));
   return (
     <>
@@ -97,6 +99,25 @@ function HelicopterEditor({ draft, setDraft }) {
             </div>
           ))}
           <Button variant="secondary" onClick={() => setDraft((d) => ({ ...d, extras: [...d.extras, { label: "", price: 0, unit: "" }] }))}><Plus className="size-4" aria-hidden="true" /> Add an extra</Button>
+        </div>
+      </Section>
+      <Section title="Photo gallery" description="Photos shown on the Helicopter page. Paste the image link (starts with https://). The first photo is shown big. Landscape photos work best.">
+        <div className="space-y-3">
+          {(draft.gallery || []).map((g, i) => (
+            <div key={i} className={`${card} grid gap-3 sm:grid-cols-[96px_1fr_auto] sm:items-center`}>
+              <div className="h-16 w-24 overflow-hidden rounded-lg bg-stone-200">{g.url && <img src={g.url} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
+              <div className="grid gap-3">
+                <Input label="Image link" value={g.url} onChange={(e) => setGallery(i, { url: e.target.value })} placeholder="https://" />
+                <Input label="Short description" value={g.alt} onChange={(e) => setGallery(i, { alt: e.target.value })} />
+              </div>
+              <div className="flex gap-1 sm:flex-col">
+                <Button variant="ghost" size="sm" disabled={i === 0} aria-label="Move up" onClick={() => moveGallery(i, -1)}>↑</Button>
+                <Button variant="ghost" size="sm" disabled={i === draft.gallery.length - 1} aria-label="Move down" onClick={() => moveGallery(i, 1)}>↓</Button>
+                <RemoveButton label="Remove photo" onClick={() => setDraft((d) => ({ ...d, gallery: d.gallery.filter((_, k) => k !== i) }))} />
+              </div>
+            </div>
+          ))}
+          <Button variant="secondary" onClick={() => setDraft((d) => ({ ...d, gallery: [...(d.gallery || []), { url: "", alt: "" }] }))}><Plus className="size-4" aria-hidden="true" /> Add a photo</Button>
         </div>
       </Section>
       <TermsEditor draft={draft} setDraft={setDraft} />
@@ -190,6 +211,7 @@ function clean(kind, draft) {
     return {
       ...base,
       packages: draft.packages.map((p) => ({ ...p, price: n(p.price), includes: nonEmpty(p.includes) })),
+      gallery: (draft.gallery || []).filter((g) => g.url.trim()).map((g) => ({ url: g.url.trim(), alt: g.alt.trim() })),
       extras: draft.extras.filter((x) => String(x.label).trim()).map((x) => ({ label: x.label, price: x.price === "" ? 0 : x.price, unit: x.unit || undefined })),
     };
   }

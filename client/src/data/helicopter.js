@@ -86,10 +86,25 @@ export const helicopterSteps = [
   ["Fly on the day", "Our crew meets you at the helipad for the briefing and the flight."],
 ];
 
+
+// Showcase photos for the Helicopter page (editable in Admin > Wedding services).
+export const helicopterGallery = [
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/white-and-gold-luxury-helicopter-at-a-palace-style-indian-wedding-in-golden-hour-light.png?v=1797941096", alt: "A white and gold luxury helicopter at a palace-style Indian wedding in golden-hour light" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/indian-groom-in-a-cream-and-gold-sherwani-stepping-from-a-white-helicopter-onto-a-rose-petal-red-carpet.png?v=1797941148", alt: "A groom in a cream and gold sherwani stepping from a helicopter onto a rose-petal red carpet" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/white-helicopter-landing-at-a-palace-wedding-venue-with-marigold-blossoms-and-flower-petals-swirling-in-golden-hour-light.png?v=1797941336", alt: "A helicopter landing at a palace wedding venue with marigold petals swirling in the air" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/indian-bride-and-groom-holding-hands-in-front-of-a-marigold-decorated-white-helicopter-at-golden-hour.png?v=1797941252", alt: "A bride and groom holding hands in front of a marigold-decorated helicopter" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/indian-bride-in-a-red-and-gold-lehenga-waving-goodbye-with-her-family-beside-a-white-helicopter.png?v=1797941264", alt: "A bride in a red and gold lehenga waving goodbye with her family beside a helicopter" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/close-up-of-a-white-helicopter-nose-decorated-with-orange-marigolds-and-a-red-ribbon-bow-with-sunset-reflections-on-the-cockpit-glass.png?v=1797941325", alt: "Close-up of a helicopter nose decorated with marigolds and a red ribbon bow" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/white-helicopter-on-an-illuminated-indian-wedding-lawn-with-fairy-lights-a-red-carpet-and-a-glowing-palace.png?v=1797941313", alt: "A helicopter on an illuminated wedding lawn with fairy lights and a glowing palace" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/white-helicopter-flying-above-an-illuminated-indian-palace-wedding-venue-at-sunset.png?v=1797941181", alt: "A helicopter flying above an illuminated palace wedding venue at sunset" },
+  { url: "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/romantic-helicopter-flight-over-green-countryside-and-a-river-toward-a-distant-palace-at-sunrise.png?v=1797941290", alt: "A romantic helicopter flight over green countryside toward a distant palace at sunrise" },
+];
+
 // Everything the admin can edit (Admin > Wedding services). Used until something is saved.
 export const helicopterDefaults = {
   packages: helicopterPackages,
   extras: helicopterExtras,
   conditions: helicopterConditions,
   rules: helicopterRules,
+  gallery: helicopterGallery,
 };

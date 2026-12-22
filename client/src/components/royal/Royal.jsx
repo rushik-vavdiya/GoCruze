@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 // Shared "royal" look for the wedding pages: deep maroon, gold lines, ivory sheets.
 export const royal = {
   maroon: "bg-stone-900",
@@ -228,5 +229,68 @@ export function HelpBox({ phone }) {
       <p className="mt-1 text-stone-400">Call us any day, 7 am to 10 pm.</p>
       <a href={`tel:${phone.replace(/\s/g, "")}`} className="mt-2 inline-block font-display text-xl text-amber-400">{phone}</a>
     </div>
+  );
+}
+
+// Photo gallery: one big photo, a grid of the others, and a full-screen viewer with arrows.
+// Shopify and Cloudinary links are resized by the CDN so phones do not download huge files.
+const sized = (url, w) => (url.includes("cdn.shopify.com") ? `${url}${url.includes("?") ? "&" : "?"}width=${w}` : url);
+
+export function Gallery({ images = [], eyebrow = "Gallery", title = "See it for yourself", text }) {
+  const [open, setOpen] = useState(-1);
+  const count = images.length;
+
+  useEffect(() => {
+    if (open < 0) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(-1);
+      if (e.key === "ArrowRight") setOpen((i) => (i + 1) % count);
+      if (e.key === "ArrowLeft") setOpen((i) => (i - 1 + count) % count);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open, count]);
+
+  if (count === 0) return null;
+  const [first, ...rest] = images;
+  const tile = (img, i, cls) => (
+    <button key={i} type="button" onClick={() => setOpen(i)} aria-label={`Open photo: ${img.alt || i + 1}`} className={`group relative overflow-hidden rounded-2xl bg-stone-200 ${cls}`}>
+      <img loading="lazy" decoding="async" src={sized(img.url, i === 0 ? 1200 : 640)} alt={img.alt || ""} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+      <span className="absolute inset-0 bg-gradient-to-t from-stone-950/30 to-transparent opacity-0 transition group-hover:opacity-100" />
+    </button>
+  );
+
+  return (
+    <section id="gallery" className="scroll-mt-20 bg-white py-16 sm:py-24">
+      <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
+        <SectionTitle eyebrow={eyebrow} title={title} text={text} />
+        <div className="mt-12 grid gap-3 sm:gap-4 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(0,15rem))] lg:grid-rows-[repeat(2,minmax(0,18rem))]">
+          {tile(first, 0, "aspect-[16/10] md:col-span-2 md:row-span-2 md:aspect-auto")}
+          {rest.slice(0, 4).map((img, i) => tile(img, i + 1, "aspect-[4/3] md:aspect-auto"))}
+        </div>
+        {rest.length > 4 && (
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:gap-4">
+            {rest.slice(4).map((img, i) => tile(img, i + 5, "aspect-[4/3]"))}
+          </div>
+        )}
+      </div>
+
+      {open >= 0 && (
+        <div role="dialog" aria-modal="true" aria-label="Photo viewer" className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-950/95 p-4" onClick={() => setOpen(-1)}>
+          <button type="button" onClick={() => setOpen(-1)} aria-label="Close" className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20">×</button>
+          {count > 1 && (
+            <>
+              <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((open - 1 + count) % count); }} aria-label="Previous photo" className="absolute left-3 grid size-12 place-items-center rounded-full bg-white/10 text-3xl text-white hover:bg-white/20 sm:left-6">‹</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % count); }} aria-label="Next photo" className="absolute right-3 grid size-12 place-items-center rounded-full bg-white/10 text-3xl text-white hover:bg-white/20 sm:right-6">›</button>
+            </>
+          )}
+          <figure className="max-h-full max-w-6xl" onClick={(e) => e.stopPropagation()}>
+            <img src={sized(images[open].url, 1920)} alt={images[open].alt || ""} className="max-h-[80vh] w-auto max-w-full rounded-xl object-contain" />
+            <figcaption className="mt-3 text-center text-sm text-stone-300">{images[open].alt} <span className="text-stone-500">· {open + 1} / {count}</span></figcaption>
+          </figure>
+        </div>
+      )}
+    </section>
   );
 }
