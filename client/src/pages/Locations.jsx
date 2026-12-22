@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarCheck, CarFront, Clock, KeyRound, MapPin, Navigation, Phone, Search } from "lucide-react";
 import * as locationApi from "../api/location.api.js";
-import { ctaImage } from "../data/images.js";
+import { pageImages } from "../data/images.js";
 import { CONTACT } from "../config/app.js";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState.jsx";
 import { getErrorMessage } from "../utils/errors.js";
@@ -66,21 +66,26 @@ export default function Locations() {
 
   return (
     <>
-      {/* Hero with the search inside it */}
+      {/* Hero: dark panel on the left, photo fading in from the right, search inside */}
       <section className="relative isolate overflow-hidden bg-stone-950 text-white">
-        <img loading="lazy" src={ctaImage} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-stone-950/40 via-stone-950/70 to-stone-950" />
-        <div className="mx-auto max-w-[1700px] px-5 pt-16 pb-20 text-center sm:px-8 sm:pt-24 sm:pb-28">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-[0.16em] text-amber-300 uppercase backdrop-blur">
+        <div className="absolute inset-0 -z-10 lg:left-auto lg:w-[62%] lg:[mask-image:linear-gradient(to_right,transparent,#000_45%)]">
+          <img src={pageImages.locations} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover opacity-50 lg:opacity-100" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950 via-stone-950/20 to-stone-950/50" />
+        <div className="absolute -top-40 -left-40 -z-10 size-[34rem] rounded-full bg-amber-500/15 blur-[130px]" />
+        <div className="mx-auto max-w-[1700px] px-5 py-16 sm:px-8 sm:py-24">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-[0.16em] text-amber-300 uppercase backdrop-blur">
             <span className={`size-2 rounded-full ${open ? "bg-emerald-400" : "bg-stone-400"}`} aria-hidden="true" />
             {open ? "Open now · until 10 pm" : "Closed now · opens 7 am"}
           </p>
-          <h1 className="mx-auto mt-6 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">Find a pickup point near you.</h1>
-          <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-stone-300">
+          <h1 className="mt-6 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">
+            Find a pickup point <span className="italic text-amber-400">near you.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-stone-300">
             See every location, the cars waiting there, and get directions in one tap.
           </p>
 
-          <div className="mx-auto mt-9 flex max-w-xl items-center gap-3 rounded-full bg-white p-2 pl-5 shadow-2xl">
+          <div className="mt-9 flex max-w-xl items-center gap-3 rounded-full bg-white p-2 pl-5 shadow-2xl">
             <Search className="size-5 shrink-0 text-stone-400" aria-hidden="true" />
             <input
               type="search"
@@ -92,15 +97,15 @@ export default function Locations() {
             />
           </div>
 
-          <dl className="mx-auto mt-10 flex max-w-md justify-center divide-x divide-white/15">
+          <dl className="mt-10 grid max-w-md grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-6">
             {[
               [locations.length || "–", "Locations"],
               [states.length > 1 ? states.length - 1 : "–", "States"],
               [totalCars || "–", "Cars ready"],
             ].map(([value, label]) => (
-              <div key={label} className="flex-1 px-4">
-                <dd className="font-display text-4xl text-white sm:text-5xl">{value}</dd>
-                <dt className="mt-0.5 text-xs text-stone-400">{label}</dt>
+              <div key={label} className="px-4 first:pl-0">
+                <dd className="font-display text-4xl leading-none text-white sm:text-5xl">{value}</dd>
+                <dt className="mt-1.5 text-[13px] text-stone-300">{label}</dt>
               </div>
             ))}
           </dl>
@@ -220,16 +225,19 @@ export default function Locations() {
       </section>
 
       {/* How pickup works */}
-      <section className="border-t border-stone-200 bg-stone-100/60">
-        <div className="mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
-          <h2 className="text-center font-display text-4xl text-stone-900 sm:text-5xl">Pickup is simple.</h2>
-          <ol className="mt-10 grid gap-5 sm:grid-cols-3">
+      <section className="bg-stone-100/70">
+        <div className="mx-auto max-w-[1700px] px-5 py-16 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase"><span className="h-px w-8 bg-amber-500" aria-hidden="true" /> At the counter <span className="h-px w-8 bg-amber-500" aria-hidden="true" /></p>
+            <h2 className="mt-4 font-display text-4xl leading-[1.1] text-stone-900 sm:text-6xl">Pickup is simple.</h2>
+          </div>
+          <ol className="mt-12 grid gap-4 sm:grid-cols-3 lg:gap-5">
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-stone-900/5">
-                <span className="mx-auto grid size-14 place-items-center rounded-full bg-amber-100 text-amber-700"><Icon className="size-6" aria-hidden="true" /></span>
-                <p className="mt-4 text-xs font-medium tracking-widest text-stone-400 uppercase">Step {i + 1}</p>
-                <h3 className="mt-1 text-lg font-semibold text-stone-900">{title}</h3>
-                <p className="mt-1 text-sm text-stone-500">{text}</p>
+              <li key={title} className="group relative overflow-hidden rounded-[2rem] border border-stone-200 bg-white p-7 transition duration-300 hover:-translate-y-1.5 hover:border-stone-900 hover:bg-stone-900 hover:shadow-[0_30px_60px_-30px_rgba(28,25,23,0.6)] sm:p-8">
+                <span className="pointer-events-none absolute -top-4 right-4 font-display text-[7rem] leading-none text-stone-100 transition group-hover:text-white/10" aria-hidden="true">0{i + 1}</span>
+                <span className="relative grid size-14 place-items-center rounded-2xl bg-amber-100 text-amber-700 transition group-hover:bg-amber-400 group-hover:text-stone-900"><Icon className="size-7" aria-hidden="true" /></span>
+                <h3 className="relative mt-14 text-xl font-semibold text-stone-900 transition group-hover:text-white">{title}</h3>
+                <p className="relative mt-3 text-[15px] leading-relaxed text-stone-600 transition group-hover:text-stone-300">{text}</p>
               </li>
             ))}
           </ol>

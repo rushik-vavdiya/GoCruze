@@ -11,10 +11,10 @@ const perks = [
 
 export default function WhyUs() {
   return (
-    <section className="bg-stone-900 py-14 text-white sm:py-20">
+    <section className="relative overflow-hidden bg-stone-900 py-14 text-white sm:py-20">
       <div className="mx-auto grid max-w-[1700px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
         <div className="relative">
-          <img src={aboutImage} alt="White SUV parked near snowy mountains" loading="lazy" className="aspect-[4/3] w-full rounded-3xl object-cover" />
+          <img src={aboutImage} alt="A dark sedan parked on a quiet street" loading="lazy" className="aspect-[4/3] w-full rounded-3xl object-cover sm:aspect-[5/4]" />
           <div className="absolute right-4 bottom-4 flex items-center gap-3 rounded-2xl bg-white/95 p-4 text-stone-900 shadow-lg backdrop-blur sm:right-6 sm:bottom-6">
             <ShieldCheck className="size-8 text-amber-600" aria-hidden="true" />
             <div>

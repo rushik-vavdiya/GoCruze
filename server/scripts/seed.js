@@ -42,6 +42,9 @@ async function seedCategories() {
     let category = await Category.findOne({ slug: item.slug });
     if (!category) {
       category = await Category.create(item);
+    } else if (item.image && !category.image?.url) {
+      category.image = item.image;
+      await category.save();
     }
     saved[item.slug] = category;
   }

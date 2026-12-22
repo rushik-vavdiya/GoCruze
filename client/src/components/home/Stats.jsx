@@ -20,10 +20,10 @@ export default function Stats({ className = "pt-40 sm:pt-32" }) {
 
   return (
     <section className={`mx-auto max-w-[1700px] px-5 sm:px-8 ${className}`}>
-      <dl className="grid grid-cols-2 gap-y-8 text-center sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-stone-200 text-center shadow-[0_20px_45px_-30px_rgba(28,25,23,0.35)] ring-1 ring-stone-200 sm:grid-cols-4">
         {items.map((s) => (
-          <div key={s.label}>
-            <dt className="font-display text-4xl text-stone-900">
+          <div key={s.label} className="bg-white px-3 py-7 sm:py-9">
+            <dt className="font-display text-4xl text-stone-900 sm:text-5xl">
               {s.value == null ? <span className="text-stone-300">–</span> : s.rating ? (s.value || "–") : number(s.value)}
             </dt>
             <dd className="mt-1 text-sm text-stone-500">{s.label}</dd>

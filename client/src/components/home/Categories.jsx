@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import * as carApi from "../../api/car.api.js";
 import { categories as sampleCategories } from "../../data/cars.js";
-import { carImage } from "../../data/images.js";
+import { carImage, categoryImages } from "../../data/images.js";
 import Skeleton from "../ui/Skeleton.jsx";
 import { imageUrl } from "../../utils/image.js";
 import SectionHeading from "./SectionHeading.jsx";
@@ -38,24 +38,25 @@ export default function Categories() {
               return id === category._id || childIds.includes(id);
             });
             const photo = inCategory.find((car) => car.images?.[0]?.url)?.images[0].url;
+            const styleImage = category.image?.url || categoryImages[category.slug] || categoryImages[category.name.toLowerCase()];
             const sample = sampleCategories.find((item) => item.label.toLowerCase() === category.name.toLowerCase());
             return {
               id: category._id,
               name: category.name,
               count: inCategory.length,
-              image: category.image?.url || photo || sample?.image || fallbackImages[index % fallbackImages.length],
+              image: styleImage || photo || sample?.image || fallbackImages[index % fallbackImages.length],
               to: `/cars?category=${category._id}`,
             };
           })
           .sort((a, b) => b.count - a.count)
-          .slice(0, 4);
+          .slice(0, 6);
         setItems(categories);
       })
       .catch(() => setFailed(true));
   }, []);
 
   const tiles = failed
-    ? sampleCategories.map((item) => ({ id: item.label, name: item.label, count: item.count, image: item.image, to: `/cars?search=${encodeURIComponent(item.label)}` }))
+    ? sampleCategories.map((item) => ({ id: item.label, name: item.label, count: item.count, image: categoryImages[item.label.toLowerCase()] || item.image, to: `/cars?search=${encodeURIComponent(item.label)}` }))
     : items;
 
   if (tiles && tiles.length === 0) return null;
@@ -72,36 +73,31 @@ export default function Categories() {
         </Link>
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
         {!tiles
-          ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="aspect-square rounded-3xl" />)
+          ? [1, 2, 3, 4, 5, 6].map((n) => <Skeleton key={n} className="aspect-[4/5] rounded-3xl lg:aspect-[4/3]" />)
           : tiles.map((tile) => (
               <Link
                 key={tile.id}
                 to={tile.to}
-                className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_-20px_rgba(28,25,23,0.4)] ring-1 ring-stone-900/5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-24px_rgba(28,25,23,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+                className="group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl bg-stone-800 p-4 text-white shadow-[0_12px_32px_-20px_rgba(28,25,23,0.5)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_50px_-24px_rgba(28,25,23,0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 sm:p-6 lg:aspect-[4/3]"
               >
-                <div className="relative aspect-square overflow-hidden bg-stone-100">
-                  <img
-                    src={imageUrl(tile.image, 800)}
-                    alt={`${tile.name} car`}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-contain transition duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-white/30 bg-white/85 px-2.5 py-1 text-xs font-medium text-stone-800 shadow-sm backdrop-blur-md sm:top-4 sm:left-4">
-                    {tile.count} {tile.count === 1 ? "car" : "cars"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5 sm:py-4">
-                  <div className="min-w-0">
-                    <p className="font-display text-xl leading-tight break-words text-stone-900 sm:text-3xl">{tile.name}</p>
-                    <span className="mt-2 block h-0.5 w-8 rounded-full bg-amber-400 transition-all duration-300 group-hover:w-14" aria-hidden="true" />
-                  </div>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-stone-200 bg-stone-50 text-stone-800 transition-all duration-300 group-hover:rotate-45 group-hover:border-amber-400 group-hover:bg-amber-400 group-hover:text-stone-900 sm:size-10">
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                  </span>
-                </div>
+                <img
+                  src={imageUrl(tile.image, 1000)}
+                  alt={`${tile.name} cars`}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-110"
+                />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950/85 via-stone-950/10 to-stone-950/10" />
+                <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-white/30 bg-white/85 px-2.5 py-1 text-xs font-medium text-stone-800 shadow-sm backdrop-blur-md sm:top-5 sm:left-5">
+                  {tile.count} {tile.count === 1 ? "car" : "cars"}
+                </span>
+                <span className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-white/20 backdrop-blur transition duration-300 group-hover:rotate-45 group-hover:bg-amber-400 group-hover:text-stone-900 sm:top-5 sm:right-5 sm:size-11">
+                  <ArrowUpRight className="size-4 sm:size-5" aria-hidden="true" />
+                </span>
+                <p className="font-display text-3xl leading-tight break-words sm:text-4xl">{tile.name}</p>
+                <span className="mt-2 block h-0.5 w-8 rounded-full bg-amber-400 transition-all duration-300 group-hover:w-16" aria-hidden="true" />
               </Link>
             ))}
       </div>

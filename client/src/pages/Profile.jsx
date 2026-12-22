@@ -17,10 +17,10 @@ import { getErrorMessage, getFieldErrors } from "../utils/errors.js";
 import { isPhone, passwordError } from "../utils/validate.js";
 
 const sections = [
-  { id: "details", label: "Profile", icon: User },
-  { id: "security", label: "Password", icon: KeyRound },
-  { id: "devices", label: "Devices", icon: Monitor },
-  { id: "account", label: "Account", icon: UserCog },
+  { id: "details", label: "Profile", hint: "Name, phone and email", icon: User },
+  { id: "security", label: "Password", hint: "Change your password", icon: KeyRound },
+  { id: "devices", label: "Devices", hint: "Where you are signed in", icon: Monitor },
+  { id: "account", label: "Account", hint: "Sign out or delete", icon: UserCog },
 ];
 
 const formatDate = (value, withTime = false) =>
@@ -38,33 +38,32 @@ export default function Profile() {
   const active = sections.some((s) => s.id === params.get("tab")) ? params.get("tab") : "details";
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-10 pb-20 sm:px-8">
-      <div className="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white px-6 py-8 shadow-[0_18px_50px_-30px_rgba(28,25,23,0.35)] sm:px-10">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900" aria-hidden="true" />
-        <div className="pointer-events-none absolute -top-10 right-10 size-40 rounded-full bg-amber-400/20 blur-3xl" aria-hidden="true" />
-        <div className="relative">
-          <ProfileHeader />
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1700px] px-5 pt-8 pb-20 sm:px-8 sm:pt-10">
+      <ProfileHeader />
 
-      <div className="mt-8 grid gap-8 md:grid-cols-[220px_1fr] md:gap-10">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Section menu: a row of tabs on phones, a side list on wider screens */}
-        <nav aria-label="Profile sections" className="-mx-5 overflow-x-auto px-5 md:sticky md:top-24 md:mx-0 md:self-start md:overflow-visible md:px-0">
-          <ul className="flex gap-1 rounded-full bg-stone-200/60 p-1 md:flex-col md:rounded-2xl md:border md:border-stone-200/80 md:bg-white md:p-2 md:shadow-[0_10px_30px_-22px_rgba(28,25,23,0.35)]">
-            {sections.map(({ id, label, icon: Icon }) => (
-              <li key={id} className="flex-1 md:flex-none">
+        <nav aria-label="Profile sections" className="-mx-5 overflow-x-auto px-5 lg:sticky lg:top-24 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0">
+          <ul className="flex gap-1 rounded-full bg-stone-200/60 p-1 lg:flex-col lg:gap-1.5 lg:rounded-3xl lg:border lg:border-stone-200/80 lg:bg-white lg:p-3 lg:shadow-[0_18px_40px_-28px_rgba(28,25,23,0.4)]">
+            {sections.map(({ id, label, hint, icon: Icon }) => (
+              <li key={id} className="flex-1 lg:flex-none">
                 <button
                   type="button"
                   onClick={() => setParams(id === "details" ? {} : { tab: id }, { replace: true })}
                   aria-current={active === id ? "page" : undefined}
-                  className={`flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full px-3 py-2.5 text-sm whitespace-nowrap transition-all duration-200 md:justify-start md:rounded-xl md:px-3.5 ${
+                  className={`flex min-h-11 w-full items-center justify-center gap-3 rounded-full px-4 py-2.5 text-sm whitespace-nowrap transition-all duration-200 lg:min-h-16 lg:justify-start lg:rounded-2xl lg:py-3 ${
                     active === id
-                      ? "bg-white font-medium text-stone-900 shadow-sm md:bg-stone-900 md:text-white"
-                      : "text-stone-600 hover:text-stone-900 md:hover:bg-stone-100"
+                      ? "bg-white font-medium text-stone-900 shadow-sm lg:bg-stone-900 lg:text-white lg:shadow-md"
+                      : "text-stone-600 hover:text-stone-900 lg:hover:bg-stone-100"
                   }`}
                 >
-                  <Icon className={`hidden size-4 md:block ${active === id ? "text-amber-400" : "text-stone-400"}`} aria-hidden="true" />
-                  {label}
+                  <span className={`hidden size-10 shrink-0 place-items-center rounded-xl lg:grid ${active === id ? "bg-amber-400 text-stone-900" : "bg-stone-100 text-stone-500"}`}>
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-left">
+                    <span className="block text-[15px] font-medium">{label}</span>
+                    <span className={`hidden text-xs font-normal lg:block ${active === id ? "text-stone-300" : "text-stone-500"}`}>{hint}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -113,10 +112,13 @@ function ProfileHeader() {
   };
 
   return (
-    <header className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-center gap-5 pt-10 sm:gap-6 sm:pt-12">
+    <header className="relative isolate overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-8 text-white sm:px-10 sm:py-10 lg:px-14 lg:py-12">
+      <div className="pointer-events-none absolute -top-24 -right-10 -z-10 size-80 rounded-full bg-amber-500/25 blur-[100px]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-stone-900 via-stone-950 to-stone-950" aria-hidden="true" />
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex items-center gap-5 sm:gap-7">
         <div className="group relative shrink-0">
-          <Avatar user={user} size="xl" className="ring-4 ring-white shadow-lg" />
+          <Avatar user={user} size="xl" className="ring-4 ring-white/15 shadow-xl" />
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -131,7 +133,7 @@ function ProfileHeader() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="absolute right-0 bottom-0 grid size-8 place-items-center after:absolute after:-inset-2 after:content-[''] rounded-full border-2 border-white bg-amber-400 text-stone-900 shadow-sm transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+            className="absolute right-0 bottom-0 grid size-8 place-items-center after:absolute after:-inset-2 after:content-[''] rounded-full border-2 border-stone-950 bg-amber-400 text-stone-900 shadow-sm transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
             aria-label="Upload profile photo"
           >
             <Camera className="size-3.5" aria-hidden="true" />
@@ -148,20 +150,20 @@ function ProfileHeader() {
           <div className="flex items-center gap-2.5">
             <RoleBadge role={user.role} />
             {user.isEmailVerified && (
-              <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
                 <BadgeCheck className="size-3.5" /> Verified
               </span>
             )}
           </div>
-          <h1 className="mt-2 truncate font-display text-[40px] leading-none tracking-tight text-stone-900 sm:text-5xl">
+          <h1 className="mt-2 truncate font-display text-[40px] leading-none tracking-tight text-white sm:text-5xl lg:text-6xl">
             {user.name}
           </h1>
-          <p className="mt-2 truncate text-sm text-stone-500">{user.email}</p>
+          <p className="mt-2 truncate text-sm text-stone-300">{user.email}</p>
           <div className="mt-3 flex gap-4 text-[13px]">
             <button
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="min-h-11 text-stone-700 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900"
+              className="min-h-11 text-stone-200 underline decoration-white/30 underline-offset-4 hover:decoration-white"
             >
               {user.avatar?.url ? "Change photo" : "Add photo"}
             </button>
@@ -169,7 +171,7 @@ function ProfileHeader() {
               <button
                 onClick={() => run(authApi.removeAvatar)}
                 disabled={busy}
-                className="min-h-11 text-stone-500 underline decoration-stone-300 underline-offset-4 hover:text-red-700 hover:decoration-red-700"
+                className="min-h-11 text-stone-400 underline decoration-white/30 underline-offset-4 hover:text-red-400 hover:decoration-red-400"
               >
                 Remove
               </button>
@@ -178,16 +180,17 @@ function ProfileHeader() {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-2xl border border-stone-200/80 bg-stone-50 px-4 py-3">
-          <dt className="text-xs text-stone-500">Member since</dt>
-          <dd className="mt-1 font-medium text-stone-800">{formatDate(user.createdAt)}</dd>
+      <dl className="grid grid-cols-2 gap-3 text-sm lg:min-w-[22rem]">
+        <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur">
+          <dt className="text-xs tracking-wider text-stone-400 uppercase">Member since</dt>
+          <dd className="mt-1.5 text-base font-medium text-white">{formatDate(user.createdAt)}</dd>
         </div>
-        <div className="rounded-2xl border border-stone-200/80 bg-stone-50 px-4 py-3">
-          <dt className="text-xs text-stone-500">Last login</dt>
-          <dd className="mt-1 font-medium text-stone-800">{formatDate(user.lastLoginAt)}</dd>
+        <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur">
+          <dt className="text-xs tracking-wider text-stone-400 uppercase">Last login</dt>
+          <dd className="mt-1.5 text-base font-medium text-white">{formatDate(user.lastLoginAt)}</dd>
         </div>
       </dl>
+      </div>
     </header>
   );
 }

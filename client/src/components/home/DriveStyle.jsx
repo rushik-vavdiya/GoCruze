@@ -18,7 +18,8 @@ const styles = [
     text: "Sit back while a trained driver does the road.",
     points: ["Verified, experienced drivers", "Great for airports and events", "Door-to-door pickup"],
     image: withDriverImage,
-    alt: "White sedan driving along a city road",
+    alt: "A chauffeur in a suit opening the car door"
+    ,position: "object-[75%_25%]",
     to: "/cars?drive=driver",
     cta: "Browse cars with driver",
   },
@@ -37,7 +38,7 @@ export default function DriveStyle() {
               to={s.to}
               className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl bg-stone-900 p-6 text-white sm:min-h-[480px] sm:p-9"
             >
-              <img src={s.image} alt={s.alt} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={s.image} alt={s.alt} loading="lazy" className={`absolute inset-0 -z-10 h-full w-full object-cover ${s.position || "object-center"} transition duration-700 group-hover:scale-105`} />
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950 via-stone-950/45 to-stone-950/5" />
               <span className="absolute top-5 right-5 grid size-11 place-items-center rounded-full bg-white/15 backdrop-blur transition group-hover:bg-amber-400 group-hover:text-stone-900 sm:top-7 sm:right-7">
                 <ArrowUpRight className="size-5" aria-hidden="true" />

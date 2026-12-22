@@ -9,3 +9,4 @@ export { default as CallToAction } from "./CallToAction.jsx";
 export { default as FaqTeaser } from "./FaqTeaser.jsx";
 export { default as DriveStyle } from "./DriveStyle.jsx";
 export { default as TripIdeas } from "./TripIdeas.jsx";
+export { default as Destinations } from "./Destinations.jsx";

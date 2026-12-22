@@ -1,8 +1,11 @@
 import { useAuth } from "../context/AuthContext.js";
 import useAuthModal from "../hooks/useAuthModal.js";
-import { Hero, Categories, FeaturedCars, DriveStyle, TripIdeas, HowItWorks, WhyUs, Reviews, FaqTeaser, CallToAction } from "../components/home";
+import { Hero, Destinations, Categories, FeaturedCars, DriveStyle, TripIdeas, HowItWorks, WhyUs, Reviews, FaqTeaser, CallToAction } from "../components/home";
 
 // Public front page, built from section components in components/home.
+// Order: hero search, browse by type, cars, trip ideas, how to travel,
+// how it works, why us, reviews, FAQ, final call to action.
+// Backgrounds alternate light and white, so neighbouring sections never blend together.
 export default function Home() {
   const { user } = useAuth();
   const { openAuth } = useAuthModal();
@@ -11,12 +14,11 @@ export default function Home() {
   return (
     <>
       <Hero user={user} onRegister={register} />
-      {/* Space for the booking bar that overlaps the bottom of the hero */}
-      <div className="hidden lg:block lg:h-20" aria-hidden="true" />
       <Categories />
       <FeaturedCars />
-      <DriveStyle />
+      <Destinations />
       <TripIdeas />
+      <DriveStyle />
       <HowItWorks />
       <WhyUs />
       <Reviews />

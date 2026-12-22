@@ -11,6 +11,9 @@ import { uploadImage } from "../src/modules/upload/upload.service.js";
 import { locations } from "./seed-data/locations.js";
 import { categories } from "./seed-data/categories.js";
 import { shopifyCars } from "./seed-data/shopify-cars.js";
+import { categoryCars } from "./seed-data/category-cars.js";
+
+const allCars = [...shopifyCars, ...categoryCars];
 
 async function findOrCreateLocation(name) {
   let location = await Location.findOne({ name });
@@ -35,9 +38,13 @@ async function findOrCreateCategory(slug) {
 }
 
 async function downloadImage(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Download failed (${response.status})`);
-  return Buffer.from(await response.arrayBuffer());
+  // Wikimedia asks for a User-Agent and answers 429 when called too fast, so wait and retry
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const response = await fetch(url, { headers: { "User-Agent": "GoCruzeSeed/1.0" } });
+    if (response.ok) return Buffer.from(await response.arrayBuffer());
+    if (response.status !== 429 || attempt === 4) throw new Error(`Download failed (${response.status})`);
+    await new Promise((resolve) => setTimeout(resolve, 4000 * attempt));
+  }
 }
 
 // Copy each photo to Cloudinary. If that fails, keep the original link.
@@ -60,11 +67,11 @@ async function getCarImages(car) {
 
 async function main() {
   await connectDatabase();
-  console.log("Importing Shopify cars...\n");
+  console.log("Importing cars...\n");
 
   let created = 0;
 
-  for (const item of shopifyCars) {
+  for (const item of allCars) {
     const exists = await Car.findOne({ registration: item.registration });
     if (exists) {
       console.log(`  Skipped ${item.make} ${item.model} (${item.registration} already exists)`);
@@ -99,7 +106,7 @@ async function main() {
     created++;
   }
 
-  console.log(`\nCars: ${shopifyCars.length} (${created} new)`);
+  console.log(`\nCars: ${allCars.length} (${created} new)`);
   await mongoose.connection.close();
 }
 

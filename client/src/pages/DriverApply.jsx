@@ -3,7 +3,7 @@ import { ArrowDown, CheckCircle2, Clock, FileUp, IndianRupee, ShieldCheck, Walle
 import toast from "react-hot-toast";
 import * as driverApi from "../api/driver.api.js";
 import * as locationApi from "../api/location.api.js";
-import { withDriverImage } from "../data/images.js";
+import { pageImages } from "../data/images.js";
 import Input from "../components/ui/Input.jsx";
 import Select from "../components/ui/Select.jsx";
 import Button from "../components/ui/Button.jsx";
@@ -128,7 +128,7 @@ export default function DriverApply() {
   return (
     <div>
       <section className="relative isolate overflow-hidden bg-stone-950 text-white">
-        <img loading="lazy" src={withDriverImage} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />
+        <img loading="lazy" src={pageImages.driverApply} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-950 via-stone-950/75 to-stone-950/20" />
         <div className="mx-auto flex min-h-[26rem] max-w-[1700px] flex-col justify-end px-5 py-14 sm:min-h-[32rem] sm:px-8 sm:py-20">
           <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">Drive with us</p>
