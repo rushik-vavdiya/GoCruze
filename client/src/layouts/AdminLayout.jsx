@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, CarFront, CalendarDays, UserRound, FolderTree, MapPin, FileText,
-  MessageSquare, Users, ArrowUpRight, LogOut, Menu, X, Inbox, Star,
+  MessageSquare, Users, Plane, ArrowUpRight, LogOut, Menu, X, Inbox, Star,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.js";
@@ -23,6 +23,7 @@ const groups = [
       { to: "/admin/cars", label: "Cars", icon: CarFront },
       { to: "/admin/categories", label: "Categories", icon: FolderTree },
       { to: "/admin/locations", label: "Locations", icon: MapPin },
+      { to: "/admin/services", label: "Wedding services", icon: Plane },
     ],
   },
   {

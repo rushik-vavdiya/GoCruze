@@ -85,3 +85,11 @@ export const helicopterSteps = [
   ["Pay the advance", "50% confirms your date. Permissions are applied for."],
   ["Fly on the day", "Our crew meets you at the helipad for the briefing and the flight."],
 ];
+
+// Everything the admin can edit (Admin > Wedding services). Used until something is saved.
+export const helicopterDefaults = {
+  packages: helicopterPackages,
+  extras: helicopterExtras,
+  conditions: helicopterConditions,
+  rules: helicopterRules,
+};

@@ -8,7 +8,7 @@ const TTL = 60 * 1000;
 const cache = new Map();
 let version = 0;
 
-const publicList = /^\/api\/v1\/(cars|categories|locations|reviews|stats)(\/|$)/;
+const publicList = /^\/api\/v1\/(cars|categories|locations|reviews|stats|pages)(\/|$)/;
 
 export function clearDataCache() {
   version += 1;

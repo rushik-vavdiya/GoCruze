@@ -4,7 +4,8 @@ import { CalendarClock, CheckCircle2, MapPin, Sun, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
 import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
-import { helicopterConditions, helicopterExtras, helicopterPackages, helicopterRules, helicopterSteps } from "../data/helicopter.js";
+import { helicopterDefaults, helicopterSteps } from "../data/helicopter.js";
+import useServicePage from "../hooks/useServicePage.js";
 import Input from "../components/ui/Input.jsx";
 import Button from "../components/ui/Button.jsx";
 import Textarea from "../components/ui/Textarea.jsx";
@@ -21,13 +22,14 @@ const today = new Date().toISOString().slice(0, 10);
 // Helicopter rental for wedding entry: packages, conditions, rules and an enquiry form.
 // The enquiry goes to the admin Messages page with the topic "Helicopter wedding".
 export default function Helicopter() {
+  const { packages: helicopterPackages, extras: helicopterExtras, conditions: helicopterConditions, rules: helicopterRules } = useServicePage("helicopter", helicopterDefaults);
   const [form, setForm] = useState({ name: "", email: "", phone: "", date: "", city: "", venue: "", people: "2", packageId: "vidaai", note: "" });
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const selected = helicopterPackages.find((p) => p.id === form.packageId);
+  const selected = helicopterPackages.find((p) => p.id === form.packageId) || helicopterPackages[0];
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -50,7 +52,7 @@ export default function Helicopter() {
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    const pack = helicopterPackages.find((p) => p.id === form.packageId);
+    const pack = selected;
     const message = [
       `Helicopter wedding enquiry`,
       `Package: ${pack?.name}`,
@@ -92,7 +94,7 @@ export default function Helicopter() {
           <SectionTitle eyebrow="Flight packages" title="Choose your entry" text="Sample prices in Indian rupees. The final price depends on the date, route and venue." />
           <ul className="mt-12 grid gap-6 lg:grid-cols-3">
             {helicopterPackages.map((p) => {
-              const active = p.id === form.packageId;
+              const active = p.id === selected?.id;
               return (
                 <li key={p.id} className={`flex flex-col rounded-[1.75rem] border p-7 transition ${active ? "border-amber-500 bg-stone-900 text-white shadow-2xl shadow-stone-900/30" : "border-amber-400/40 bg-white text-stone-900"}`}>
                   {p.featured && <span className="mb-3 w-fit rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-3 py-1 text-xs font-semibold text-stone-900">Most booked</span>}
@@ -176,7 +178,7 @@ export default function Helicopter() {
         ) : (
           <form onSubmit={submit} noValidate>
             <FormStep n="1" title="Choose your package" hint="You can change this any time before we confirm.">
-              <PackagePicker value={form.packageId} onChange={(id) => setForm((f) => ({ ...f, packageId: id }))}
+              <PackagePicker value={selected?.id} onChange={(id) => setForm((f) => ({ ...f, packageId: id }))}
                 options={helicopterPackages.map((p) => ({ id: p.id, name: p.name, meta: p.flight, price: rupees(p.price) }))} />
               <Input label="Passengers (1 to 4)" type="number" min="1" max="4" value={form.people} onChange={set("people")} error={errors.people} />
             </FormStep>

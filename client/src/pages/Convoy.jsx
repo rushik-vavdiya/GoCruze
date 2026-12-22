@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { CalendarClock, CarFront, CheckCircle2, Gauge, Undo2, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import { CONTACT } from "../config/app.js";
-import { carCount, convoyCars, convoyConditions, convoyExtraHour, convoyExtraKm, convoyPackages, convoyRules, convoySteps, packagePrice } from "../data/convoy.js";
+import { carCount, convoyDefaults, convoySteps, packagePrice } from "../data/convoy.js";
+import useServicePage from "../hooks/useServicePage.js";
 import { BookingLayout, FormFooter, FormStep, GhostButton, HelpBox, PackagePicker, SummaryRow, GoldButton, Ornament, RoyalHero, SectionTitle, Steps, TermsSection } from "../components/royal/Royal.jsx";
 import Input from "../components/ui/Input.jsx";
 import Button from "../components/ui/Button.jsx";
@@ -23,6 +24,10 @@ const today = new Date().toISOString().slice(0, 10);
 // Wedding convoy: royal ready-made packages. The customer picks a package, not a car count.
 // The booking form goes to the admin Messages page with the topic "Wedding convoy".
 export default function Convoy() {
+  const content = useServicePage("convoy", convoyDefaults);
+  const { cars: carList, packages: convoyPackages, conditions: convoyConditions, rules: convoyRules, extraKm: convoyExtraKm, extraHour: convoyExtraHour } = content;
+  const convoyCars = Object.fromEntries(carList.map((c) => [c.id, c]));
+  const priceOf = (p) => packagePrice(p, content);
   const [packageId, setPackageId] = useState("baraat");
   const [form, setForm] = useState({ name: "", email: "", phone: "", date: "", days: "1", city: "", pickup: "", note: "" });
   const [agree, setAgree] = useState(false);
@@ -36,16 +41,16 @@ export default function Convoy() {
     carApi.getCars({ all: true }).then((r) => {
       const map = {};
       for (const car of r.items) {
-        for (const [id, def] of Object.entries(convoyCars)) {
-          if (!map[id] && def.match.test(car.displayName) && car.images?.[0]) map[id] = car.images[0].url;
+        for (const def of carList) {
+          if (!map[def.id] && def.keyword && car.displayName.toLowerCase().includes(def.keyword.toLowerCase()) && car.images?.[0]) map[def.id] = car.images[0].url;
         }
       }
       setPhotos(map);
     }).catch(() => {});
-  }, []);
+  }, [carList]);
 
-  const selected = convoyPackages.find((p) => p.id === packageId);
-  const price = packagePrice(selected);
+  const selected = convoyPackages.find((p) => p.id === packageId) || convoyPackages[0];
+  const price = priceOf(selected);
   const days = Math.min(5, Math.max(1, Number(form.days) || 1));
 
   const set = (k) => (e) => {
@@ -67,7 +72,7 @@ export default function Convoy() {
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    const cars = Object.entries(selected.cars).map(([id, n]) => `${n} x ${convoyCars[id].name}`).join(", ");
+    const cars = Object.entries(selected.cars).map(([id, n]) => `${n} x ${(convoyCars[id]?.name || id)}`).join(", ");
     const message = [
       "Wedding convoy booking",
       `Package: ${selected.name} (${carCount(selected)} cars: ${cars})`,
@@ -109,8 +114,8 @@ export default function Convoy() {
           <SectionTitle eyebrow="Royal packages" title="Choose your convoy" text="Every package includes drivers, flower decoration and a bulk discount. Sample prices per day." />
           <ul className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {convoyPackages.map((p) => {
-              const pr = packagePrice(p);
-              const active = p.id === packageId;
+              const pr = priceOf(p);
+              const active = p.id === selected.id;
               return (
                 <li key={p.id} className={`relative flex flex-col rounded-[1.75rem] border p-6 transition ${active ? "border-amber-500 bg-stone-900 text-white shadow-2xl shadow-stone-900/30" : "border-amber-400/40 bg-white text-stone-900"}`}>
                   <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${p.featured ? "bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900" : active ? "bg-white/10 text-amber-400" : "bg-amber-100 text-amber-800"}`}>{p.tag}</span>
@@ -124,7 +129,7 @@ export default function Convoy() {
                         <span className={`grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-lg ${active ? "bg-white/10" : "bg-stone-100"}`}>
                           {photos[id] ? <img src={imageUrl(photos[id], 160)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <CarFront className="size-4 opacity-50" aria-hidden="true" />}
                         </span>
-                        <span className="flex-1">{convoyCars[id].name}</span>
+                        <span className="flex-1">{(convoyCars[id]?.name || id)}</span>
                         <span className="font-semibold text-amber-500">× {n}</span>
                       </li>
                     ))}
@@ -179,7 +184,7 @@ export default function Convoy() {
                 <SummaryRow label="Pickup" value={form.pickup || "Not added"} />
               </dl>
               <ul className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm text-stone-300">
-                {Object.entries(selected.cars).map(([id, n]) => <li key={id} className="flex justify-between"><span>{convoyCars[id].name}</span><span className="text-amber-400">× {n}</span></li>)}
+                {Object.entries(selected.cars).map(([id, n]) => <li key={id} className="flex justify-between"><span>{(convoyCars[id]?.name || id)}</span><span className="text-amber-400">× {n}</span></li>)}
               </ul>
               <HelpBox phone={CONTACT.phone} />
             </>
@@ -196,8 +201,8 @@ export default function Convoy() {
         ) : (
           <form onSubmit={submit} noValidate>
             <FormStep n="1" title="Choose your package" hint="Want a different mix of cars? Tell us in step 3.">
-              <PackagePicker value={packageId} onChange={setPackageId}
-                options={convoyPackages.map((p) => ({ id: p.id, name: p.name, meta: `${carCount(p)} cars${p.discount ? ` · ${p.discount}% bulk saving` : ""}`, price: `${rupees(packagePrice(p).total)} / day` }))} />
+              <PackagePicker value={selected.id} onChange={setPackageId}
+                options={convoyPackages.map((p) => ({ id: p.id, name: p.name, meta: `${carCount(p)} cars${p.discount ? ` · ${p.discount}% bulk saving` : ""}`, price: `${rupees(priceOf(p).total)} / day` }))} />
               <Input label="Number of days (1 to 5)" type="number" min="1" max="5" value={form.days} onChange={set("days")} />
             </FormStep>
 

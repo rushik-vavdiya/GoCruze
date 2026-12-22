@@ -24,7 +24,7 @@ const cachedResponses = new Map();
 const pendingRequests = new Map();
 let cacheVersion = 0;
 const defaultAdapter = getAdapter(axios.defaults.adapter);
-const publicData = /^\/(cars|categories|locations|reviews|stats)(\/|\?|$)/;
+const publicData = /^\/(cars|categories|locations|reviews|stats|pages)(\/|\?|$)/;
 
 const canReuse = (config) => {
   const method = (config.method || "get").toLowerCase();

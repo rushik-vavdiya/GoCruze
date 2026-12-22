@@ -34,6 +34,7 @@ const DriverList = lazy(() => import("./pages/admin/DriverList.jsx"));
 const CategoryList = lazy(() => import("./pages/admin/CategoryList.jsx"));
 const DriverDetail = lazy(() => import("./pages/admin/DriverDetail.jsx"));
 const BookingDetail = lazy(() => import("./pages/admin/BookingDetail.jsx"));
+const ServicePages = lazy(() => import("./pages/admin/ServicePages.jsx"));
 const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
@@ -108,6 +109,7 @@ export default function App() {
             <Route path="documents" element={<DocumentList />} />
             <Route path="reviews" element={<ReviewList />} />
             <Route path="messages" element={<MessageList />} />
+            <Route path="services" element={<ServicePages />} />
             <Route path="users" element={<AdminUsers />} />
           </Route>
         </Route>

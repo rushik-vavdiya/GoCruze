@@ -13,6 +13,7 @@ import placeRoutes from "../modules/place/place.routes.js";
 import bookingRoutes from "../modules/booking/booking.routes.js";
 import statsRoutes from "../modules/stats/stats.routes.js";
 import messageRoutes from "../modules/message/message.routes.js";
+import servicePageRoutes from "../modules/servicepage/servicepage.routes.js";
 // new-module: imports (npm run new-module adds lines above this)
 
 const router = Router();
@@ -33,6 +34,7 @@ router.use("/places", placeRoutes);
 router.use("/bookings", bookingRoutes);
 router.use("/stats", statsRoutes);
 router.use("/messages", messageRoutes);
+router.use("/pages", servicePageRoutes);
 // new-module: routes (npm run new-module adds lines above this)
 
 export default router;
