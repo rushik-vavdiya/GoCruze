@@ -16,8 +16,6 @@ import * as carApi from "../api/car.api.js";
 import { getErrorMessage, getFieldErrors } from "../utils/errors.js";
 
 const rupees = (n) => formatRupees(n * 100);
-// Banner photo (Unsplash): a row of black SUVs in golden light.
-const heroPhoto = (w) => `https://images.unsplash.com/photo-1791656184170-1e9199a765f5?auto=format&fit=crop&w=${w}&q=75`;
 const today = new Date().toISOString().slice(0, 10);
 
 // Wedding convoy: royal ready-made packages. The customer picks a package, not a car count.
@@ -97,8 +95,7 @@ export default function Convoy() {
         title="A procession"
         accent="fit for royalty."
         text="Fortuners, Scorpios, Thars and luxury cars arrive together, decorated with flowers and driven by uniformed chauffeurs. Choose a royal package and we handle the rest."
-        image={heroPhoto(1600)}
-        srcSet={`${heroPhoto(800)} 800w, ${heroPhoto(1600)} 1600w, ${heroPhoto(2400)} 2400w`}
+        gallery={[["fortuner", "Toyota Fortuner"], ["scorpio", "Mahindra Scorpio-N"], ["thar", "Mahindra Thar"], ["velar", "Range Rover Velar"]].map(([id, label]) => ({ label, src: photos[id] ? imageUrl(photos[id], 700) : "" }))}
       >
         <GoldButton href="#packages">View packages</GoldButton>
         <GhostButton href="#rules">Conditions & rules</GhostButton>

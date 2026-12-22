@@ -17,13 +17,15 @@ export function Ornament({ className = "" }) {
   );
 }
 
-export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit, children }) {
+export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit, gallery, children }) {
   return (
     <section className="relative isolate overflow-hidden bg-stone-950 text-white">
       {image && <img src={image} srcSet={srcSet} sizes="100vw" alt="" fetchPriority="high" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-90" />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-950/90 via-stone-950/50 to-transparent" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent" />
-      <div className="mx-auto flex min-h-[34rem] max-w-[1700px] flex-col justify-center px-5 py-24 sm:px-8 sm:py-32">
+      {gallery && <div className="absolute -top-32 -right-32 -z-10 size-[34rem] rounded-full bg-amber-500/15 blur-[130px]" />}
+      <div className={`mx-auto max-w-[1700px] px-5 sm:px-8 ${gallery ? "grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-14" : "flex min-h-[34rem] flex-col justify-center py-24 sm:py-32"}`}>
+        <div>
         <p className="inline-flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">
           <span className="h-px w-10 bg-amber-400" aria-hidden="true" /> {eyebrow}
         </p>
@@ -32,6 +34,17 @@ export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit,
         </h1>
         <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-stone-300">{text}</p>
         <div className="mt-9 flex flex-wrap gap-3">{children}</div>
+        </div>
+        {gallery && (
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+            {gallery.map((g, i) => (
+              <li key={g.label} className={`relative aspect-[4/3] overflow-hidden rounded-3xl bg-stone-800 ring-1 ring-white/10 ${i % 2 ? "lg:translate-y-6" : ""}`}>
+                {g.src ? <img src={g.src} alt={g.label} decoding="async" className="h-full w-full object-cover" /> : <div className="size-full animate-pulse bg-stone-800" />}
+                <span className="absolute bottom-2 left-2 rounded-full bg-stone-950/75 px-3 py-1 text-xs font-medium text-white backdrop-blur">{g.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
       {credit}
