@@ -102,7 +102,7 @@ export default function Convoy() {
         <GhostButton href="#rules">Conditions & rules</GhostButton>
       </RoyalHero>
 
-      <section id="packages" className="scroll-mt-20 bg-[#fbf5e9] py-16 sm:py-24">
+      <section id="packages" className="scroll-mt-20 bg-stone-100 py-16 sm:py-24">
         <div className="mx-auto max-w-[1700px] px-5 sm:px-8">
           <SectionTitle eyebrow="Royal packages" title="Choose your convoy" text="Every package includes drivers, flower decoration and a bulk discount. Sample prices per day." />
           <ul className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
@@ -110,11 +110,11 @@ export default function Convoy() {
               const pr = packagePrice(p);
               const active = p.id === packageId;
               return (
-                <li key={p.id} className={`relative flex flex-col rounded-[1.75rem] border p-6 transition ${active ? "border-[#c99a3b] bg-[#2a0b13] text-[#fbf5e9] shadow-2xl shadow-[#2a0b13]/30" : "border-[#d9b25c]/40 bg-white text-[#2a0b13]"}`}>
-                  <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${p.featured ? "bg-gradient-to-b from-[#e6c675] to-[#c99a3b] text-[#2a0b13]" : active ? "bg-white/10 text-[#d9b25c]" : "bg-[#f6ecd3] text-[#8a6a1e]"}`}>{p.tag}</span>
+                <li key={p.id} className={`relative flex flex-col rounded-[1.75rem] border p-6 transition ${active ? "border-amber-500 bg-stone-900 text-white shadow-2xl shadow-stone-900/30" : "border-amber-400/40 bg-white text-stone-900"}`}>
+                  <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${p.featured ? "bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900" : active ? "bg-white/10 text-amber-400" : "bg-amber-100 text-amber-800"}`}>{p.tag}</span>
                   <h3 className="mt-4 font-display text-3xl">{p.name}</h3>
-                  <p className={`text-sm ${active ? "text-[#eadfc8]" : "text-stone-500"}`}>{carCount(p)} cars{p.discount ? ` · ${p.discount}% bulk saving` : ""}</p>
-                  <p className="mt-4 font-display text-4xl text-[#c99a3b]">{rupees(pr.total)}<span className={`ml-1 font-sans text-sm ${active ? "text-[#eadfc8]" : "text-stone-500"}`}>/ day + GST</span></p>
+                  <p className={`text-sm ${active ? "text-stone-300" : "text-stone-500"}`}>{carCount(p)} cars{p.discount ? ` · ${p.discount}% bulk saving` : ""}</p>
+                  <p className="mt-4 font-display text-4xl text-amber-500">{rupees(pr.total)}<span className={`ml-1 font-sans text-sm ${active ? "text-stone-300" : "text-stone-500"}`}>/ day + GST</span></p>
 
                   <ul className="mt-5 space-y-2.5">
                     {Object.entries(p.cars).map(([id, n]) => (
@@ -123,15 +123,15 @@ export default function Convoy() {
                           {photos[id] ? <img src={imageUrl(photos[id], 160)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <CarFront className="size-4 opacity-50" aria-hidden="true" />}
                         </span>
                         <span className="flex-1">{convoyCars[id].name}</span>
-                        <span className="font-semibold text-[#c99a3b]">× {n}</span>
+                        <span className="font-semibold text-amber-500">× {n}</span>
                       </li>
                     ))}
                   </ul>
-                  <ul className={`mt-5 space-y-1.5 border-t pt-4 text-sm ${active ? "border-white/10 text-[#eadfc8]" : "border-stone-100 text-stone-600"}`}>
-                    {p.perks.map((x) => <li key={x} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#c99a3b]" aria-hidden="true" />{x}</li>)}
+                  <ul className={`mt-5 space-y-1.5 border-t pt-4 text-sm ${active ? "border-white/10 text-stone-300" : "border-stone-100 text-stone-600"}`}>
+                    {p.perks.map((x) => <li key={x} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />{x}</li>)}
                   </ul>
                   <button type="button" onClick={() => { setPackageId(p.id); document.getElementById("book")?.scrollIntoView({ behavior: "smooth" }); }}
-                    className={`mt-auto min-h-12 rounded-full px-5 text-sm font-semibold transition ${active ? "bg-gradient-to-b from-[#e6c675] to-[#c99a3b] text-[#2a0b13] hover:brightness-110" : "border border-[#2a0b13] text-[#2a0b13] hover:bg-[#2a0b13] hover:text-white"} mt-6`}>
+                    className={`mt-auto min-h-12 rounded-full px-5 text-sm font-semibold transition ${active ? "bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900 hover:brightness-110" : "border border-stone-900 text-stone-900 hover:bg-stone-900 hover:text-white"} mt-6`}>
                     {active ? "Selected, book now" : "Choose this package"}
                   </button>
                 </li>
@@ -139,11 +139,11 @@ export default function Convoy() {
             })}
           </ul>
 
-          <div className="mt-12 rounded-[1.75rem] border border-[#d9b25c]/50 bg-white p-7 text-center">
+          <div className="mt-12 rounded-[1.75rem] border border-amber-400/50 bg-white p-7 text-center">
             <Ornament />
-            <p className="mt-4 font-display text-2xl text-[#2a0b13]">Need a bus or traveller for your guests?</p>
+            <p className="mt-4 font-display text-2xl text-stone-900">Need a bus or traveller for your guests?</p>
             <p className="mx-auto mt-2 max-w-xl text-sm text-stone-600">Force Travellers and mini buses with a driver are in our Cars section, so you can book them like any other car.</p>
-            <Link to="/cars?search=traveller" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#2a0b13] px-6 text-sm font-semibold text-[#fbf5e9] transition hover:bg-[#431423]">See travellers</Link>
+            <Link to="/cars?search=traveller" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-stone-900 px-6 text-sm font-semibold text-white transition hover:bg-stone-700">See travellers</Link>
           </div>
         </div>
       </section>
@@ -160,14 +160,14 @@ export default function Convoy() {
         summary={
           !sent && (
             <>
-              <p className="text-xs font-medium tracking-[0.25em] text-[#d9b25c] uppercase">Your package</p>
+              <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Your package</p>
               <p className="mt-2 font-display text-3xl">{selected.name}</p>
-              <p className="text-sm text-[#eadfc8]">{carCount(selected)} cars · {days} day{days === 1 ? "" : "s"}</p>
-              <p className="mt-4 font-display text-4xl text-[#d9b25c]">{rupees(price.total * days)}</p>
-              <p className="text-xs text-[#eadfc8]">+ 18% GST · sample price</p>
+              <p className="text-sm text-stone-300">{carCount(selected)} cars · {days} day{days === 1 ? "" : "s"}</p>
+              <p className="mt-4 font-display text-4xl text-amber-400">{rupees(price.total * days)}</p>
+              <p className="text-xs text-stone-300">+ 18% GST · sample price</p>
               <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
-                <div className="flex justify-between"><dt className="text-[#eadfc8]">Advance (30%)</dt><dd>{rupees(Math.round(price.total * days * 0.3))}</dd></div>
-                <div className="flex justify-between"><dt className="text-[#eadfc8]">Date</dt><dd>{form.date || "-"}</dd></div>
+                <div className="flex justify-between"><dt className="text-stone-300">Advance (30%)</dt><dd>{rupees(Math.round(price.total * days * 0.3))}</dd></div>
+                <div className="flex justify-between"><dt className="text-stone-300">Date</dt><dd>{form.date || "-"}</dd></div>
               </dl>
             </>
           )
@@ -175,20 +175,20 @@ export default function Convoy() {
       >
         {sent ? (
           <div className="grid place-items-center py-10 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-[#e6c675] to-[#c99a3b] text-[#2a0b13]"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
-            <h2 className="mt-6 font-display text-3xl text-[#2a0b13] sm:text-4xl">Booking request sent</h2>
+            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
+            <h2 className="mt-6 font-display text-3xl text-stone-900 sm:text-4xl">Booking request sent</h2>
             <p className="mt-2 max-w-sm text-sm text-stone-600">Thank you. We will confirm the cars and send a final quote by email. For urgent dates call {CONTACT.phone}.</p>
-            <Link to="/" className="mt-6 text-sm font-semibold text-[#2a0b13] underline">Back to home</Link>
+            <Link to="/" className="mt-6 text-sm font-semibold text-stone-900 underline">Back to home</Link>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <p className="text-xs font-semibold tracking-[0.25em] text-[#a8802a] uppercase">Convoy booking form</p>
-            <h2 className="mt-1 font-display text-3xl text-[#2a0b13] sm:text-4xl">Book your convoy</h2>
+            <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">Convoy booking form</p>
+            <h2 className="mt-1 font-display text-3xl text-stone-900 sm:text-4xl">Book your convoy</h2>
             <p className="mt-1 text-sm text-stone-500">Nothing is charged now. We confirm the final quote first.</p>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="convoy-pack" className="mb-1.5 block text-[13px] font-medium text-stone-700">Package</label>
-                <select id="convoy-pack" value={packageId} onChange={(e) => setPackageId(e.target.value)} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#2a0b13] focus:ring-[3px] focus:ring-[#2a0b13]/10">
+                <select id="convoy-pack" value={packageId} onChange={(e) => setPackageId(e.target.value)} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10">
                   {convoyPackages.map((p) => <option key={p.id} value={p.id}>{p.name} ({carCount(p)} cars)</option>)}
                 </select>
               </div>
@@ -202,7 +202,7 @@ export default function Convoy() {
               <Textarea label="Route, timings, or changes to the package (optional)" rows={4} value={form.note} onChange={set("note")} className="sm:col-span-2" />
             </div>
             <label className="mt-5 flex items-start gap-3 text-sm text-stone-700">
-              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-[#2a0b13]" />
+              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-stone-900" />
               <span>I have read the conditions and rules above.</span>
             </label>
             {errors.agree && <p className="mt-1.5 text-xs text-red-700">{errors.agree}</p>}

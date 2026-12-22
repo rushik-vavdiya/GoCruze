@@ -83,32 +83,32 @@ export default function Helicopter() {
         text="A grand entry for the groom or bride, a vidaai send-off, or a scenic flight. We arrange the licensed operator, permissions and ground crew."
         image={heroPhoto(1280)}
         srcSet={`${heroPhoto(640)} 640w, ${heroPhoto(1280)} 1280w, ${heroPhoto(1920)} 1920w`}
-        credit={<a href={photoPage} target="_blank" rel="noreferrer" className="absolute right-3 bottom-3 text-[11px] text-[#eadfc8]/70 hover:text-white">Photo: Wikimedia Commons, CC BY 4.0</a>}
+        credit={<a href={photoPage} target="_blank" rel="noreferrer" className="absolute right-3 bottom-3 text-[11px] text-stone-300/70 hover:text-white">Photo: Wikimedia Commons, CC BY 4.0</a>}
       >
         <GoldButton href="#packages">View packages</GoldButton>
         <GhostButton href="#rules">Conditions & rules</GhostButton>
       </RoyalHero>
 
-      <section id="packages" className="scroll-mt-20 bg-[#fbf5e9] py-16 sm:py-24">
+      <section id="packages" className="scroll-mt-20 bg-stone-100 py-16 sm:py-24">
         <div className="mx-auto max-w-[1700px] px-5 sm:px-8">
           <SectionTitle eyebrow="Flight packages" title="Choose your entry" text="Sample prices in Indian rupees. The final price depends on the date, route and venue." />
           <ul className="mt-12 grid gap-6 lg:grid-cols-3">
             {helicopterPackages.map((p) => {
               const active = p.id === form.packageId;
               return (
-                <li key={p.id} className={`flex flex-col rounded-[1.75rem] border p-7 transition ${active ? "border-[#c99a3b] bg-[#2a0b13] text-[#fbf5e9] shadow-2xl shadow-[#2a0b13]/30" : "border-[#d9b25c]/40 bg-white text-[#2a0b13]"}`}>
-                  {p.featured && <span className="mb-3 w-fit rounded-full bg-gradient-to-b from-[#e6c675] to-[#c99a3b] px-3 py-1 text-xs font-semibold text-[#2a0b13]">Most booked</span>}
+                <li key={p.id} className={`flex flex-col rounded-[1.75rem] border p-7 transition ${active ? "border-amber-500 bg-stone-900 text-white shadow-2xl shadow-stone-900/30" : "border-amber-400/40 bg-white text-stone-900"}`}>
+                  {p.featured && <span className="mb-3 w-fit rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-3 py-1 text-xs font-semibold text-stone-900">Most booked</span>}
                   <h3 className="font-display text-3xl">{p.name}</h3>
-                  <p className={`text-sm ${active ? "text-[#eadfc8]" : "text-stone-500"}`}>{p.flight}</p>
-                  <p className="mt-4 font-display text-4xl text-[#c99a3b]">{rupees(p.price)}<span className={`ml-1 font-sans text-sm ${active ? "text-[#eadfc8]" : "text-stone-500"}`}>+ GST</span></p>
-                  <p className={`mt-3 text-sm ${active ? "text-[#eadfc8]" : "text-stone-600"}`}>{p.note}</p>
+                  <p className={`text-sm ${active ? "text-stone-300" : "text-stone-500"}`}>{p.flight}</p>
+                  <p className="mt-4 font-display text-4xl text-amber-500">{rupees(p.price)}<span className={`ml-1 font-sans text-sm ${active ? "text-stone-300" : "text-stone-500"}`}>+ GST</span></p>
+                  <p className={`mt-3 text-sm ${active ? "text-stone-300" : "text-stone-600"}`}>{p.note}</p>
                   <ul className="mt-5 space-y-2.5 text-sm">
                     {p.includes.map((item) => (
-                      <li key={item} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#c99a3b]" aria-hidden="true" /><span>{item}</span></li>
+                      <li key={item} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" /><span>{item}</span></li>
                     ))}
                   </ul>
                   <button type="button" onClick={() => { setForm((f) => ({ ...f, packageId: p.id })); document.getElementById("book")?.scrollIntoView({ behavior: "smooth" }); }}
-                    className={`mt-auto min-h-12 rounded-full px-5 text-sm font-semibold transition ${active ? "bg-gradient-to-b from-[#e6c675] to-[#c99a3b] text-[#2a0b13] hover:brightness-110" : "border border-[#2a0b13] text-[#2a0b13] hover:bg-[#2a0b13] hover:text-white"} mt-7`}>
+                    className={`mt-auto min-h-12 rounded-full px-5 text-sm font-semibold transition ${active ? "bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900 hover:brightness-110" : "border border-stone-900 text-stone-900 hover:bg-stone-900 hover:text-white"} mt-7`}>
                     {active ? "Selected, book now" : "Choose this package"}
                   </button>
                 </li>
@@ -116,14 +116,14 @@ export default function Helicopter() {
             })}
           </ul>
 
-          <div className="mt-8 rounded-[1.75rem] border border-[#d9b25c]/50 bg-white p-7">
+          <div className="mt-8 rounded-[1.75rem] border border-amber-400/50 bg-white p-7">
             <Ornament />
-            <h3 className="mt-4 text-center font-display text-2xl text-[#2a0b13]">Extras</h3>
+            <h3 className="mt-4 text-center font-display text-2xl text-stone-900">Extras</h3>
             <ul className="mx-auto mt-3 max-w-2xl divide-y divide-stone-100 text-sm">
               {helicopterExtras.map((x) => (
                 <li key={x.label} className="flex flex-wrap justify-between gap-2 py-3">
                   <span className="text-stone-700">{x.label}</span>
-                  <span className="font-semibold text-[#2a0b13]">{typeof x.price === "number" ? `${rupees(x.price)} ${x.unit}` : x.price}</span>
+                  <span className="font-semibold text-stone-900">{typeof x.price === "number" ? `${rupees(x.price)} ${x.unit}` : x.price}</span>
                 </li>
               ))}
             </ul>
@@ -143,15 +143,15 @@ export default function Helicopter() {
         summary={
           !sent && (
             <>
-              <p className="text-xs font-medium tracking-[0.25em] text-[#d9b25c] uppercase">Your booking</p>
+              <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Your booking</p>
               <p className="mt-2 font-display text-3xl">{selected?.name}</p>
-              <p className="text-sm text-[#eadfc8]">{selected?.flight}</p>
-              <p className="mt-4 font-display text-4xl text-[#d9b25c]">{rupees(selected?.price || 0)}</p>
-              <p className="text-xs text-[#eadfc8]">+ 18% GST · sample price</p>
+              <p className="text-sm text-stone-300">{selected?.flight}</p>
+              <p className="mt-4 font-display text-4xl text-amber-400">{rupees(selected?.price || 0)}</p>
+              <p className="text-xs text-stone-300">+ 18% GST · sample price</p>
               <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
-                <div className="flex justify-between"><dt className="text-[#eadfc8]">Advance (50%)</dt><dd>{rupees(Math.round((selected?.price || 0) / 2))}</dd></div>
-                <div className="flex justify-between"><dt className="text-[#eadfc8]">Passengers</dt><dd>{form.people || "-"}</dd></div>
-                <div className="flex justify-between"><dt className="text-[#eadfc8]">Date</dt><dd>{form.date || "-"}</dd></div>
+                <div className="flex justify-between"><dt className="text-stone-300">Advance (50%)</dt><dd>{rupees(Math.round((selected?.price || 0) / 2))}</dd></div>
+                <div className="flex justify-between"><dt className="text-stone-300">Passengers</dt><dd>{form.people || "-"}</dd></div>
+                <div className="flex justify-between"><dt className="text-stone-300">Date</dt><dd>{form.date || "-"}</dd></div>
               </dl>
             </>
           )
@@ -159,15 +159,15 @@ export default function Helicopter() {
       >
         {sent ? (
           <div className="grid place-items-center py-10 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-[#e6c675] to-[#c99a3b] text-[#2a0b13]"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
-            <h2 className="mt-6 font-display text-3xl text-[#2a0b13] sm:text-4xl">Booking request sent</h2>
+            <span className="grid size-16 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-stone-900"><CheckCircle2 className="size-8" aria-hidden="true" /></span>
+            <h2 className="mt-6 font-display text-3xl text-stone-900 sm:text-4xl">Booking request sent</h2>
             <p className="mt-2 max-w-sm text-sm text-stone-600">Thank you. We will check the landing site and send a quote to your email. For urgent dates call {CONTACT.phone}.</p>
-            <Link to="/" className="mt-6 text-sm font-semibold text-[#2a0b13] underline">Back to home</Link>
+            <Link to="/" className="mt-6 text-sm font-semibold text-stone-900 underline">Back to home</Link>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <p className="text-xs font-semibold tracking-[0.25em] text-[#a8802a] uppercase">Helicopter booking form</p>
-            <h2 className="mt-1 font-display text-3xl text-[#2a0b13] sm:text-4xl">Book your helicopter entry</h2>
+            <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">Helicopter booking form</p>
+            <h2 className="mt-1 font-display text-3xl text-stone-900 sm:text-4xl">Book your helicopter entry</h2>
             <p className="mt-1 text-sm text-stone-500">Nothing is charged now. We confirm permissions and the final quote first.</p>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <Input label="Your name" value={form.name} onChange={set("name")} error={errors.name} />
@@ -178,7 +178,7 @@ export default function Helicopter() {
               <Input label="Venue name" value={form.venue} onChange={set("venue")} error={errors.venue} />
               <div>
                 <label htmlFor="heli-pack" className="mb-1.5 block text-[13px] font-medium text-stone-700">Package</label>
-                <select id="heli-pack" value={form.packageId} onChange={set("packageId")} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#2a0b13] focus:ring-[3px] focus:ring-[#2a0b13]/10">
+                <select id="heli-pack" value={form.packageId} onChange={set("packageId")} className="block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10">
                   {helicopterPackages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
@@ -186,7 +186,7 @@ export default function Helicopter() {
               <Textarea label="Anything else? (optional)" rows={4} value={form.note} onChange={set("note")} className="sm:col-span-2" />
             </div>
             <label className="mt-5 flex items-start gap-3 text-sm text-stone-700">
-              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-[#2a0b13]" />
+              <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); setErrors((er) => ({ ...er, agree: undefined })); }} className="mt-0.5 size-4 accent-stone-900" />
               <span>I have read the conditions and rules above.</span>
             </label>
             {errors.agree && <p className="mt-1.5 text-xs text-red-700">{errors.agree}</p>}
