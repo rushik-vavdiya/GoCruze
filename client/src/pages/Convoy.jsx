@@ -16,6 +16,8 @@ import * as carApi from "../api/car.api.js";
 import { getErrorMessage, getFieldErrors } from "../utils/errors.js";
 
 const rupees = (n) => formatRupees(n * 100);
+// Banner photo (Unsplash): a row of black SUVs in golden light.
+const heroPhoto = (w) => `https://images.unsplash.com/photo-1791656184170-1e9199a765f5?auto=format&fit=crop&w=${w}&q=75`;
 const today = new Date().toISOString().slice(0, 10);
 
 // Wedding convoy: royal ready-made packages. The customer picks a package, not a car count.
@@ -45,7 +47,6 @@ export default function Convoy() {
   const selected = convoyPackages.find((p) => p.id === packageId);
   const price = packagePrice(selected);
   const days = Math.min(5, Math.max(1, Number(form.days) || 1));
-  const heroCar = photos.velar || photos.fortuner;
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -96,7 +97,8 @@ export default function Convoy() {
         title="A procession"
         accent="fit for royalty."
         text="Fortuners, Scorpios, Thars and luxury cars arrive together, decorated with flowers and driven by uniformed chauffeurs. Choose a royal package and we handle the rest."
-        image={heroCar ? imageUrl(heroCar, 1600) : undefined}
+        image={heroPhoto(1600)}
+        srcSet={`${heroPhoto(800)} 800w, ${heroPhoto(1600)} 1600w, ${heroPhoto(2400)} 2400w`}
       >
         <GoldButton href="#packages">View packages</GoldButton>
         <GhostButton href="#rules">Conditions & rules</GhostButton>

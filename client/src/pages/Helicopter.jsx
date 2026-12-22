@@ -14,9 +14,8 @@ import * as messageApi from "../api/message.api.js";
 import { getErrorMessage, getFieldErrors } from "../utils/errors.js";
 
 const rupees = (n) => formatRupees(n * 100);
-// Photo from Wikimedia Commons (CC BY 4.0): "Tengboche, Helicopter in flight, Mountains of Nepal".
-const heroPhoto = (w) => `https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Tengboche%2C_Helicopter_in_flight%2C_Mountains_of_Nepal.jpg/${w}px-Tengboche%2C_Helicopter_in_flight%2C_Mountains_of_Nepal.jpg`;
-const photoPage = "https://commons.wikimedia.org/wiki/File:Tengboche,_Helicopter_in_flight,_Mountains_of_Nepal.jpg";
+// Banner photo (Unsplash): a helicopter against the sun.
+const heroPhoto = (w) => `https://images.unsplash.com/photo-1763989898470-ab37481e85f0?auto=format&fit=crop&w=${w}&q=75`;
 const today = new Date().toISOString().slice(0, 10);
 
 // Helicopter rental for wedding entry: packages, conditions, rules and an enquiry form.
@@ -83,7 +82,6 @@ export default function Helicopter() {
         text="A grand entry for the groom or bride, a vidaai send-off, or a scenic flight. We arrange the licensed operator, permissions and ground crew."
         image={heroPhoto(1280)}
         srcSet={`${heroPhoto(640)} 640w, ${heroPhoto(1280)} 1280w, ${heroPhoto(1920)} 1920w`}
-        credit={<a href={photoPage} target="_blank" rel="noreferrer" className="absolute right-3 bottom-3 text-[11px] text-stone-300/70 hover:text-white">Photo: Wikimedia Commons, CC BY 4.0</a>}
       >
         <GoldButton href="#packages">View packages</GoldButton>
         <GhostButton href="#rules">Conditions & rules</GhostButton>
