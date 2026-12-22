@@ -44,6 +44,7 @@ export default function Convoy() {
 
   const selected = convoyPackages.find((p) => p.id === packageId);
   const price = packagePrice(selected);
+  const heroCar = photos.fortuner || photos.velar;
   const days = Math.min(5, Math.max(1, Number(form.days) || 1));
 
   const set = (k) => (e) => {
@@ -95,7 +96,8 @@ export default function Convoy() {
         title="A procession"
         accent="fit for royalty."
         text="Fortuners, Scorpios, Thars and luxury cars arrive together, decorated with flowers and driven by uniformed chauffeurs. Choose a royal package and we handle the rest."
-        gallery={[["fortuner", "Toyota Fortuner"], ["scorpio", "Mahindra Scorpio-N"], ["thar", "Mahindra Thar"], ["velar", "Range Rover Velar"]].map(([id, label]) => ({ label, src: photos[id] ? imageUrl(photos[id], 700) : "" }))}
+        image={heroCar ? imageUrl(heroCar, 1600) : undefined}
+        srcSet={heroCar ? `${imageUrl(heroCar, 800)} 800w, ${imageUrl(heroCar, 1600)} 1600w` : undefined}
       >
         <GoldButton href="#packages">View packages</GoldButton>
         <GhostButton href="#rules">Conditions & rules</GhostButton>
