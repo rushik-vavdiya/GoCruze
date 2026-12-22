@@ -3,6 +3,9 @@ import { uploadImage, deleteImage } from "../../config/cloudinary.js";
 import { Session } from "../auth/session.model.js";
 import { Otp } from "../auth/otp.model.js";
 import { User } from "./user.model.js";
+import { Car } from "../car/car.model.js";
+import "../category/category.model.js";
+import "../location/location.model.js";
 import { ROLES } from "../../config/roles.js";
 
 export const updateProfile = async (user, data) => {
@@ -52,4 +55,32 @@ export const deleteAccount = async (userId, password) => {
   await deleteImage(user.avatar?.publicId);
   await Promise.all([Session.deleteMany({ user: user._id }), Otp.deleteMany({ user: user._id })]);
   await user.deleteOne();
+};
+
+// Saved cars of the user
+export const getWishlist = async (user) => {
+  const fresh = await User.findById(user._id).populate({
+    path: "wishlist",
+    populate: [
+      { path: "categoryId", select: "name slug" },
+      { path: "locationId", select: "name address" },
+    ],
+  });
+  return fresh.wishlist.filter((car) => car);
+};
+
+// Adds the car if it is not saved yet, removes it if it is. Returns the list of saved car ids.
+export const toggleWishlist = async (user, carId) => {
+  const saved = user.wishlist.some((id) => String(id) === String(carId));
+
+  if (saved) {
+    user.wishlist = user.wishlist.filter((id) => String(id) !== String(carId));
+  } else {
+    const car = await Car.exists({ _id: carId });
+    if (!car) throw new ApiError(404, "Car not found");
+    user.wishlist.push(carId);
+  }
+
+  await user.save();
+  return user.wishlist.map((id) => String(id));
 };

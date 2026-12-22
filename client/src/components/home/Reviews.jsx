@@ -51,7 +51,7 @@ export default function Reviews() {
   const current = Math.min(page, pageCount - 1);
 
   return (
-    <section className="mx-auto max-w-[1700px] px-5 py-20 sm:px-8">
+    <section className="mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <SectionHeading eyebrow="Reviews" title="What our customers say" />
         <div className="flex items-center gap-6">

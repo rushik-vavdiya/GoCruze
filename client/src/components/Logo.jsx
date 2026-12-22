@@ -12,7 +12,7 @@ export default function Logo({ className = "", light = false }) {
     <Link
       to="/"
       aria-label={`${APP_NAME} home`}
-      className={`group inline-flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400 ${className}`}
+      className={`group inline-flex min-h-11 flex-col justify-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400 ${className}`}
     >
       {isGoCruze ? (
         <>

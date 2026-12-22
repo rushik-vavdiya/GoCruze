@@ -1,81 +1,104 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CarFront, CalendarDays, UserRound, FolderTree, MapPin, FileText, MessageSquare, Users, ArrowLeft, LogOut, Menu, X } from "lucide-react";
+import {
+  LayoutDashboard, CarFront, CalendarDays, UserRound, FolderTree, MapPin, FileText,
+  MessageSquare, Users, ArrowUpRight, LogOut, Menu, X, Inbox, Star,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.js";
 import LogoMark from "../components/LogoMark.jsx";
 import { APP_NAME } from "../config/app.js";
 import Avatar from "../components/Avatar.jsx";
+import * as messageApi from "../api/message.api.js";
 
-const links = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/bookings", label: "Bookings", icon: CalendarDays },
-  { to: "/admin/cars", label: "Cars", icon: CarFront },
-  { to: "/admin/categories", label: "Categories", icon: FolderTree },
-  { to: "/admin/drivers", label: "Drivers", icon: UserRound },
-  { to: "/admin/locations", label: "Locations", icon: MapPin },
-  { to: "/admin/documents", label: "Documents", icon: FileText },
-  { to: "/admin/reviews", label: "Reviews", icon: MessageSquare },
-  { to: "/admin/users", label: "Users", icon: Users },
+const groups = [
+  {
+    title: "Overview",
+    links: [{ to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true }],
+  },
+  {
+    title: "Rentals",
+    links: [
+      { to: "/admin/bookings", label: "Bookings", icon: CalendarDays },
+      { to: "/admin/cars", label: "Cars", icon: CarFront },
+      { to: "/admin/categories", label: "Categories", icon: FolderTree },
+      { to: "/admin/locations", label: "Locations", icon: MapPin },
+    ],
+  },
+  {
+    title: "People",
+    links: [
+      { to: "/admin/users", label: "Users", icon: Users },
+      { to: "/admin/drivers", label: "Drivers", icon: UserRound },
+      { to: "/admin/documents", label: "Documents", icon: FileText },
+    ],
+  },
+  {
+    title: "Feedback",
+    links: [
+      { to: "/admin/messages", label: "Messages", icon: Inbox, badge: "messages" },
+      { to: "/admin/reviews", label: "Reviews", icon: Star },
+    ],
+  },
 ];
 
-function SidebarContent({ onLogout }) {
+function SidebarContent({ onLogout, badges }) {
   const { user } = useAuth();
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2.5 border-b border-stone-800 px-5">
-        <LogoMark className="size-8" />
-        <span className="text-sm font-semibold text-stone-50">{APP_NAME}</span>
-        <span className="ml-auto rounded bg-stone-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-stone-400">
-          Admin
-        </span>
+      <div className="flex h-18 items-center gap-3 px-6">
+        <LogoMark className="size-9" />
+        <div className="leading-tight">
+          <p className="text-[15px] font-semibold text-white">{APP_NAME}</p>
+          <p className="text-xs tracking-[0.14em] text-amber-400 uppercase">Admin</p>
+        </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 px-3 py-4" aria-label="Admin">
-        {links.map((link) => {
-          const Icon = link.icon;
-          return (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition lg:py-2 ${
-                  isActive ? "bg-stone-800 text-stone-50" : "text-stone-400 hover:bg-stone-800/60 hover:text-stone-100"
-                }`
-              }
-            >
-              <Icon className="size-4" />
-              {link.label}
-            </NavLink>
-          );
-        })}
+      <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Admin">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <p className="px-3 text-xs font-medium tracking-[0.14em] text-stone-500 uppercase">{group.title}</p>
+            <div className="mt-2 space-y-0.5">
+              {group.links.map(({ to, label, icon: Icon, end, badge }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition lg:py-2 ${
+                      isActive ? "bg-amber-400 text-stone-900 shadow-sm" : "text-stone-400 hover:bg-white/5 hover:text-white"
+                    }`
+                  }
+                >
+                  <Icon className="size-[18px]" aria-hidden="true" />
+                  {label}
+                  {badge && badges[badge] > 0 && (
+                    <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white">{badges[badge]}</span>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t border-stone-800 p-3">
-        <div className="flex items-center gap-3 px-2 py-2">
+      <div className="m-4 rounded-2xl bg-white/5 p-3">
+        <div className="flex items-center gap-3">
           <Avatar user={user} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-stone-100">{user.name}</p>
+            <p className="truncate text-sm font-medium text-white">{user.name}</p>
             <p className="truncate text-xs text-stone-500">{user.email}</p>
           </div>
         </div>
-        <Link
-          to="/"
-          className="mt-1 flex items-center gap-3 rounded-md px-3 py-2 text-sm text-stone-400 transition hover:bg-stone-800/60 hover:text-stone-100"
-        >
-          <ArrowLeft className="size-4" />
-          Back to site
-        </Link>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-stone-400 transition hover:bg-stone-800/60 hover:text-red-300"
-        >
-          <LogOut className="size-4" />
-          Log out
-        </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link to="/" className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/10 hover:text-white">
+            View site <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </Link>
+          <button type="button" onClick={onLogout} className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-white/5 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/10 hover:text-red-300">
+            <LogOut className="size-3.5" aria-hidden="true" /> Log out
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -86,9 +109,18 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [badges, setBadges] = useState({ messages: 0 });
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [location.pathname]);
+
+  // Unread message count for the sidebar. Refreshes when you change page.
+  useEffect(() => {
+    messageApi
+      .getMessageStats()
+      .then((stats) => setBadges({ messages: stats.new }))
+      .catch(() => {});
   }, [location.pathname]);
 
   async function handleLogout() {
@@ -98,45 +130,40 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 bg-stone-900 lg:block">
-        <SidebarContent onLogout={handleLogout} />
+    <div className="min-h-screen bg-stone-100">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 bg-stone-950 lg:block">
+        <SidebarContent onLogout={handleLogout} badges={badges} />
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-stone-200 bg-white px-4 lg:hidden">
-        <span className="text-sm font-semibold text-stone-900">{APP_NAME} Admin</span>
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          className="grid size-11 place-items-center rounded-md text-stone-600 hover:bg-stone-100"
-          aria-label="Open menu"
-        >
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-stone-200 bg-white/90 px-4 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <LogoMark className="size-7" />
+          <span className="text-sm font-semibold text-stone-900">{APP_NAME} Admin</span>
+        </div>
+        <button type="button" onClick={() => setMenuOpen(true)} className="relative grid size-11 place-items-center rounded-xl text-stone-600 hover:bg-stone-100" aria-label="Open menu">
           <Menu className="size-5" />
+          {badges.messages > 0 && <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-red-500" />}
         </button>
       </div>
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-stone-950/40" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 animate-fade-in bg-stone-900">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(false)}
-              className="absolute top-4 -right-11 rounded-md bg-white p-1.5 text-stone-700"
-              aria-label="Close menu"
-            >
+          <div className="absolute inset-0 bg-stone-950/50" onClick={() => setMenuOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 animate-fade-in bg-stone-950">
+            <button type="button" onClick={() => setMenuOpen(false)} className="absolute top-3 -right-14 grid size-11 place-items-center rounded-full bg-white text-stone-700" aria-label="Close menu">
               <X className="size-5" />
             </button>
-            <SidebarContent onLogout={handleLogout} />
+            <SidebarContent onLogout={handleLogout} badges={badges} />
           </aside>
         </div>
       )}
 
-      <main className="lg:pl-60">
-        <div className="mx-auto max-w-[1700px] px-4 py-8 sm:px-8 sm:py-10">
+      <main className="lg:pl-64">
+        <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-8 sm:py-10">
           <Outlet />
         </div>
       </main>
     </div>
   );
 }
+

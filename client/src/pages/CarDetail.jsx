@@ -90,14 +90,14 @@ export default function CarDetail() {
   return (
     <div className="mx-auto max-w-[1700px] px-5 pt-8 pb-28 sm:px-8 lg:pb-12">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500">
-        <Link to="/" className="py-1.5 hover:text-stone-900">Home</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center hover:text-stone-900">Home</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
-        <Link to="/cars" className="py-1.5 hover:text-stone-900">Cars</Link>
+        <Link to="/cars" className="inline-flex min-h-11 items-center hover:text-stone-900">Cars</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
         <span className="text-stone-900" aria-current="page">{car.displayName}</span>
       </nav>
 
-      <Link to="/cars" className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 sm:hidden">
+      <Link to="/cars" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 sm:hidden">
         <ArrowLeft className="size-4" aria-hidden="true" /> All cars
       </Link>
 
@@ -108,7 +108,7 @@ export default function CarDetail() {
           <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">{[car.categoryId?.name, car.year].filter(Boolean).join(" · ")}</p>
-              <h1 className="mt-1 font-display text-4xl leading-tight text-stone-900 sm:text-5xl">{car.displayName}</h1>
+              <h1 className="mt-2 font-display text-4xl leading-[1.05] text-stone-900 sm:text-6xl">{car.displayName}</h1>
               {location && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-stone-600">
                   <MapPin className="size-4" aria-hidden="true" />
@@ -122,32 +122,32 @@ export default function CarDetail() {
             </div>
           </div>
 
-          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {specs.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_8px_24px_-18px_rgba(28,25,23,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md">
-                <span className="grid size-9 place-items-center rounded-xl bg-amber-50 text-amber-700">
-                  <Icon className="size-4.5" aria-hidden="true" />
-                </span>
-                <dt className="mt-3 text-xs text-stone-500">{label}</dt>
-                <dd className="text-[15px] font-medium text-stone-900">{value}</dd>
+          <dl className="mt-8 grid grid-cols-2 gap-y-6 border-y border-stone-200 py-6 sm:grid-cols-4 sm:divide-x sm:divide-stone-200">
+            {specs.map(({ icon: Icon, label, value }, i) => (
+              <div key={label} className={`flex items-center gap-3 ${i ? "sm:pl-6" : ""}`}>
+                <Icon className="size-6 text-amber-600" aria-hidden="true" />
+                <div>
+                  <dt className="text-xs text-stone-500">{label}</dt>
+                  <dd className="text-[15px] font-semibold text-stone-900">{value}</dd>
+                </div>
               </div>
             ))}
           </dl>
 
           {car.description && (
-            <section className="mt-10">
+            <section className="mt-12">
               <h2 className="font-display text-3xl text-stone-900">About this car</h2>
-              <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-stone-600">{car.description}</p>
+              <p className="mt-3 max-w-3xl text-[16px] leading-relaxed text-stone-600">{car.description}</p>
             </section>
           )}
 
           {car.features?.length > 0 && (
-            <section className="mt-10">
-              <h2 className="font-display text-3xl text-stone-900">Features</h2>
-              <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+            <section className="mt-12">
+              <h2 className="font-display text-3xl text-stone-900">What is included</h2>
+              <ul className="mt-5 grid gap-x-10 sm:grid-cols-2">
                 {car.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-2 rounded-xl border border-stone-200/80 bg-white px-3 py-3 text-sm sm:gap-2.5 sm:px-4 text-stone-700 transition hover:border-stone-300 hover:shadow-sm">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+                  <li key={feature} className="flex items-center gap-3 border-b border-stone-200 py-3.5 text-[15px] text-stone-700">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-amber-400 text-stone-900">
                       <Check className="size-3.5" aria-hidden="true" />
                     </span>
                     {feature}
@@ -158,16 +158,18 @@ export default function CarDetail() {
           )}
 
           {location && (
-            <section className="mt-10">
+            <section className="mt-12">
               <h2 className="font-display text-3xl text-stone-900">Pickup location</h2>
-              <div className="mt-4 flex items-start gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_8px_24px_-18px_rgba(28,25,23,0.3)]">
-                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
-                  <MapPin className="size-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-medium text-stone-900">{location.name}</p>
-                  {addressLine && <p className="mt-1 text-sm text-stone-500">{addressLine}</p>}
-                  {location.description && <p className="mt-2 text-sm text-stone-600">{location.description}</p>}
+              <div className="mt-5 overflow-hidden rounded-3xl bg-stone-900 text-white">
+                <div className="flex items-start gap-4 p-6">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber-400 text-stone-900">
+                    <MapPin className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-lg font-medium">{location.name}</p>
+                    {addressLine && <p className="mt-1 text-sm text-stone-300">{addressLine}</p>}
+                    {location.description && <p className="mt-2 text-sm text-stone-400">{location.description}</p>}
+                  </div>
                 </div>
               </div>
             </section>

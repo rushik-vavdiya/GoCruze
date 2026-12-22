@@ -169,7 +169,7 @@ export default function CategoryList() {
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-stone-100 text-stone-400">
             {category.image?.url ? (
-              <img src={category.image.url} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" src={category.image.url} alt="" className="h-full w-full object-cover" />
             ) : (
               <FolderTree className="size-4" aria-hidden="true" />
             )}

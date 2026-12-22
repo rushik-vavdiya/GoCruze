@@ -3,14 +3,20 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import AuthProvider from "./context/AuthProvider.jsx";
+import WishlistProvider from "./context/WishlistProvider.jsx";
 import App from "./App.jsx";
 import "./index.css";
+import { watchBrokenImages } from "./utils/brokenImages.js";
+
+watchBrokenImages();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <WishlistProvider>
+          <App />
+        </WishlistProvider>
         <Toaster
           position="bottom-center"
           toastOptions={{

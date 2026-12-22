@@ -4,8 +4,8 @@ import Button from "./Button.jsx";
 // Message for an empty list. `icon`, `title`, `text` and an optional `action` element.
 export default function EmptyState({ icon: Icon = Inbox, title = "Nothing here yet", text, action, className = "" }) {
   return (
-    <div className={`flex flex-col items-center rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center ${className}`}>
-      <span className="grid size-12 place-items-center rounded-full bg-stone-100 text-stone-500">
+    <div className={`flex flex-col items-center rounded-[28px] border border-dashed border-stone-300 bg-white/70 px-6 py-16 text-center ${className}`}>
+      <span className="grid size-14 place-items-center rounded-full bg-amber-100 text-amber-700">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <p className="mt-4 text-base font-medium text-stone-900">{title}</p>

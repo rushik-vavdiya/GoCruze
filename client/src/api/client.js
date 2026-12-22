@@ -2,7 +2,24 @@ import axios, { getAdapter } from "axios";
 
 // Public lists are reused for a short time, and identical requests made together
 // share one network call. Changes made through the API clear this saved data.
-const CACHE_TIME = 30 * 1000;
+const CACHE_TIME = 2 * 60 * 1000;
+// Public data is also kept in this browser. On the next visit it shows at once,
+// then refreshes quietly in the background (stale-while-revalidate).
+const STORE_KEY = "gc-public-cache-v1";
+const STORE_MAX_AGE = 60 * 60 * 1000;
+const readStore = () => {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+};
+const writeStore = (key, response) => {
+  try {
+    const store = readStore();
+    store[key] = { at: Date.now(), data: response.data, status: response.status };
+    const keys = Object.keys(store);
+    if (keys.length > 40) delete store[keys.sort((a, b) => store[a].at - store[b].at)[0]];
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+  } catch { /* storage full or blocked: skip */ }
+};
+const clearStore = () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
 const cachedResponses = new Map();
 const pendingRequests = new Map();
 let cacheVersion = 0;
@@ -31,6 +48,7 @@ async function cachedAdapter(config) {
         cacheVersion += 1;
         cachedResponses.clear();
         pendingRequests.clear();
+        clearStore();
       }
     }
   }
@@ -50,12 +68,20 @@ async function cachedAdapter(config) {
     .then((response) => {
       if (startedAt === cacheVersion && response.status === 200) {
         cachedResponses.set(key, { response, expires: Date.now() + CACHE_TIME });
+        if (!reviewNeedsUser) writeStore(key, response);
       }
       return response;
     })
     .finally(() => pendingRequests.delete(key));
 
   pendingRequests.set(key, request);
+
+  // Seen before in this browser: show it now, refresh behind the scenes.
+  const old = reviewNeedsUser ? null : readStore()[key];
+  if (old && Date.now() - old.at < STORE_MAX_AGE) {
+    request.catch(() => {});
+    return copyResponse({ data: old.data, status: old.status, statusText: "OK", headers: {}, config, request: {} });
+  }
   return copyResponse(await request);
 }
 

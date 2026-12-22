@@ -23,7 +23,7 @@ export default function RowActions({ actions = [], label = "Row actions" }) {
   if (visible.length === 0) return null;
 
   const itemClass = (action) =>
-    `flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm transition hover:bg-stone-50 ${
+    `flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition hover:bg-stone-100 ${
       action.danger ? "text-red-700 hover:bg-red-50" : "text-stone-700"
     }`;
 
@@ -35,13 +35,13 @@ export default function RowActions({ actions = [], label = "Row actions" }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        className="grid size-11 place-items-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+        className="grid size-11 place-items-center rounded-full text-stone-400 transition hover:bg-stone-900 hover:text-white"
       >
         <MoreVertical className="size-4" aria-hidden="true" />
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-48 overflow-hidden rounded-2xl border border-stone-200/70 bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.3)]">
           {visible.map((action) => {
             const Icon = action.icon;
             const content = (

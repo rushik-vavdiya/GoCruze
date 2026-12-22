@@ -5,6 +5,10 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
 
+  /* Smallest text is 13px (was 12px), so labels and captions stay readable on phones */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-pop-in: pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-page-in: page-in 280ms ease-out;
@@ -36,10 +40,41 @@ html {
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
   font-feature-settings: "cv11", "ss01";
+  /* Safety net: a stray wide element can never make the whole page scroll sideways */
+  overflow-x: clip;
+}
+
+/* Long names, emails and addresses wrap instead of pushing the layout wider */
+h1, h2, h3, h4, p, li, td, dd {
+  overflow-wrap: break-word;
+}
+
+/* Phones zoom the page when a field with text smaller than 16px is tapped, so fields use 16px there */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Images that fail to load show a plain grey box instead of a broken icon */
+img[data-broken] {
+  background: #e7e5e4;
+  object-fit: contain;
 }
 
 :focus-visible {
   outline-color: #f59e0b;
+}
+
+/* Every link and button shows a clear ring when used with the keyboard */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -50,5 +85,13 @@ body {
   *, *::before, *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* Printing the invoice: hide the site header and footer */
+@media print {
+  header,
+  footer {
+    display: none !important;
   }
 }

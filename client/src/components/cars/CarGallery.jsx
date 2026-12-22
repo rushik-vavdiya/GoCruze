@@ -39,18 +39,38 @@ export default function CarGallery({ images = [], name }) {
 
   return (
     <div>
-      <div className="group relative mx-auto aspect-square w-full max-w-[460px] overflow-hidden rounded-3xl bg-stone-100 shadow-[0_18px_50px_-30px_rgba(28,25,23,0.45)] ring-1 ring-stone-900/5">
-        <button type="button" onClick={() => setOpen(true)} className="relative block h-full w-full overflow-hidden" aria-label={`Open ${name} photo ${photo + 1} full screen`}>
-          <img src={imageUrl(images[photo].url, 1000)} alt={`${name}, photo ${photo + 1}`} decoding="async" className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.01]" />
+      <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-stone-100 ring-1 ring-stone-900/5 sm:aspect-[16/10]">
+        <button type="button" onClick={() => setOpen(true)} className="absolute inset-0 block cursor-zoom-in" aria-label={`Open ${name} photo ${photo + 1} full screen`}>
+          <img
+            key={photo}
+            src={imageUrl(images[photo].url, 1400)}
+            alt={`${name}, photo ${photo + 1}`}
+            decoding="async"
+            className="h-full w-full animate-fade-in object-cover transition duration-700 group-hover:scale-[1.03]"
+          />
         </button>
-        <span className="pointer-events-none absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-stone-950/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-          <Expand className="size-3.5" aria-hidden="true" />
+
+        {count > 1 && (
+          <>
+            <button type="button" onClick={() => move(-1)} className="absolute top-1/2 left-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:left-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Previous photo">
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => move(1)} className="absolute top-1/2 right-3 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md transition hover:bg-white sm:right-5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Next photo">
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </button>
+          </>
+        )}
+
+        <span className="pointer-events-none absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-stone-950/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:bottom-5 sm:left-5">
           {photo + 1} / {count}
+        </span>
+        <span className="pointer-events-none absolute right-4 bottom-4 grid size-9 place-items-center rounded-full bg-white/90 text-stone-900 sm:right-5 sm:bottom-5">
+          <Expand className="size-4" aria-hidden="true" />
         </span>
       </div>
 
       {count > 1 && (
-        <div className="mt-4 flex gap-3 overflow-x-auto px-0.5 pb-1 sm:justify-center">
+        <div className="mt-3 grid grid-flow-col auto-cols-[5.5rem] gap-3 overflow-x-auto pb-1 sm:auto-cols-fr">
           {images.map((img, i) => (
             <button
               key={img.url}
@@ -58,9 +78,9 @@ export default function CarGallery({ images = [], name }) {
               onClick={() => setPhoto(i)}
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === photo ? "true" : undefined}
-              className={`h-20 w-28 shrink-0 overflow-hidden rounded-xl transition-all duration-200 ${i === photo ? "ring-2 ring-stone-900 ring-offset-2" : "opacity-65 ring-1 ring-stone-200 hover:opacity-100 hover:ring-stone-300"}`}
+              className={`relative aspect-[4/3] overflow-hidden rounded-2xl bg-stone-100 transition-all duration-200 ${i === photo ? "ring-2 ring-stone-900 ring-offset-2 ring-offset-[#faf9f6]" : "opacity-60 ring-1 ring-stone-200 hover:opacity-100"}`}
             >
-              <img src={imageUrl(img.url, 240)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              <img loading="lazy" src={imageUrl(img.url, 320)} alt="" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -81,7 +101,7 @@ export default function CarGallery({ images = [], name }) {
                   <ChevronLeft className="size-6" aria-hidden="true" />
                 </button>
               )}
-              <img src={imageUrl(images[photo].url, 1600)} alt={`${name}, photo ${photo + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
+              <img loading="lazy" src={imageUrl(images[photo].url, 1600)} alt={`${name}, photo ${photo + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
               {count > 1 && (
                 <button type="button" onClick={() => move(1)} className="absolute right-3 z-10 grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6" aria-label="Next photo">
                   <ChevronRight className="size-6" aria-hidden="true" />

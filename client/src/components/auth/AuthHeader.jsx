@@ -32,7 +32,7 @@ export function ResendLine({ wait, sending, onResend, label = "Didn't get it?" }
     <p className="mt-5 text-center text-sm text-stone-500">
       {label}{" "}
       {wait > 0 ? (
-        <span className="tabular-nums text-stone-400">Resend in {wait}s</span>
+        <span className="tabular-nums text-stone-500">Resend in {wait}s</span>
       ) : (
         <button
           type="button"

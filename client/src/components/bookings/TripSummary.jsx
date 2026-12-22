@@ -14,7 +14,7 @@ function MeterPhoto({ label, image, reading }) {
   if (!image?.url) return null;
   return (
     <a href={image.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <img src={image.url} alt={`${label} meter photo`} className="aspect-[4/3] w-full object-cover" />
+      <img loading="lazy" src={image.url} alt={`${label} meter photo`} className="aspect-[4/3] w-full object-cover" />
       <span className="block px-3 py-2 text-xs text-stone-600">
         {label}: <span className="font-medium text-stone-900">{reading} km</span>
       </span>

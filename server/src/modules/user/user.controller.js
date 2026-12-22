@@ -23,3 +23,13 @@ export const deleteAccount = asyncHandler(async (req, res) => {
   clearRefreshCookie(res);
   sendResponse(res, 200, "Your account was deleted");
 });
+
+export const getWishlist = asyncHandler(async (req, res) => {
+  const items = await userService.getWishlist(req.user);
+  sendResponse(res, 200, "Saved cars", { items });
+});
+
+export const toggleWishlist = asyncHandler(async (req, res) => {
+  const ids = await userService.toggleWishlist(req.user, req.params.id);
+  sendResponse(res, 200, "Saved cars updated", { ids });
+});

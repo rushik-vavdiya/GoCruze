@@ -10,7 +10,7 @@ const variants = {
 };
 
 const sizes = {
-  sm: "h-9 px-3 text-[13px]",
+  sm: "h-11 px-3 text-[13px] lg:h-9",
   md: "h-11 px-4 text-sm",
   lg: "h-12 px-6 text-sm",
 };
@@ -30,7 +30,7 @@ export default function Button({
       type={type}
       disabled={loading || props.disabled}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap
         transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500
         disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`}
       {...props}

@@ -7,3 +7,5 @@ export { default as WhyUs } from "./WhyUs.jsx";
 export { default as Reviews } from "./Reviews.jsx";
 export { default as CallToAction } from "./CallToAction.jsx";
 export { default as FaqTeaser } from "./FaqTeaser.jsx";
+export { default as DriveStyle } from "./DriveStyle.jsx";
+export { default as TripIdeas } from "./TripIdeas.jsx";

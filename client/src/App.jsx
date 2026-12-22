@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import SiteLayout from "./layouts/SiteLayout.jsx";
@@ -12,6 +12,10 @@ const Profile = lazy(() => import("./pages/Profile.jsx"));
 const CarDetail = lazy(() => import("./pages/CarDetail.jsx"));
 const MyBookings = lazy(() => import("./pages/MyBookings.jsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess.jsx"));
+const Locations = lazy(() => import("./pages/Locations.jsx"));
+const SavedCars = lazy(() => import("./pages/SavedCars.jsx"));
+const Invoice = lazy(() => import("./pages/Invoice.jsx"));
+const MyDocuments = lazy(() => import("./pages/MyDocuments.jsx"));
 const About = lazy(() => import("./pages/About.jsx"));
 const Contact = lazy(() => import("./pages/Contact.jsx"));
 const Faq = lazy(() => import("./pages/Faq.jsx"));
@@ -26,6 +30,9 @@ const DocumentList = lazy(() => import("./pages/admin/DocumentList.jsx"));
 const BookingList = lazy(() => import("./pages/admin/BookingList.jsx"));
 const DriverList = lazy(() => import("./pages/admin/DriverList.jsx"));
 const CategoryList = lazy(() => import("./pages/admin/CategoryList.jsx"));
+const DriverDetail = lazy(() => import("./pages/admin/DriverDetail.jsx"));
+const BookingDetail = lazy(() => import("./pages/admin/BookingDetail.jsx"));
+const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 // new-page: imports (npm run new-page adds lines above this)
@@ -33,6 +40,17 @@ const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 // Login, sign-up, verify, forgot and reset are a popup, not pages:
 // any URL with ?auth=login (register, verify, forgot, reset) opens it.
 export default function App() {
+  // When the browser is idle, download the pages people open next, so clicks feel instant.
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const id = idle(() => {
+      import("./pages/BrowseCars.jsx");
+      import("./pages/CarDetail.jsx");
+      import("./pages/Locations.jsx");
+    });
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -40,6 +58,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/cars" element={<BrowseCars />} />
           <Route path="/cars/:id" element={<CarDetail />} />
+          <Route path="/locations" element={<Locations />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faq" element={<Faq />} />
@@ -54,6 +73,9 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<Profile />} />
             <Route path="/bookings" element={<MyBookings />} />
+            <Route path="/documents" element={<MyDocuments />} />
+            <Route path="/saved" element={<SavedCars />} />
+            <Route path="/bookings/:id/invoice" element={<Invoice />} />
             <Route path="/bookings/success" element={<BookingSuccess />} />
           </Route>
 
@@ -75,10 +97,13 @@ export default function App() {
             <Route path="cars/:id/edit" element={<CarForm />} />
             <Route path="locations" element={<LocationList />} />
             <Route path="bookings" element={<BookingList />} />
+            <Route path="bookings/:id" element={<BookingDetail />} />
             <Route path="drivers" element={<DriverList />} />
+            <Route path="drivers/:id" element={<DriverDetail />} />
             <Route path="categories" element={<CategoryList />} />
             <Route path="documents" element={<DocumentList />} />
             <Route path="reviews" element={<ReviewList />} />
+            <Route path="messages" element={<MessageList />} />
             <Route path="users" element={<AdminUsers />} />
           </Route>
         </Route>

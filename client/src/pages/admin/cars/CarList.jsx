@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, CarFront } from "lucide-react";
 import toast from "react-hot-toast";
 import * as carApi from "../../../api/car.api.js";
@@ -19,6 +19,7 @@ const control =
 // Admin list of cars with search, filters, sorting and pages kept in the address.
 export default function CarList() {
   const list = useListParams();
+  const navigate = useNavigate();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,7 +69,7 @@ export default function CarList() {
       render: (car) => (
         <div className="flex items-center gap-3">
           <div className="hidden h-10 w-14 shrink-0 overflow-hidden rounded bg-stone-100 sm:block">
-            {car.images?.[0] && <img src={car.images[0].url} alt="" className="h-full w-full object-cover" />}
+            {car.images?.[0] && <img loading="lazy" src={car.images[0].url} alt="" className="h-full w-full object-cover" />}
           </div>
           <div>
             <p className="font-medium text-stone-900">{car.displayName}</p>
@@ -136,6 +137,7 @@ export default function CarList() {
         emptyIcon={CarFront}
         emptyTitle="No cars found"
         emptyText={list.get("search") || status || fuel ? "Try a different search or filter." : "Add your first car to get started."}
+        onRowClick={(car) => navigate(`/admin/cars/${car._id}/edit`)}
         actions={(car) => [
           { label: "Edit", icon: Pencil, to: `/admin/cars/${car._id}/edit` },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(car) },

@@ -319,7 +319,7 @@ export default function CarForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <Link to="/admin/cars" className="inline-flex items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900">
+      <Link to="/admin/cars" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900">
         <ArrowLeft className="size-3.5" />
         Back to cars
       </Link>
@@ -450,7 +450,7 @@ export default function CarForm() {
                       <button
                         type="button"
                         onClick={() => removePlan(index)}
-                        className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-red-700"
+                        className="inline-flex min-h-11 items-center gap-1 text-xs text-stone-500 hover:text-red-700"
                       >
                         <Trash2 className="size-3.5" />
                         Remove
@@ -464,7 +464,7 @@ export default function CarForm() {
               <button
                 type="button"
                 onClick={addPlan}
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
               >
                 <Plus className="size-4" />
                 Add another plan
@@ -539,7 +539,7 @@ export default function CarForm() {
               <button
                 type="button"
                 onClick={() => setLocationModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
               >
                 <MapPin className="size-4" />
                 Add a new branch here

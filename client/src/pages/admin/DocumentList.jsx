@@ -47,7 +47,7 @@ function formatDate(value) {
 }
 
 function ExpiryText({ date }) {
-  if (!date) return <span className="text-stone-400">—</span>;
+  if (!date) return <span className="text-stone-500">—</span>;
   const expired = new Date(date) < new Date();
   return <span className={expired ? "font-medium text-red-700" : "text-stone-700"}>{expired ? "Expired " : ""}{formatDate(date)}</span>;
 }
@@ -137,9 +137,9 @@ export default function DocumentList() {
         <a href={document.file?.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3">
           <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded border border-stone-200 bg-stone-50">
             {isPdf(document.file?.url) ? (
-              <span className="text-[10px] font-bold text-red-700">PDF</span>
+              <span className="text-xs font-bold text-red-700">PDF</span>
             ) : (
-              <img src={document.file?.url} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" src={document.file?.url} alt="" className="h-full w-full object-cover" />
             )}
           </div>
           <div>

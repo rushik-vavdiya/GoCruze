@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Eye, ExternalLink, UserRound, X } from "lucide-react";
+import { Check, Eye, UserRound, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
@@ -30,15 +31,6 @@ function showDate(value) {
   return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function DetailRow({ label, children }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-stone-100 py-2.5 text-sm">
-      <span className="text-stone-500">{label}</span>
-      <span className="text-right font-medium text-stone-900">{children}</span>
-    </div>
-  );
-}
-
 // Admin list of drivers with verification tabs, search, sorting and pages.
 export default function DriverList() {
   const list = useListParams();
@@ -46,7 +38,7 @@ export default function DriverList() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [viewing, setViewing] = useState(null);
+  const navigate = useNavigate();
   const [rejecting, setRejecting] = useState(null);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -71,21 +63,11 @@ export default function DriverList() {
     loadDrivers();
   }, [loadDrivers]);
 
-  async function openDetails(driver) {
-    try {
-      const response = await adminApi.getDriver(driver._id);
-      setViewing(response.driver);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    }
-  }
-
   async function handleApprove(driver) {
     if (!window.confirm(`Approve ${driver.name} as a driver?`)) return;
     try {
       await adminApi.approveDriver(driver._id);
       toast.success("Driver approved");
-      setViewing(null);
       loadDrivers();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -103,7 +85,6 @@ export default function DriverList() {
       await adminApi.rejectDriver(rejecting._id, reason.trim());
       toast.success("Driver rejected");
       setRejecting(null);
-      setViewing(null);
       loadDrivers();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -130,7 +111,7 @@ export default function DriverList() {
       sortable: true,
       render: (driver) => (
         <div>
-          <p className="font-medium text-stone-900">{driver.name}</p>
+          <Link to={`/admin/drivers/${driver._id}`} className="inline-flex min-h-11 items-center font-medium text-stone-900 hover:underline">{driver.name}</Link>
           <p className="text-xs text-stone-500">{driver.phone}</p>
         </div>
       ),
@@ -198,8 +179,9 @@ export default function DriverList() {
         emptyIcon={UserRound}
         emptyTitle="No drivers found"
         emptyText={list.get("search") || verification ? "Try a different search or filter." : "Driver applications will appear here."}
+        onRowClick={(driver) => navigate(`/admin/drivers/${driver._id}`)}
         actions={(driver) => [
-          { label: "View details", icon: Eye, onClick: () => openDetails(driver) },
+          { label: "View details", icon: Eye, onClick: () => navigate(`/admin/drivers/${driver._id}`) },
           { label: "Approve", icon: Check, hidden: driver.verification === "verified", onClick: () => handleApprove(driver) },
           { label: "Reject", icon: X, danger: true, hidden: driver.verification === "rejected", onClick: () => { setRejecting(driver); setReason(""); } },
         ]}
@@ -208,46 +190,6 @@ export default function DriverList() {
       {result && !error && result.total > 0 && (
         <Pagination page={result.page} pages={result.pages} total={result.total} limit={result.limit} onChange={list.setPage} onLimitChange={list.setLimit} />
       )}
-
-      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} labelledBy="driver-title" width="max-w-[520px]">
-        {viewing && (
-          <>
-            <h2 id="driver-title" className="text-lg font-semibold text-stone-900">{viewing.name}</h2>
-            <div className="mt-4">
-              <DetailRow label="Verification"><StatusBadge status={viewing.verification} /></DetailRow>
-              <DetailRow label="Availability"><StatusBadge status={viewing.status} /></DetailRow>
-              <DetailRow label="Email">{viewing.userId?.email || "—"}</DetailRow>
-              <DetailRow label="Phone">{viewing.phone}</DetailRow>
-              <DetailRow label="Licence number">{viewing.licenceNumber}</DetailRow>
-              <DetailRow label="Licence expiry">{showDate(viewing.licenceExpiry)}</DetailRow>
-              <DetailRow label="Location">{viewing.locationId?.name || "—"}</DetailRow>
-              <DetailRow label="Experience">{viewing.experienceYears} years</DetailRow>
-              {viewing.rejectReason && <DetailRow label="Reject reason">{viewing.rejectReason}</DetailRow>}
-            </div>
-            {viewing.documentIds?.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-sm font-medium text-stone-900">Documents</p>
-                <ul className="space-y-2">
-                  {viewing.documentIds.map((document) => (
-                    <li key={document._id} className="flex items-center justify-between gap-3 rounded-md border border-stone-200 px-3 py-2 text-sm">
-                      <a href={document.file?.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 capitalize text-stone-800 hover:underline">
-                        {document.kind} <ExternalLink className="size-3.5" />
-                      </a>
-                      <StatusBadge status={document.reviewStatus} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="mt-6 flex justify-end gap-2">
-              {viewing.verification !== "rejected" && (
-                <Button variant="secondary" onClick={() => { setRejecting(viewing); setReason(""); }}>Reject</Button>
-              )}
-              {viewing.verification !== "verified" && <Button onClick={() => handleApprove(viewing)}>Approve</Button>}
-            </div>
-          </>
-        )}
-      </Modal>
 
       <Modal open={Boolean(rejecting)} onClose={() => setRejecting(null)} labelledBy="reject-driver-title">
         <h2 id="reject-driver-title" className="text-lg font-semibold text-stone-900">Reject driver</h2>

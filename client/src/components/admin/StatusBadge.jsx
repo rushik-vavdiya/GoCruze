@@ -12,13 +12,17 @@ const styles = {
   active: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   hidden: "bg-stone-100 text-stone-600 ring-stone-500/20",
+  new: "bg-red-50 text-red-700 ring-red-600/20",
+  read: "bg-stone-100 text-stone-600 ring-stone-500/20",
+  replied: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
 };
 
 export default function StatusBadge({ status }) {
   const style = styles[status] || styles.unavailable;
 
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${style}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${style}`}>
+      <span className="size-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
       {status}
     </span>
   );

@@ -20,7 +20,7 @@ export default function Input({ label, error, hint, right, labelAside, className
           id={id}
           aria-invalid={!!error}
           aria-describedby={error || hint ? `${id}-note` : undefined}
-          className={`block h-11 w-full rounded-lg border bg-white px-3 text-sm text-stone-900 outline-none
+          className={`block h-11 w-full rounded-xl border bg-white px-3 text-sm text-stone-900 outline-none
             transition placeholder:text-stone-400 focus:ring-[3px] disabled:bg-stone-100 disabled:text-stone-500
             ${right ? "pr-10" : ""}
             ${

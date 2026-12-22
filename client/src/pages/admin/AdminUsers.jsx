@@ -88,7 +88,7 @@ export default function AdminUsers() {
           <Avatar user={user} size="sm" />
           <div className="min-w-0">
             <p className="font-medium text-stone-900">
-              {user.name} {user.id === me.id && <span className="font-normal text-stone-400">· you</span>}
+              {user.name} {user.id === me.id && <span className="font-normal text-stone-500">· you</span>}
             </p>
             <p className="text-xs text-stone-500">
               {user.email}
@@ -109,7 +109,7 @@ export default function AdminUsers() {
           disabled={user.id === me.id}
           onChange={(e) => changeRole(user.id, e.target.value)}
           aria-label={`Role for ${user.name}`}
-          className="h-11 rounded-lg border border-stone-200 bg-white px-2 text-sm text-stone-700 hover:border-stone-400 disabled:border-transparent disabled:bg-transparent disabled:opacity-70"
+          className="h-11 rounded-full border border-stone-200 bg-white px-2 text-sm text-stone-700 hover:border-stone-400 disabled:border-transparent disabled:bg-transparent disabled:opacity-70"
         >
           {ROLE_LIST.map((item) => (
             <option key={item} value={item}>{roleLabel(item)}</option>
@@ -146,7 +146,7 @@ export default function AdminUsers() {
         description="Every account in one list. Changing a role or blocking someone logs them out of every device."
       />
 
-      <dl className="grid grid-cols-3 divide-stone-200 rounded-2xl border border-stone-200 bg-white sm:grid-cols-5 sm:divide-x">
+      <dl className="grid grid-cols-3 divide-stone-200 rounded-3xl border border-stone-200/70 bg-white sm:grid-cols-5 sm:divide-x">
         {stats.map(({ key, label }) => (
           <div key={key} className="px-4 py-4">
             <dt className="text-xs text-stone-500">{label}</dt>

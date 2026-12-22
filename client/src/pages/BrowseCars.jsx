@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarDays, CarFront, SlidersHorizontal, X } from "lucide-react";
+import { CalendarDays, CarFront, Search, SlidersHorizontal, X } from "lucide-react";
 import * as carApi from "../api/car.api.js";
-import PageHero from "../components/pages/PageHero.jsx";
 import CarCard from "../components/cars/CarCard.jsx";
 import CarFilters from "../components/cars/CarFilters.jsx";
 import FilterSheet from "../components/cars/FilterSheet.jsx";
@@ -12,7 +11,6 @@ import { SkeletonCards } from "../components/ui/Skeleton.jsx";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState.jsx";
 import Button from "../components/ui/Button.jsx";
 import Pagination from "../components/ui/Pagination.jsx";
-import SearchInput from "../components/ui/SearchInput.jsx";
 import { getErrorMessage } from "../utils/errors.js";
 
 const PAGE_SIZE = 9;
@@ -136,26 +134,74 @@ export default function BrowseCars() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Browse cars"
-        title="Find the car for your next trip."
-        text="Self-drive or with a driver. Choose a pickup location, compare prices and book the car that fits."
-      />
+      <section className="relative overflow-hidden bg-stone-950 text-white">
+        <div className="pointer-events-none absolute -top-32 right-0 size-[28rem] rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
+        <div className="relative mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
+          <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">Browse cars</p>
+          <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">Find the car for your next trip.</h1>
+          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-stone-300">Self-drive or with a driver. Compare prices and book the car that fits.</p>
 
-      <div className="mx-auto max-w-[1700px] px-5 py-12 sm:px-8">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <SearchInput
-            value={searchText}
-            onChange={setSearchText}
-            placeholder="Search by car, brand, category or city"
-            label="Search cars"
-            className="flex-1"
-          />
+          <div className="mt-9 flex max-w-3xl flex-col gap-3 sm:flex-row">
+            <label className="relative flex-1">
+              <span className="sr-only">Search cars</span>
+              <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Search by car, brand, category or city"
+                className="h-14 w-full rounded-full border border-white/10 bg-white/10 pr-5 pl-13 text-[15px] text-white placeholder:text-stone-400 focus:border-amber-400 focus:outline-none"
+              />
+            </label>
+            <div className="flex h-14 shrink-0 rounded-full border border-white/10 bg-white/10 p-1" role="group" aria-label="Driving option">
+              {[["", "Any"], ["self", "Self drive"], ["driver", "With driver"]].map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setFilter("drive", value)}
+                  aria-pressed={filters.drive === value}
+                  className={`flex-1 rounded-full px-4 text-sm font-medium transition sm:flex-none ${filters.drive === value ? "bg-amber-400 text-stone-900" : "text-stone-200 hover:text-white"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Category">
+              {[{ _id: "", name: "All cars" }, ...categories].map((c) => (
+                <button
+                  key={c._id || "all"}
+                  type="button"
+                  onClick={() => setFilter("category", c._id)}
+                  aria-pressed={filters.category === c._id}
+                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
+                    filters.category === c._id ? "border-white bg-white text-stone-900" : "border-white/20 text-stone-200 hover:border-white/50"
+                  }`}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1700px] px-5 py-10 sm:px-8 sm:py-12">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-stone-600" aria-live="polite">
+            {loading ? "Loading cars..." : (
+              <>
+                <span className="font-display text-3xl text-stone-900">{visibleCars.length}</span> {visibleCars.length === 1 ? "car" : "cars"} ready for you
+              </>
+            )}
+          </p>
           <div className="flex gap-3">
             <select
               value={sort}
               onChange={(e) => setFilter("sort", e.target.value === "newest" ? "" : e.target.value)}
-              className={`${control} min-w-0 flex-1 md:w-56 md:flex-none`}
+              className={`${control} w-44 rounded-full px-4 sm:w-56`}
               aria-label="Sort cars"
             >
               {sortOptions.map((item) => (
@@ -165,7 +211,7 @@ export default function BrowseCars() {
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 transition hover:border-stone-400 lg:hidden"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 transition hover:border-stone-400 lg:hidden"
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
               Filters{activeCount > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-xs text-stone-900">{activeCount}</span>}
@@ -176,24 +222,24 @@ export default function BrowseCars() {
         {(chips.length > 0 || from || to) && (
           <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
             {(from || to) && (
-              <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-amber-100 pl-3 text-xs font-medium text-amber-900">
+              <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-amber-100 pl-3 text-xs font-medium text-amber-900">
                 <CalendarDays className="size-3.5" aria-hidden="true" />
                 {from ? formatDay(from) : "Pickup"} → {to ? formatDay(to) : "Return"}
-                <button type="button" onClick={clearDates} className="grid size-9 place-items-center rounded-full hover:bg-amber-200" aria-label="Remove dates">
+                <button type="button" onClick={clearDates} className="grid size-11 place-items-center rounded-full hover:bg-amber-200" aria-label="Remove dates">
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
               </span>
             )}
             {chips.map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-stone-200 bg-white pl-3 text-xs font-medium text-stone-700">
+              <span key={chip.key} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-stone-200 bg-white pl-3 text-xs font-medium text-stone-700">
                 {chip.label}
-                <button type="button" onClick={() => setFilter(chip.key, "")} className="grid size-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100" aria-label={`Remove filter ${chip.label}`}>
+                <button type="button" onClick={() => setFilter(chip.key, "")} className="grid size-11 place-items-center rounded-full text-stone-500 hover:bg-stone-100" aria-label={`Remove filter ${chip.label}`}>
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
               </span>
             ))}
             {chips.length > 1 && (
-              <button type="button" onClick={clearFilters} className="min-h-9 px-2 text-xs font-medium text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline">
+              <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-xs font-medium text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline">
                 Clear all
               </button>
             )}
@@ -201,20 +247,12 @@ export default function BrowseCars() {
         )}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
-          <aside className="hidden h-fit rounded-2xl border border-stone-200 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block" aria-label="Filters">
+          <aside className="hidden h-fit rounded-3xl border border-stone-200 bg-white p-6 lg:sticky lg:top-24 lg:block" aria-label="Filters">
             <h2 className="mb-5 font-display text-2xl text-stone-900">Filters</h2>
             {filterPanel}
           </aside>
 
           <section aria-label="Cars">
-            <p className="mb-5 text-sm text-stone-600" aria-live="polite">
-              {loading ? "Loading cars..." : (
-                <>
-                  <span className="font-medium text-stone-900">{visibleCars.length}</span> {visibleCars.length === 1 ? "car" : "cars"} found
-                </>
-              )}
-            </p>
-
             {loading ? (
               <SkeletonCards count={6} />
             ) : error ? (
@@ -228,7 +266,7 @@ export default function BrowseCars() {
               />
             ) : (
               <>
-                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
                   {pageCars.map((car) => (
                     <CarCard key={car._id} car={car} drive={filters.drive} query={detailQuery.toString()} />
                   ))}

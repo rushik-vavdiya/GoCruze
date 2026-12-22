@@ -13,8 +13,16 @@ export const getBookedDates = (carId) => data(api.get(`/bookings/car/${carId}/bo
 
 // Admin
 export const getAllBookings = (params) => data(api.get("/bookings", { params }));
+export const getBooking = (id) => data(api.get(`/bookings/${id}`));
 export const changeBookingStatus = (id, status) => data(api.patch(`/bookings/${id}/status`, { status }));
 
 // Admin per-km trip: formData has the odometer reading and the meter photo in "image"
 export const startTrip = (id, formData) => data(api.patch(`/bookings/${id}/start-trip`, formData));
 export const endTrip = (id, formData) => data(api.patch(`/bookings/${id}/end-trip`, formData));
+
+// Admin: record money received. body: { amount (rupees), method: "cash" | "online", reference?, note? }
+export const addPayment = (id, body) => data(api.post(`/bookings/${id}/payments`, body));
+export const removePayment = (id, paymentId) => data(api.delete(`/bookings/${id}/payments/${paymentId}`));
+
+// Admin: the car came back. body: { returnDate: "YYYY-MM-DD", penaltyPerDay? (rupees) }
+export const returnCar = (id, body) => data(api.patch(`/bookings/${id}/return`, body));

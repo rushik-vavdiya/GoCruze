@@ -11,20 +11,27 @@ const perks = [
 
 export default function WhyUs() {
   return (
-    <section className="bg-stone-900 py-20 text-white">
+    <section className="bg-stone-900 py-14 text-white sm:py-20">
       <div className="mx-auto grid max-w-[1700px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl">
-          <img src={aboutImage} alt="Car on a scenic road" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+        <div className="relative">
+          <img src={aboutImage} alt="White SUV parked near snowy mountains" loading="lazy" className="aspect-[4/3] w-full rounded-3xl object-cover" />
+          <div className="absolute right-4 bottom-4 flex items-center gap-3 rounded-2xl bg-white/95 p-4 text-stone-900 shadow-lg backdrop-blur sm:right-6 sm:bottom-6">
+            <ShieldCheck className="size-8 text-amber-600" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold">Insurance included</p>
+              <p className="text-xs text-stone-500">On every single trip</p>
+            </div>
+          </div>
         </div>
         <div>
           <div className="[&_h2]:text-white [&_p]:text-stone-300">
             <SectionHeading eyebrow="Why choose us" title="Renting should feel easy" />
           </div>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5">
             {perks.map(({ icon: Icon, title, text }) => (
-              <div key={title}>
-                <Icon className="size-5 text-amber-400" />
-                <h3 className="mt-3 text-[15px] font-medium">{title}</h3>
+              <div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+                <span className="grid size-10 place-items-center rounded-lg bg-amber-400/15 text-amber-400"><Icon className="size-5" /></span>
+                <h3 className="mt-4 text-[15px] font-medium">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-stone-400">{text}</p>
               </div>
             ))}

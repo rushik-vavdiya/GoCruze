@@ -12,7 +12,7 @@ export default function Select({ label, error, hint, options, placeholder, class
       )}
       <select
         id={id}
-        className={`block h-11 w-full rounded-lg border bg-white px-3 text-sm text-stone-900 outline-none transition
+        className={`block h-11 w-full rounded-xl border bg-white px-3 text-sm text-stone-900 outline-none transition
           focus:ring-[3px] ${
             error
               ? "border-red-600 focus:ring-red-600/15"

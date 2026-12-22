@@ -16,6 +16,7 @@ const columns = [
     title: "Rent",
     links: [
       { to: "/cars", label: "Browse cars" },
+      { to: "/locations", label: "Locations" },
       { to: "/drive", label: "Drive with us" },
       { to: "/bookings", label: "My bookings" },
       { to: "/profile", label: "My account" },
@@ -74,7 +75,7 @@ export default function Footer() {
                 <li key={link.label}>
                   <Link
                     to={link.to}
-                    className="inline-flex min-h-9 items-center transition hover:text-white focus-visible:text-white focus-visible:outline-2 focus-visible:outline-amber-400"
+                    className="inline-flex min-h-11 items-center transition hover:text-white focus-visible:text-white focus-visible:outline-2 focus-visible:outline-amber-400"
                   >
                     {link.label}
                   </Link>
@@ -86,21 +87,21 @@ export default function Footer() {
 
         <div>
           <h2 className="text-xs font-medium tracking-[0.14em] text-stone-200 uppercase">Get in touch</h2>
-          <ul className="mt-4 space-y-3 text-sm">
-            <li className="flex gap-3">
-              <Mail className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-              <a href={`mailto:${CONTACT.email}`} className="inline-block py-1.5 break-all hover:text-white">{CONTACT.email}</a>
+          <ul className="mt-4 space-y-1 text-sm">
+            <li className="flex min-h-11 items-center gap-3">
+              <Mail className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center break-all hover:text-white">{CONTACT.email}</a>
             </li>
-            <li className="flex gap-3">
-              <Phone className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-              <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="inline-block py-1.5 hover:text-white">{CONTACT.phone}</a>
+            <li className="flex min-h-11 items-center gap-3">
+              <Phone className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="inline-flex items-center hover:text-white">{CONTACT.phone}</a>
             </li>
-            <li className="flex gap-3">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <li className="flex min-h-11 items-center gap-3">
+              <MapPin className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>{CONTACT.address}</span>
             </li>
-            <li className="flex gap-3">
-              <Clock className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <li className="flex min-h-11 items-center gap-3">
+              <Clock className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>{CONTACT.hours}</span>
             </li>
           </ul>
@@ -108,7 +109,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-2 px-5 py-5 text-xs sm:px-8">
+        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-24 text-xs sm:px-8 sm:pb-5">
           <span>© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</span>
           <span>Secured with email verification and rotating sessions.</span>
         </div>

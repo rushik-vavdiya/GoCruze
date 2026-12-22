@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, CarFront, MapPin } from "lucide-react";
 import Button from "../ui/Button.jsx";
-import { formatRupees } from "../../utils/format.js";
+import { formatRupees, paymentSummary } from "../../utils/format.js";
 import TripSummary from "./TripSummary.jsx";
 
 const badge = {
@@ -18,6 +18,7 @@ export default function BookingItem({ booking, onCancel }) {
   const car = booking.carId;
   const today = new Date().toISOString().slice(0, 10);
   const canCancel = booking.status === "confirmed" && !booking.tripStartedAt && String(booking.endDate).slice(0, 10) >= today;
+  const pay = paymentSummary(booking);
   const hasFinal = booking.finalPaise !== null && booking.finalPaise !== undefined;
 
   return (
@@ -25,7 +26,7 @@ export default function BookingItem({ booking, onCancel }) {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
       <div className="grid h-32 w-full shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-200 text-stone-400 sm:w-48">
         {car?.images?.[0] ? (
-          <img src={car.images[0].url} alt={car.displayName || "Car"} className="h-full w-full object-cover" />
+          <img loading="lazy" src={car.images[0].url} alt={car.displayName || "Car"} className="h-full w-full object-cover" />
         ) : (
           <CarFront className="size-8" aria-hidden="true" />
         )}
@@ -34,11 +35,11 @@ export default function BookingItem({ booking, onCancel }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           {car?._id ? (
-            <Link to={`/cars/${car._id}`} className="text-base font-medium text-stone-900 hover:underline">{car.displayName || "Car"}</Link>
+            <Link to={`/cars/${car._id}`} className="inline-flex min-h-11 items-center text-base font-medium text-stone-900 hover:underline">{car.displayName || "Car"}</Link>
           ) : (
             <h3 className="text-base font-medium text-stone-900">{car?.displayName || "Car removed"}</h3>
           )}
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ring-1 ring-inset ${badge[booking.status] || badge.cancelled}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${badge[booking.status] || badge.cancelled}`}>
             {booking.status}
           </span>
         </div>
@@ -51,6 +52,8 @@ export default function BookingItem({ booking, onCancel }) {
           {car?.locationId?.name && (
             <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" /> Pickup: {car.locationId.name}</span>
           )}
+          <span className={pay.status === "paid" ? "font-medium text-emerald-700" : "text-stone-500"}>{pay.status === "paid" ? "Paid" : pay.status === "partial" ? `Paid ${formatRupees(pay.paid)}` : "Pay at office"}</span>
+          {booking.pickupTime && <span>Pickup {booking.pickupTime}</span>}
           <span>Ref #{String(booking._id).slice(-6).toUpperCase()}</span>
           <span>{booking.pricingType === "perKm" ? "Per km" : "Per day"}</span>
           {booking.tripStartedAt && booking.status === "confirmed" && <span className="font-medium text-amber-700">Trip in progress</span>}
@@ -59,11 +62,14 @@ export default function BookingItem({ booking, onCancel }) {
 
       <div className="flex items-center justify-between gap-4 border-t border-stone-100 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
         <p className="text-lg font-semibold text-stone-900">
-          {formatRupees(hasFinal ? booking.finalPaise : booking.estimatedPaise)}
+          {formatRupees(pay.total)}
           {booking.pricingType === "perKm" && (
             <span className="block text-right text-xs font-normal text-stone-500">{hasFinal ? "final amount" : "estimate"}</span>
           )}
         </p>
+        <Link to={`/bookings/${booking._id}/invoice`} className="inline-flex min-h-11 items-center text-sm font-medium text-stone-700 underline hover:text-stone-900">
+          View invoice
+        </Link>
         {canCancel && (
           <Button variant="secondary" size="sm" onClick={() => onCancel(booking)}>
             Cancel booking

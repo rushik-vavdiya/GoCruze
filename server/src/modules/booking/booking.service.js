@@ -4,6 +4,7 @@ import { Car } from "../car/car.model.js";
 import "../location/location.model.js"; // registers the model used by populate
 import { Booking } from "./booking.model.js";
 import { User } from "../user/user.model.js";
+import { Document } from "../document/document.model.js";
 import { pageOfQuery, readSort, searchRegex } from "../../utils/paginate.js";
 import { uploadImage, deleteImages } from "../upload/upload.service.js";
 
@@ -61,6 +62,19 @@ export const create = async (userId, data) => {
     throw new ApiError(409, `This car ${reason} right now`, { code: "CAR_NOT_AVAILABLE" });
   }
 
+  // Self drive needs the customer's licence and ID proof (a rejected file does not count).
+  // With a driver, the customer must tell us where to pick them up.
+  if (data.drivingOption === "self") {
+    const have = await Document.find({ ownerType: "user", ownerId: userId, kind: { $in: ["licence", "idProof"] }, reviewStatus: { $ne: "rejected" } }).distinct("kind");
+    if (!have.includes("licence") || !have.includes("idProof")) {
+      throw new ApiError(400, "Upload your driving licence and ID proof first (My documents)", { code: "DOCUMENTS_REQUIRED" });
+    }
+  } else if (!data.pickupAddress) {
+    throw new ApiError(400, "Enter the address where the driver should pick you up", {
+      errors: [{ field: "pickupAddress", message: "Enter the pickup address" }],
+    });
+  }
+
   // 2. Is it already booked on any of these days?
   const clash = await findClash(car._id, start, end);
   if (clash) {
@@ -101,6 +115,8 @@ export const create = async (userId, data) => {
     estimatedKm,
     minimumBlockPaise: plan.pricingType === "perKm" ? plan.minimumBlockPaise || plan.ratePaise : 0,
     allowancePaise: plan.allowancePaise || 0,
+    pickupTime: data.pickupTime,
+    pickupAddress: data.drivingOption === "driver" ? data.pickupAddress : "",
     note: data.note,
   });
   return booking.populate(carFields);
@@ -131,6 +147,13 @@ export const listAll = async (query) => {
     sort,
     populate: [carFields, { path: "userId", select: "name email phone" }],
   });
+};
+
+// Admin: one booking with customer and car details
+export const getOne = async (id) => {
+  const booking = await Booking.findById(id).populate([carFields, { path: "userId", select: "name email phone" }]);
+  if (!booking) throw new ApiError(404, "Booking not found");
+  return booking;
 };
 
 // Date ranges that are taken, so the website can grey them out
@@ -243,4 +266,77 @@ export const cancel = async (user, id) => {
   booking.status = "cancelled";
   await booking.save();
   return booking.populate(carFields);
+};
+
+// Amount the customer has to pay: the final amount if the trip ended, otherwise the estimate
+const amountDue = (booking) => {
+  const base = booking.finalPaise !== null && booking.finalPaise !== undefined ? booking.finalPaise : booking.estimatedPaise;
+  return base + (booking.extraRentPaise || 0) + (booking.penaltyPaise || 0);
+};
+const amountPaid = (booking) => booking.payments.reduce((sum, p) => sum + p.amountPaise, 0);
+
+// Admin: record money received (cash or online)
+export const addPayment = async (id, data) => {
+  const booking = await findBooking(id);
+  if (booking.status === "cancelled") throw new ApiError(409, "This booking is cancelled");
+
+  const amountPaise = Math.round(data.amount * 100);
+  const balance = amountDue(booking) - amountPaid(booking);
+
+  // A per-km trip can still grow, so the limit is only checked once the final amount is known
+  const finalKnown = booking.pricingType === "daily" || (booking.finalPaise !== null && booking.finalPaise !== undefined);
+  if (finalKnown && amountPaise > balance) {
+    throw new ApiError(400, "Amount is more than the balance due", {
+      errors: [{ field: "amount", message: "Amount is more than the balance due" }],
+    });
+  }
+
+  booking.payments.push({
+    amountPaise,
+    method: data.method,
+    reference: data.reference || "",
+    note: data.note || "",
+  });
+  await booking.save();
+  return populateBooking(booking);
+};
+
+// Admin: remove a payment that was entered by mistake
+export const removePayment = async (id, paymentId) => {
+  const booking = await findBooking(id);
+  const payment = booking.payments.id(paymentId);
+  if (!payment) throw new ApiError(404, "Payment not found");
+
+  payment.deleteOne();
+  await booking.save();
+  return populateBooking(booking);
+};
+
+// Default penalty for each extra day:
+// daily plan = half of one day's rent, per-km plan = a flat Rs 500
+const defaultPenaltyPaise = (booking) => (booking.pricingType === "daily" ? Math.round(booking.ratePaise / 2) : 50000);
+
+// Admin: the car came back. If it is after the end date, every extra day costs one more day's rent
+// (daily plan only, a per-km trip is already paid by the km) plus a penalty.
+export const returnCar = async (id, data) => {
+  const booking = await findBooking(id);
+  if (booking.status === "cancelled") throw new ApiError(409, "This booking is cancelled");
+  if (booking.pricingType === "perKm" && (booking.finalPaise === null || booking.finalPaise === undefined)) {
+    throw new ApiError(409, "End the trip with the meter reading first");
+  }
+
+  const returnDate = toDay(data.returnDate);
+  if (returnDate < booking.startDate) throw new ApiError(400, "Return date cannot be before the start date");
+
+  const extraDays = Math.max(0, Math.round((returnDate - booking.endDate) / DAY));
+  const penaltyPerDay = data.penaltyPerDay !== undefined ? Math.round(data.penaltyPerDay * 100) : defaultPenaltyPaise(booking);
+
+  booking.returnedOn = returnDate;
+  booking.extraDays = extraDays;
+  booking.penaltyPerDayPaise = penaltyPerDay;
+  booking.extraRentPaise = booking.pricingType === "daily" ? extraDays * booking.ratePaise : 0;
+  booking.penaltyPaise = extraDays * penaltyPerDay;
+  booking.status = "completed";
+  await booking.save();
+  return populateBooking(booking);
 };

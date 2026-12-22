@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays, ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
+import { FileText, CalendarDays, Heart, ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.js";
 import { ROLES } from "../../config/roles.js";
@@ -18,6 +18,8 @@ export default function UserMenu() {
   const items = [
     { to: "/profile", label: "Profile", icon: User },
     { to: "/bookings", label: "My bookings", icon: CalendarDays },
+    { to: "/saved", label: "Saved cars", icon: Heart },
+    { to: "/documents", label: "My documents", icon: FileText },
   ];
   if (user.role === ROLES.ADMIN) items.push({ to: "/admin", label: "Admin", icon: LayoutDashboard });
 

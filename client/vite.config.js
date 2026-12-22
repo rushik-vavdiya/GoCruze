@@ -9,8 +9,24 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      target: "es2022",
+      chunkSizeWarningLimit: 600,
+      rollupOptions: {
+        output: {
+          // Libraries change rarely, so the browser keeps them cached between deploys.
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return;
+            if (/react-router|@remix-run/.test(id)) return "router";
+            if (/axios/.test(id)) return "axios";
+            if (/lucide-react/.test(id)) return "icons";
+            if (/react-dom|\/react\/|scheduler/.test(id)) return "react";
+          },
+        },
+      },
+    },
     server: {
-      port: Number(env.CLIENT_PORT) || 5180,
+      port: Number(env.CLIENT_PORT) || 5173,
       strictPort: true,
       proxy: {
         "/api": { target: env.API_URL || "http://localhost:5050", changeOrigin: true },

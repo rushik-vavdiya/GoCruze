@@ -16,7 +16,7 @@
   const speedBoost = () => 1 + (speedLimit() - MAX_SPEED) / MAX_SPEED;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const noise = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  let state, lastTime = 0, noticeTimer, edgeTimer = 0, clock = 0;
+  let state, lastTime = 0, noticeTimer, edgeTimer = 0, clock = 0, fireHeld = false;
   let view = {w: 1, h: 1, scale: 1, half: 350, playerY: 530};
 
   function reset() {
@@ -25,7 +25,7 @@
       traffic:[], spawn:0, health:MAX_HEALTH, rewards:0, knocked:0, hitCooldown:0,
       pickups:[], pickupAt:450, containers:[], containerAt:1100,
       police:[], policeAt:7, enemies:[], enemyAt:8,
-      bullets:[], enemyBullets:[], fireCooldown:0,
+      bullets:[], enemyBullets:[], fx:[], fireCooldown:0,
       containerTime:0, endReason:''
     };
     keys.clear();
@@ -61,13 +61,15 @@
   function setMode(mode) {
     state.mode = mode;
     keys.clear();
+    fireHeld = false;
+    document.body.dataset.mode = mode;
     ui.statusText.textContent = {ready:'Ready', running:'On trip', paused:'Paused', crashed:'Trip ended'}[mode];
     ui.pauseButton.disabled = mode === 'ready' || mode === 'crashed';
     ui.pauseButton.textContent = mode === 'paused' ? 'Resume' : 'Pause';
     ui.overlay.hidden = mode === 'running';
     if (mode === 'ready') {
       ui.overlayTitle.textContent = 'Ready for your ride?';
-      ui.overlayText.textContent = 'Drive your GoCruze formula car. Dodge traffic and wrong-way police. Enemies chase you from behind and fire at you. Move the mouse to aim, even behind your car, and right-click to fire. Press F to shoot forward and backward. Drive into a container truck to restore health and push cars aside.';
+      ui.overlayText.textContent = 'Dodge traffic and wrong-way police, shoot the enemies chasing you, and hit a container truck to restore health. Aim with the mouse and click to fire, or hold F to shoot forward and back.';
       ui.startButton.innerHTML = 'Start your trip <span aria-hidden="true">→</span>';
     } else if (mode === 'paused') {
       ui.overlayTitle.textContent = 'Trip paused';
@@ -207,11 +209,17 @@
       // Right click shoots toward the mouse, including behind the car.
       const {vx, vy} = aimDirection();
       state.bullets.push({pos: state.pos + vy * reach, x: state.x + vx * reach, vx, vy});
+      spark(state.x + vx * reach, state.pos + vy * reach, 'flash');
       return;
     }
     // F and the Fire button shoot forward and backward.
     state.bullets.push({pos: state.pos + reach, x: state.x, vx: 0, vy: 1});
     state.bullets.push({pos: state.pos - reach, x: state.x, vx: 0, vy: -1});
+    spark(state.x, state.pos + reach, 'flash');
+    spark(state.x, state.pos - reach, 'flash');
+  }
+  function spark(x, pos, kind) {
+    state.fx.push({x, pos, kind, age: 0, life: kind === 'boom' ? .5 : kind === 'hit' ? .25 : .1});
   }
 
   function pointAim(event) {
@@ -247,8 +255,10 @@
     state.fireCooldown -= dt;
     state.pos += state.speed * dt;
 
-    if (keys.has('f')) fire();
     if (aim.rightDown) fire(true);
+    else if (keys.has('f') || fireHeld) fire();
+    for (const e of state.fx) e.age += dt;
+    state.fx = state.fx.filter(e => e.age < e.life);
 
     const remaining = stopPosition() - state.pos;
     if (remaining >= 0 && remaining <= 85 && state.speed < 7 && !state.stopDone) {
@@ -387,15 +397,18 @@
         if (target.dead || bullet.hit) continue;
         if (Math.abs(target.x - bullet.x) < 28 && Math.abs(target.pos - bullet.pos) < 42) {
           bullet.hit = true;
+          spark(bullet.x, bullet.pos, 'hit');
           if (target.kind === 'enemy') {
             target.hp--;
             if (target.hp <= 0) {
               target.dead = true;
+              spark(target.x, target.pos, 'boom');
               state.knocked += 3;
               showNotice('Enemy car destroyed · +60 trip score', 'good');
             }
           } else {
             target.dead = true;
+            spark(target.x, target.pos, 'boom');
             state.knocked += 2;
             showNotice('Police car knocked out · +40 trip score', 'good');
           }
@@ -680,6 +693,16 @@
       round(-3, -9, 6, 18, 3, '#fde047');
       ctx.restore();
     }
+    for (const e of state.fx) {
+      const t = e.age / e.life, fy = sy(e.pos);
+      ctx.globalAlpha = 1 - t;
+      if (e.kind === 'boom') {
+        circle(e.x, fy, 18 + t * 46, '#f97316aa'); circle(e.x, fy, 10 + t * 28, '#fde047');
+      } else if (e.kind === 'hit') {
+        circle(e.x, fy, 6 + t * 16, '#fef08a');
+      } else circle(e.x, fy, 9 - t * 4, '#fff7ae');
+      ctx.globalAlpha = 1;
+    }
     if (state.containerTime > 0) containerTruck(state.x, playerY, true);
     else {
       if (state.hitCooldown > 0 && Math.floor(clock * 12) % 2 === 0) ctx.globalAlpha = .45;
@@ -702,27 +725,32 @@
     if(drivingKeys.has(key) && state.mode === 'running') { e.preventDefault(); keys.add(key); }
   });
   window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => { keys.clear(); aim.rightDown = false; if(state.mode === 'running') togglePause(); });
+  window.addEventListener('blur', () => { keys.clear(); aim.rightDown = false; fireHeld = false; if(state.mode === 'running') togglePause(); });
   canvas.addEventListener('pointermove', pointAim);
   canvas.addEventListener('contextmenu', event => event.preventDefault());
   canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 2) return;
+    if (event.button !== 2 && event.button !== 0) return;
+    if (state.mode !== 'running') return;
     event.preventDefault();
     pointAim(event);
     aim.rightDown = true;
     fire(true);
   });
   window.addEventListener('pointerup', event => {
-    if (event.button === 2) aim.rightDown = false;
+    if (event.button === 2 || event.button === 0) aim.rightDown = false;
+    fireHeld = false;
   });
-  window.addEventListener('pointercancel', () => { aim.rightDown = false; });
+  window.addEventListener('pointercancel', () => { aim.rightDown = false; fireHeld = false; });
   canvas.addEventListener('pointerleave', () => { if (!aim.rightDown) aim.active = false; });
+  canvas.addEventListener('pointerup', () => { aim.rightDown = false; });
   document.addEventListener('visibilitychange', () => { if(document.hidden && state.mode === 'running') togglePause(); });
   ui.startButton.addEventListener('click', start);
   ui.pauseButton.addEventListener('click', togglePause);
   ui.restartButton.addEventListener('click', () => { reset(); start(); });
   const fireButton = byId('fireButton');
-  fireButton.addEventListener('pointerdown', e => { e.preventDefault(); fire(); });
+  // Hold the Fire button for rapid fire.
+  fireButton.addEventListener('pointerdown', e => { e.preventDefault(); fireHeld = true; fire(); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) fireButton.addEventListener(type, () => { fireHeld = false; });
   fireButton.addEventListener('click', e => { if (e.detail === 0) fire(); });
   document.querySelectorAll('[data-key]').forEach(button => {
     const key=button.dataset.key;

@@ -58,8 +58,8 @@ export default function Modal({ open, onClose, labelledBy, children, width = "ma
           role="dialog"
           aria-modal="true"
           aria-labelledby={labelledBy}
-          className={`relative w-full ${width} animate-pop-in rounded-t-2xl bg-white px-6 pt-7 pb-6 shadow-[0_24px_60px_-20px_rgba(28,25,23,0.35)]
-            ring-1 ring-stone-900/5 sm:rounded-xl sm:px-8 sm:pt-9 sm:pb-8`}
+          className={`relative w-full ${width} animate-pop-in rounded-t-3xl bg-white px-6 pt-7 pb-6 shadow-[0_24px_60px_-20px_rgba(28,25,23,0.35)]
+            ring-1 ring-stone-900/5 sm:rounded-3xl sm:px-8 sm:pt-9 sm:pb-8`}
         >
           <button
             type="button"

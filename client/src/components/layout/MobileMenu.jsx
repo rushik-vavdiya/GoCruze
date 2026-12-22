@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, Link } from "react-router-dom";
-import { CalendarDays, LayoutDashboard, LogOut, User, X } from "lucide-react";
+import { FileText, CalendarDays, Heart, LayoutDashboard, LogOut, User, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.js";
 import { ROLES } from "../../config/roles.js";
 import useAuthModal from "../../hooks/useAuthModal.js";
@@ -55,6 +55,8 @@ export default function MobileMenu({ open, onClose, links, onLogout }) {
     ? [
         { to: "/profile", label: "Profile", icon: User },
         { to: "/bookings", label: "My bookings", icon: CalendarDays },
+    { to: "/saved", label: "Saved cars", icon: Heart },
+    { to: "/documents", label: "My documents", icon: FileText },
         ...(user.role === ROLES.ADMIN ? [{ to: "/admin", label: "Admin dashboard", icon: LayoutDashboard }] : []),
       ]
     : [];
@@ -92,8 +94,8 @@ export default function MobileMenu({ open, onClose, links, onLogout }) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Mobile">
-          {links.map(({ to, label }) => (
-            <NavLink key={to} to={to} onClick={onClose} className={itemClass}>
+          {links.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} onClick={onClose} className={itemClass}>
               {label}
             </NavLink>
           ))}

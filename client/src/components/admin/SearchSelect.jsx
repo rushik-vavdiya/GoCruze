@@ -79,7 +79,7 @@ export default function SearchSelect({ label, value, onChange, options, placehol
         onClick={() => setOpen(!open)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex h-10 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm outline-none transition
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm outline-none transition
           focus:ring-[3px] disabled:cursor-not-allowed disabled:bg-stone-100 ${
             error
               ? "border-red-600 focus:ring-red-600/15"
@@ -105,7 +105,7 @@ export default function SearchSelect({ label, value, onChange, options, placehol
               }}
               onKeyDown={handleKeyDown}
               placeholder="Type to search"
-              className="h-10 w-full bg-transparent pr-3 pl-9 text-sm text-stone-900 outline-none placeholder:text-stone-400"
+              className="h-11 w-full bg-transparent pr-3 pl-9 text-sm text-stone-900 outline-none placeholder:text-stone-400"
             />
           </div>
 

@@ -131,7 +131,7 @@ function ProfileHeader() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="absolute right-0 bottom-0 grid size-8 place-items-center rounded-full border-2 border-white bg-amber-400 text-stone-900 shadow-sm transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+            className="absolute right-0 bottom-0 grid size-8 place-items-center after:absolute after:-inset-2 after:content-[''] rounded-full border-2 border-white bg-amber-400 text-stone-900 shadow-sm transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
             aria-label="Upload profile photo"
           >
             <Camera className="size-3.5" aria-hidden="true" />
@@ -161,7 +161,7 @@ function ProfileHeader() {
             <button
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="text-stone-700 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900"
+              className="min-h-11 text-stone-700 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900"
             >
               {user.avatar?.url ? "Change photo" : "Add photo"}
             </button>
@@ -169,7 +169,7 @@ function ProfileHeader() {
               <button
                 onClick={() => run(authApi.removeAvatar)}
                 disabled={busy}
-                className="text-stone-500 underline decoration-stone-300 underline-offset-4 hover:text-red-700 hover:decoration-red-700"
+                className="min-h-11 text-stone-500 underline decoration-stone-300 underline-offset-4 hover:text-red-700 hover:decoration-red-700"
               >
                 Remove
               </button>

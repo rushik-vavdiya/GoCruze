@@ -61,7 +61,7 @@ export default function Categories() {
   if (tiles && tiles.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1700px] px-5 py-20 sm:px-8">
+    <section className="mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHeading eyebrow="Categories" title="A car for every kind of trip" />
         <Link
@@ -89,7 +89,7 @@ export default function Categories() {
                     decoding="async"
                     className="h-full w-full object-contain transition duration-700 ease-out group-hover:scale-[1.03]"
                   />
-                  <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-white/30 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-stone-800 shadow-sm backdrop-blur-md sm:top-4 sm:left-4">
+                  <span className="absolute top-3 left-3 inline-flex items-center rounded-full border border-white/30 bg-white/85 px-2.5 py-1 text-xs font-medium text-stone-800 shadow-sm backdrop-blur-md sm:top-4 sm:left-4">
                     {tile.count} {tile.count === 1 ? "car" : "cars"}
                   </span>
                 </div>

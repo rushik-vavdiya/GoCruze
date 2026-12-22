@@ -61,7 +61,7 @@ export default function OtpInput({ value, onChange, length = 6, error }) {
 
   return (
     <div>
-      <div className="grid grid-cols-6 gap-2" onPaste={handlePaste}>
+      <div className="grid grid-cols-6 gap-1.5 sm:gap-2" onPaste={handlePaste}>
         {digits.map((digit, index) => (
           <input
             key={index}

@@ -18,7 +18,7 @@ function pageNumbers(page, pages) {
 }
 
 const button =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-medium transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:cursor-not-allowed disabled:opacity-35";
+  "inline-flex h-11 min-w-11 items-center sm:h-9 sm:min-w-9 justify-center rounded-full px-2 text-sm font-medium transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:cursor-not-allowed disabled:opacity-35";
 
 // Page controls with page numbers, previous/next, rows per page and "Showing 1–10 of 84".
 // `onLimitChange(limit)` shows the rows-per-page select when it is given.
@@ -33,7 +33,7 @@ export default function Pagination({ page = 1, pages = 1, total, limit, onChange
   return (
     <nav
       aria-label="Pagination"
-      className={`flex flex-col gap-4 rounded-2xl border border-stone-200/80 bg-white px-4 py-3 shadow-[0_12px_32px_-24px_rgba(28,25,23,0.45)] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${className}`}
+      className={`flex flex-col gap-4 rounded-[2rem] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(28,25,23,0.06)] ring-1 ring-stone-900/[0.04] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 ${className}`}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-stone-500">
         {hasTotal && (
@@ -52,7 +52,7 @@ export default function Pagination({ page = 1, pages = 1, total, limit, onChange
             <select
               value={size}
               onChange={(event) => onLimitChange(Number(event.target.value))}
-              className="h-7 cursor-pointer rounded-full border border-stone-200 bg-white px-2.5 text-sm font-semibold text-stone-900 outline-none transition hover:border-stone-300 focus:border-amber-500 focus:ring-[3px] focus:ring-amber-400/25"
+              className="h-11 cursor-pointer sm:h-7 rounded-full border border-stone-200 bg-white px-2.5 text-sm font-semibold text-stone-900 outline-none transition hover:border-stone-300 focus:border-amber-500 focus:ring-[3px] focus:ring-amber-400/25"
               aria-label="Rows per page"
             >
               {limitOptions.map((option) => (
@@ -79,7 +79,7 @@ export default function Pagination({ page = 1, pages = 1, total, limit, onChange
           <div className="flex items-center gap-0.5 px-0.5">
             {pageNumbers(page, pages).map((item) =>
               typeof item === "string" ? (
-                <span key={item} className="grid h-9 w-6 place-items-center text-stone-400" aria-hidden="true">…</span>
+                <span key={item} className="grid h-11 w-6 place-items-center sm:h-9 text-stone-400" aria-hidden="true">…</span>
               ) : (
                 <button
                   key={item}

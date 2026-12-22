@@ -50,21 +50,21 @@ export default function DatePicker({ value, onChange, min, rangeStart, isDisable
         <div
           role="dialog"
           aria-label="Choose a date"
-          className={`absolute z-40 mt-2 w-[19rem] animate-pop-in rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_24px_48px_-16px_rgba(28,25,23,0.35)] ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute z-40 mt-2 w-[19rem] max-w-[calc(100vw-2.5rem)] animate-pop-in rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_24px_48px_-16px_rgba(28,25,23,0.35)] ${align === "right" ? "right-0" : "left-0"}`}
         >
           <div className="mb-3 flex items-center justify-between">
             <button type="button" disabled={!canGoBack} onClick={() => setView(new Date(year, month - 1, 1))} aria-label="Previous month"
-              className="grid size-8 place-items-center rounded-full text-stone-600 transition hover:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent">
+              className="grid size-11 place-items-center rounded-full text-stone-600 transition hover:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronLeft className="size-4" />
             </button>
             <p className="text-sm font-semibold text-stone-900">{view.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</p>
             <button type="button" onClick={() => setView(new Date(year, month + 1, 1))} aria-label="Next month"
-              className="grid size-8 place-items-center rounded-full text-stone-600 transition hover:bg-stone-100">
+              className="grid size-11 place-items-center rounded-full text-stone-600 transition hover:bg-stone-100">
               <ChevronRight className="size-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-7 text-center text-[11px] font-medium text-stone-400">
+          <div className="grid grid-cols-7 text-center text-xs font-medium text-stone-500">
             {DAYS.map((d) => <span key={d} className="py-1">{d}</span>)}
           </div>
 
@@ -82,7 +82,7 @@ export default function DatePicker({ value, onChange, min, rangeStart, isDisable
                   type="button"
                   disabled={disabled}
                   onClick={() => { onChange(key); setOpen(false); }}
-                  className={`mx-auto grid size-9 w-full place-items-center text-sm transition
+                  className={`mx-auto grid h-11 w-full place-items-center sm:h-9 text-sm transition
                     ${selected ? "rounded-full bg-stone-900 font-medium text-white" : ""}
                     ${isStart ? "rounded-l-full bg-amber-100" : ""}
                     ${inRange ? "bg-amber-100" : ""}

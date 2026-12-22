@@ -17,7 +17,7 @@ export default function Textarea({ label, error, hint, rows = 4, className = "",
         rows={rows}
         aria-invalid={!!error}
         aria-describedby={error || hint ? `${id}-note` : undefined}
-        className={`block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-stone-900 outline-none transition
+        className={`block w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-stone-900 outline-none transition
           placeholder:text-stone-400 focus:ring-[3px] disabled:bg-stone-100 disabled:text-stone-500 ${
             error
               ? "border-red-600 focus:ring-red-600/15"

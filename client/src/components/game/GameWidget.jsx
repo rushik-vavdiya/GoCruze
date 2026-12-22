@@ -17,7 +17,7 @@ export default function GameWidget() {
   }, [open]);
 
   return (
-    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${onCarPage ? "bottom-24" : "bottom-5"}`}>
+    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 print:hidden sm:right-6 lg:bottom-6 ${onCarPage ? "bottom-24" : "bottom-5"}`}>
       {open && (
         <section
           role="dialog"
@@ -37,7 +37,7 @@ export default function GameWidget() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="grid size-10 shrink-0 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-amber-500"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-amber-500"
               aria-label="Close game"
             >
               <X className="size-5" aria-hidden="true" />

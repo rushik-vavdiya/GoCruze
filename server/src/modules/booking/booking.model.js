@@ -45,6 +45,9 @@ const bookingSchema = new mongoose.Schema(
       type: Number,
       required: true
     },
+    // What the admin needs to prepare the car
+    pickupTime: { type: String, default: '10:00' },
+    pickupAddress: { type: String, default: '', trim: true, maxlength: 200 },
     note: {
       type: String,
       default: '',
@@ -75,6 +78,23 @@ const bookingSchema = new mongoose.Schema(
     },
     tripStartedAt: { type: Date, default: null },
     tripEndedAt: { type: Date, default: null },
+    // Late return: the day the car really came back, the extra days, and what they cost
+    returnedOn: { type: Date, default: null },
+    extraDays: { type: Number, default: 0, min: 0 },
+    extraRentPaise: { type: Number, default: 0, min: 0 },
+    penaltyPerDayPaise: { type: Number, default: 0, min: 0 },
+    penaltyPaise: { type: Number, default: 0, min: 0 },
+
+    // Money received at the office, cash or online (UPI, bank transfer). Entered by the admin.
+    payments: [
+      {
+        amountPaise: { type: Number, required: true, min: 1 },
+        method: { type: String, enum: ['cash', 'online'], required: true },
+        reference: { type: String, default: '', trim: true, maxlength: 60 },
+        note: { type: String, default: '', trim: true, maxlength: 200 },
+        paidAt: { type: Date, default: Date.now }
+      }
+    ],
     tripNote: { type: String, default: '', trim: true, maxlength: 500 }
   },
   { timestamps: true }

@@ -21,7 +21,9 @@ export default function Navbar() {
 
   // Admins cannot apply as drivers, so that link is hidden for them
   const links = [
+    { to: "/", label: "Home", end: true },
     { to: "/cars", label: "Cars" },
+    { to: "/locations", label: "Locations" },
     ...(user?.role === ROLES.ADMIN ? [] : [{ to: "/drive", label: "Drive with us" }]),
     { to: "/about", label: "About" },
     { to: "/faq", label: "FAQ" },
@@ -60,12 +62,13 @@ export default function Navbar() {
           className="hidden items-center gap-1 rounded-full border border-stone-200/80 bg-stone-50/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] lg:flex"
           aria-label="Main"
         >
-          {links.map(({ to, label }) => (
+          {links.map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
+              end={end}
               className={({ isActive }) =>
-                `relative inline-flex h-10 items-center rounded-full px-4 text-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+                `relative inline-flex h-11 items-center rounded-full px-4 text-sm transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
                   isActive
                     ? "bg-stone-900 font-medium text-white shadow-sm"
                     : "text-stone-600 hover:bg-white hover:text-stone-900 hover:shadow-sm"

@@ -21,7 +21,7 @@ export default function CarFilters({ filters, categories, locations, onChange, o
               type="button"
               onClick={() => onChange("drive", id)}
               aria-pressed={filters.drive === id}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition ${
                 filters.drive === id ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
               }`}
             >

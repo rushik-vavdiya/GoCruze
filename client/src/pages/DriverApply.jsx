@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock, FileUp, IndianRupee, ShieldCheck, Wallet, XCircle, CalendarClock } from "lucide-react";
+import { ArrowDown, CheckCircle2, Clock, FileUp, IndianRupee, ShieldCheck, Wallet, XCircle, CalendarClock } from "lucide-react";
 import toast from "react-hot-toast";
 import * as driverApi from "../api/driver.api.js";
 import * as locationApi from "../api/location.api.js";
+import { withDriverImage } from "../data/images.js";
 import Input from "../components/ui/Input.jsx";
 import Select from "../components/ui/Select.jsx";
 import Button from "../components/ui/Button.jsx";
@@ -126,52 +127,68 @@ export default function DriverApply() {
 
   return (
     <div>
-      <section className="bg-stone-900 text-white">
-        <div className="mx-auto max-w-[1700px] px-5 py-16 sm:px-8 sm:py-20">
-          <p className="text-xs font-medium tracking-[0.14em] text-amber-400 uppercase">Drive with us</p>
-          <h1 className="mt-3 max-w-2xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">Get paid to drive people where they&apos;re going.</h1>
-          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-stone-300">
+      <section className="relative isolate overflow-hidden bg-stone-950 text-white">
+        <img loading="lazy" src={withDriverImage} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-950 via-stone-950/75 to-stone-950/20" />
+        <div className="mx-auto flex min-h-[26rem] max-w-[1700px] flex-col justify-end px-5 py-14 sm:min-h-[32rem] sm:px-8 sm:py-20">
+          <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">Drive with us</p>
+          <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">Get paid to drive people where they&apos;re going.</h1>
+          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-stone-300">
             Apply in five minutes. Once your licence is verified you can start taking trips as a driver.
           </p>
+          {needsForm && (
+            <a href="#apply" className="group mt-8 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-medium text-stone-900 transition hover:bg-amber-300">
+              Start your application
+              <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-[1700px] gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-        <div>
-          <h2 className="font-display text-3xl text-stone-900 sm:text-4xl">Why drive with us</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
-            {perks.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-                <span className="grid size-10 place-items-center rounded-lg bg-amber-100 text-amber-700"><Icon className="size-5" /></span>
-                <h3 className="mt-4 text-[15px] font-medium text-stone-900">{title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-stone-500">{text}</p>
-              </div>
-            ))}
-          </div>
+      <div className="mx-auto grid max-w-[1700px] gap-14 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[0.9fr_1.1fr] lg:gap-24">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">Why drive with us</p>
+          <h2 className="mt-4 font-display text-4xl leading-[1.1] text-stone-900 sm:text-5xl">Work that fits around your life.</h2>
 
-          <h2 className="mt-12 font-display text-3xl text-stone-900">How it works</h2>
-          <ol className="mt-6 space-y-4">
-            {steps.map((s, i) => (
-              <li key={s} className="flex items-center gap-4 text-sm text-stone-700">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-stone-900 text-xs font-medium text-white">{i + 1}</span>
-                {s}
+          <ul className="mt-10 divide-y divide-stone-200 border-y border-stone-200">
+            {perks.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4 py-5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-stone-900 text-amber-400"><Icon className="size-5" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-[15px] font-semibold text-stone-900">{title}</h3>
+                  <p className="mt-0.5 text-sm leading-relaxed text-stone-600">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="mt-12 text-xs font-semibold tracking-[0.16em] text-stone-500 uppercase">How it works</h3>
+          <ol className="mt-5">
+            {steps.map((st, i) => (
+              <li key={st} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < steps.length - 1 && <span className="absolute top-9 bottom-0 left-4 w-px bg-stone-300" aria-hidden="true" />}
+                <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-amber-400 text-xs font-semibold text-stone-900">{i + 1}</span>
+                <p className="pt-1.5 text-[15px] text-stone-700">{st}</p>
               </li>
             ))}
           </ol>
         </div>
 
-        <div>
+        <div id="apply" className="scroll-mt-28">
           {application && <Status application={application} />}
 
           {needsForm && (
-            <form onSubmit={submit} noValidate className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-lg font-semibold text-stone-900">{application ? "Apply again" : "Driver application"}</h2>
+            <form onSubmit={submit} noValidate className="rounded-[2rem] bg-white p-6 shadow-[0_30px_70px_-40px_rgba(28,25,23,0.45)] ring-1 ring-stone-900/5 sm:p-10">
+              <h2 className="font-display text-3xl text-stone-900 sm:text-4xl">{application ? "Apply again" : "Driver application"}</h2>
               <p className="mt-1 text-sm text-stone-500">Your name and phone come from your account.</p>
 
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <FormStep n="1" title="Your licence">
                 <Input label="Licence number" placeholder="e.g. KA0120230001234" value={form.licenceNumber} onChange={set("licenceNumber")} error={errors.licenceNumber} className="sm:col-span-2" />
                 <Input label="Licence expiry" type="date" value={form.licenceExpiry} onChange={set("licenceExpiry")} error={errors.licenceExpiry} />
                 <Input label="Years of experience" type="number" min="0" max="60" placeholder="0" value={form.experienceYears} onChange={set("experienceYears")} error={errors.experienceYears} />
+              </FormStep>
+
+              <FormStep n="2" title="Where you will work">
                 <Select
                   label="Base location"
                   className="sm:col-span-2"
@@ -181,30 +198,45 @@ export default function DriverApply() {
                   error={errors.locationId}
                   options={locations.map((l) => ({ value: l._id, label: l.address?.city ? `${l.name} · ${l.address.city}` : l.name }))}
                 />
+              </FormStep>
 
+              <FormStep n="3" title="Upload your licence">
                 <div className="sm:col-span-2">
-                  <span className="mb-1.5 block text-[13px] font-medium text-stone-700">Driving licence</span>
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className={`flex w-full flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition hover:bg-stone-50 ${errors.file ? "border-red-600" : "border-stone-300 hover:border-stone-400"}`}
+                    className={`flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-9 text-center transition hover:bg-amber-50/60 ${errors.file ? "border-red-600" : file ? "border-amber-400 bg-amber-50/60" : "border-stone-300 hover:border-amber-400"}`}
                   >
-                    <FileUp className="size-6 text-stone-400" />
-                    <span className="text-sm font-medium text-stone-800">{file ? file.name : "Click to upload a photo or PDF"}</span>
-                    <span className="text-xs text-stone-500">JPG, PNG, WEBP or PDF · up to 5 MB</span>
+                    <span className={`grid size-12 place-items-center rounded-full ${file ? "bg-amber-400 text-stone-900" : "bg-stone-100 text-stone-500"}`}>
+                      {file ? <CheckCircle2 className="size-6" aria-hidden="true" /> : <FileUp className="size-6" aria-hidden="true" />}
+                    </span>
+                    <span className="text-sm font-medium break-all text-stone-800">{file ? file.name : "Click to upload a photo or PDF"}</span>
+                    <span className="text-xs text-stone-500">{file ? "Click to choose a different file" : "JPG, PNG, WEBP or PDF · up to 5 MB"}</span>
                   </button>
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={pickFile} className="hidden" />
                   {errors.file && <p className="mt-1.5 text-xs text-red-700">{errors.file}</p>}
                 </div>
-              </div>
+              </FormStep>
 
-              <Button type="submit" size="lg" loading={saving} className="mt-7 w-full">Submit application</Button>
+              <Button type="submit" size="lg" loading={saving} className="mt-9 w-full">Submit application</Button>
               <p className="mt-3 text-center text-xs text-stone-500">By applying you agree that we may verify your documents.</p>
             </form>
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+function FormStep({ n, title, children }) {
+  return (
+    <fieldset className="mt-9">
+      <legend className="flex items-center gap-3 text-[15px] font-semibold text-stone-900">
+        <span className="grid size-7 place-items-center rounded-full bg-stone-900 text-xs text-white">{n}</span>
+        {title}
+      </legend>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">{children}</div>
+    </fieldset>
   );
 }
 
@@ -216,7 +248,7 @@ function Status({ application }) {
   };
   const { icon: Icon, tone, title, text } = map[application.verification] || map.pending;
   return (
-    <div className={`mb-6 flex gap-4 rounded-xl border p-5 ${tone}`}>
+    <div className={`mb-6 flex gap-4 rounded-3xl border p-6 ${tone}`}>
       <Icon className="mt-0.5 size-5 shrink-0" />
       <div>
         <p className="font-medium">{title}</p>

@@ -7,7 +7,7 @@ const show = (value) =>
 
 const steps = [
   { icon: FileCheck, title: "Keep your documents ready", text: "Bring your driving licence and a photo ID to pickup." },
-  { icon: Phone, title: "We may contact you", text: "Our team may call you to confirm the pickup time." },
+  { icon: Phone, title: "We may contact you", text: "Our team may call you to confirm the pickup time. You pay at our office when you collect the car." },
   { icon: MapPin, title: "Collect your car", text: "Go to the pickup location on your start date, or meet your driver there." },
 ];
 
@@ -48,7 +48,7 @@ export default function BookingSuccess() {
         <div className="grid sm:grid-cols-[240px_1fr]">
           <div className="aspect-[4/3] bg-stone-200 sm:aspect-auto">
             {car?.image ? (
-              <img src={car.image} alt={car.displayName} className="h-full w-full object-cover" />
+              <img loading="lazy" src={car.image} alt={car.displayName} className="h-full w-full object-cover" />
             ) : (
               <div className="grid h-full min-h-40 place-items-center text-stone-400"><CarFront className="size-10" aria-hidden="true" /></div>
             )}
@@ -65,6 +65,10 @@ export default function BookingSuccess() {
                 <dt className="inline-flex items-center gap-1.5 text-stone-500"><MapPin className="size-4" aria-hidden="true" /> Pickup</dt>
                 <dd className="mt-1 font-medium text-stone-900">{car?.location || "See booking details"}</dd>
                 {place && <dd className="text-xs text-stone-500">{place}</dd>}
+              </div>
+              <div>
+                <dt className="text-stone-500">Pickup time</dt>
+                <dd className="mt-1 font-medium text-stone-900">{booking.pickupTime}</dd>
               </div>
               <div>
                 <dt className="text-stone-500">Driving option</dt>

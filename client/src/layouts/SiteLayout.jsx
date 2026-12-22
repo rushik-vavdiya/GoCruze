@@ -3,7 +3,10 @@ import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import ScrollToTop from "../components/layout/ScrollToTop.jsx";
 import AuthModal from "../components/auth/AuthModal.jsx";
-import GameWidget from "../components/game/GameWidget.jsx";
+import { lazy, Suspense } from "react";
+
+// The game button is not needed for the first paint, so it loads after the page.
+const GameWidget = lazy(() => import("../components/game/GameWidget.jsx"));
 
 // Layout for every public page: navbar, page content with a fade on route change, footer and login popup.
 export default function SiteLayout() {
@@ -27,7 +30,9 @@ export default function SiteLayout() {
 
       <Footer />
       <AuthModal />
-      <GameWidget />
+      <Suspense fallback={null}>
+        <GameWidget />
+      </Suspense>
     </div>
   );
 }

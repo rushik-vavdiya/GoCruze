@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema(
       publicId: { type: String, default: "" },
     },
 
+    // Cars the user saved with the heart button
+    wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Car" }],
+
     isEmailVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true }, // false = blocked by an admin
     lastLoginAt: Date,
