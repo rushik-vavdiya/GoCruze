@@ -20,6 +20,10 @@ const About = lazy(() => import("./pages/About.jsx"));
 const Contact = lazy(() => import("./pages/Contact.jsx"));
 const Helicopter = lazy(() => import("./pages/Helicopter.jsx"));
 const Convoy = lazy(() => import("./pages/Convoy.jsx"));
+const Trips = lazy(() => import("./pages/Trips.jsx"));
+const TripDetail = lazy(() => import("./pages/TripDetail.jsx"));
+const TripForm = lazy(() => import("./pages/admin/TripForm.jsx"));
+const AdminTrips = lazy(() => import("./pages/admin/AdminTrips.jsx"));
 const Faq = lazy(() => import("./pages/Faq.jsx"));
 const DriverApply = lazy(() => import("./pages/DriverApply.jsx"));
 const BrowseCars = lazy(() => import("./pages/BrowseCars.jsx"));
@@ -27,21 +31,28 @@ const AdminUsers = lazy(() => import("./pages/admin/AdminUsers.jsx"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
 const CarList = lazy(() => import("./pages/admin/cars/CarList.jsx"));
 const CarForm = lazy(() => import("./pages/admin/cars/CarForm.jsx"));
+const LocationForm = lazy(() => import("./pages/admin/LocationForm.jsx"));
+const CategoryForm = lazy(() => import("./pages/admin/CategoryForm.jsx"));
 const LocationList = lazy(() => import("./pages/admin/LocationList.jsx"));
 const DocumentList = lazy(() => import("./pages/admin/DocumentList.jsx"));
 const BookingList = lazy(() => import("./pages/admin/BookingList.jsx"));
 const DriverList = lazy(() => import("./pages/admin/DriverList.jsx"));
 const CategoryList = lazy(() => import("./pages/admin/CategoryList.jsx"));
 const DriverDetail = lazy(() => import("./pages/admin/DriverDetail.jsx"));
+const TripMeterForm = lazy(() => import("./pages/admin/TripMeterForm.jsx"));
+const RejectForm = lazy(() => import("./pages/admin/RejectForm.jsx"));
 const BookingDetail = lazy(() => import("./pages/admin/BookingDetail.jsx"));
 const ServicePages = lazy(() => import("./pages/admin/ServicePages.jsx"));
 const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
+const Login = lazy(() => import("./pages/auth/Login.jsx"));
+const Register = lazy(() => import("./pages/auth/Register.jsx"));
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword.jsx"));
+const VerifyEmail = lazy(() => import("./pages/auth/VerifyEmail.jsx"));
 // new-page: imports (npm run new-page adds lines above this)
 
-// Login, sign-up, verify, forgot and reset are a popup, not pages:
-// any URL with ?auth=login (register, verify, forgot, reset) opens it.
+// Sign-in, sign-up, verify and reset are pages. Old links with ?auth=login (register, verify, forgot, reset) are sent to them by SiteLayout.
 export default function App() {
   // When the browser is idle, download the pages people open next, so clicks feel instant.
   useEffect(() => {
@@ -67,12 +78,16 @@ export default function App() {
           <Route path="/faq" element={<Faq />} />
           <Route path="/helicopter" element={<Helicopter />} />
           <Route path="/convoy" element={<Convoy />} />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/trips/:id" element={<TripDetail />} />
 
-          {/* Old page links still work: they open the popup */}
-          <Route path="/login" element={<Navigate to="/?auth=login" replace />} />
-          <Route path="/register" element={<Navigate to="/?auth=register" replace />} />
-          <Route path="/forgot-password" element={<Navigate to="/?auth=forgot" replace />} />
-          <Route path="/verify-email" element={<Navigate to="/?auth=verify" replace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+
+          {/* Everyone can read about driving with us. The form on it needs a signed-in customer or driver. */}
+          <Route path="/drive" element={<DriverApply />} />
 
           {/* Any logged-in user */}
           <Route element={<ProtectedRoute />}>
@@ -84,9 +99,8 @@ export default function App() {
             <Route path="/bookings/success" element={<BookingSuccess />} />
           </Route>
 
-          {/* Customers and drivers can apply; admins cannot */}
+          {/* Customers and drivers only */}
           <Route element={<ProtectedRoute roles={[ROLES.USER, ROLES.DRIVER]} />}>
-            <Route path="/drive" element={<DriverApply />} />
             {/* new-page: routes (npm run new-page adds lines above this) */}
           </Route>
 
@@ -101,15 +115,25 @@ export default function App() {
             <Route path="cars/new" element={<CarForm />} />
             <Route path="cars/:id/edit" element={<CarForm />} />
             <Route path="locations" element={<LocationList />} />
+            <Route path="locations/new" element={<LocationForm />} />
+            <Route path="locations/:id/edit" element={<LocationForm />} />
             <Route path="bookings" element={<BookingList />} />
             <Route path="bookings/:id" element={<BookingDetail />} />
+            <Route path="bookings/:id/meter/:mode" element={<TripMeterForm />} />
             <Route path="drivers" element={<DriverList />} />
             <Route path="drivers/:id" element={<DriverDetail />} />
+            <Route path="drivers/:id/reject" element={<RejectForm kind="driver" />} />
             <Route path="categories" element={<CategoryList />} />
+            <Route path="categories/new" element={<CategoryForm />} />
+            <Route path="categories/:id/edit" element={<CategoryForm />} />
             <Route path="documents" element={<DocumentList />} />
+            <Route path="documents/:id/reject" element={<RejectForm kind="document" />} />
             <Route path="reviews" element={<ReviewList />} />
             <Route path="messages" element={<MessageList />} />
             <Route path="services" element={<ServicePages />} />
+            <Route path="trips" element={<AdminTrips />} />
+            <Route path="trips/new" element={<TripForm />} />
+            <Route path="trips/:id/edit" element={<TripForm />} />
             <Route path="users" element={<AdminUsers />} />
           </Route>
         </Route>

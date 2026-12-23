@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileText, ExternalLink, Check, X, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as documentApi from "../../api/document.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import Modal from "../../components/ui/Modal.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
@@ -57,15 +57,13 @@ function ExpiryText({ date }) {
 // Admin list of uploaded documents with filters, search, sorting and pages.
 export default function DocumentList() {
   const list = useListParams();
+  const navigate = useNavigate();
   const status = list.get("status");
   const ownerType = list.get("ownerType");
   const kind = list.get("kind");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [rejecting, setRejecting] = useState(null);
-  const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
   const queryKey = list.params.toString();
 
   const loadDocuments = useCallback(() => {
@@ -96,25 +94,6 @@ export default function DocumentList() {
       loadDocuments();
     } catch (err) {
       toast.error(getErrorMessage(err));
-    }
-  }
-
-  async function handleReject(event) {
-    event.preventDefault();
-    if (reason.trim().length < 3) {
-      toast.error("Please write a reason");
-      return;
-    }
-    setSaving(true);
-    try {
-      await documentApi.rejectDocument(rejecting._id, reason.trim());
-      toast.success("Document rejected");
-      setRejecting(null);
-      loadDocuments();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -186,7 +165,7 @@ export default function DocumentList() {
           {document.reviewStatus === "pending" && (
             <div className="mt-2 flex gap-1.5">
               <button type="button" onClick={() => handleVerify(document)} className="inline-flex h-8 items-center gap-1 rounded-full bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-700"><Check className="size-3" aria-hidden="true" /> Verify</button>
-              <button type="button" onClick={() => { setRejecting(document); setReason(""); }} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
+              <button type="button" onClick={() => navigate(`/admin/documents/${document._id}/reject`)} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
             </div>
           )}
         </div>
@@ -232,7 +211,7 @@ export default function DocumentList() {
         emptyText="Documents appear when customers, drivers or admins upload them."
         actions={(document) => [
           { label: "Verify", icon: Check, hidden: document.reviewStatus === "verified", onClick: () => handleVerify(document) },
-          { label: "Reject", icon: X, hidden: document.reviewStatus === "rejected", onClick: () => { setRejecting(document); setReason(""); } },
+          { label: "Reject", icon: X, hidden: document.reviewStatus === "rejected", onClick: () => navigate(`/admin/documents/${document._id}/reject`) },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(document) },
         ]}
       />
@@ -240,30 +219,6 @@ export default function DocumentList() {
       {result && !error && result.total > 0 && (
         <Pagination page={result.page} pages={result.pages} total={result.total} limit={result.limit} onChange={list.setPage} onLimitChange={list.setLimit} />
       )}
-
-      <Modal open={Boolean(rejecting)} onClose={() => setRejecting(null)} labelledBy="reject-title">
-        <h2 id="reject-title" className="text-lg font-semibold text-stone-900">Reject document</h2>
-        <p className="mt-1 text-sm text-stone-500">
-          {rejecting && `${kindLabels[rejecting.kind]} of ${rejecting.ownerName}. They will see this reason.`}
-        </p>
-        <form onSubmit={handleReject} className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="reject-reason" className="mb-1.5 block text-[13px] font-medium text-stone-700">Reason</label>
-            <textarea
-              id="reject-reason"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="The photo is blurry. Please upload a clear photo of the front side."
-              className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRejecting(null)}>Cancel</Button>
-            <Button type="submit" variant="danger" loading={saving}>Reject</Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive with us | GoCruze</title>
+<meta name="description" content="Apply to become a GoCruze driver. Daily pay plus allowance, on the days you choose.">
+<meta name="theme-color" content="#ffbf1f">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif&family=Overpass:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="pages.css?v=31">
+</head>
+<body data-page="drive">
+<script src="shell.js?v=20"></script>
+<script>document.body.insertAdjacentHTML('afterbegin', Shell.header())</script>
+<main id="main">
+<section class="ph photo" data-car="eclass">
+  <div class="scene" aria-hidden="true"><img class="ph-bg" src="assets/photos/drive-hills.webp?v=2" alt="" fetchpriority="high" style="--at:50% 70%"><div class="road"><div class="lane"></div></div><div class="stage"></div></div>
+  <div class="wrap copy">
+    <h1>Get paid to drive people where they’re going</h1>
+    <p class="lead">Apply in five minutes. Once your licence is verified you can start taking trips.</p>
+    <div class="row"><a class="btn big" href="#applyBox">Start your application</a></div>
+  </div>
+</section>
+<section class="wrap gap end join">
+  <div><h2>Work that fits around your life</h2>
+    <ul class="perks"><li><h3>Daily pay and allowance</h3><p>Earn a fixed day rate plus a daily allowance on every trip.</p></li><li><h3>You pick the days</h3><p>Mark yourself available only when it suits you.</p></li><li><h3>Paid on time</h3><p>Earnings reach your account every week.</p></li><li><h3>Insured trips</h3><p>Every trip is covered from pickup to drop-off.</p></li></ul>
+    <ol class="num"><li>Fill in your licence details</li><li>Upload a photo or PDF of your licence</li><li>We verify it, usually within 2 days</li></ol></div>
+  <div class="panel" id="applyBox"><form class="stack" id="apply" novalidate>
+    <h2>Driver application</h2>
+    <div class="two"><div class="field all"><label class="field"><span>Licence number</span><input type="text" name="number" autocomplete="off" placeholder="KA0120230001234"></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>Licence expiry</span><input type="date" name="expiry" ></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>Years of experience</span><input type="number" name="years" min="0" max="60"></label><p class="err" role="alert"></p></div></div>
+    <div class="field"><label class="field"><span>Base location</span><select name="base"><option value="">Choose where you will work from</option></select></label><p class="err" role="alert"></p></div>
+    <div class="field"><label class="drop"><input type="file" name="licence" accept="image/jpeg,image/png,image/webp,application/pdf"><b>Choose a photo or PDF</b><span class="hint">Your driving licence. JPG, PNG, WEBP or PDF, up to 5 MB</span></label><p class="err" role="alert"></p></div>
+    <button class="btn big" type="submit">Submit application</button><p class="hint">By applying you agree that we may verify your documents.</p>
+  </form></div>
+</section>
+</main>
+<script>document.body.insertAdjacentHTML('beforeend', Shell.footer())</script>
+<script src="fleet.js?v=20"></script>
+<script src="cars-data.js?v=20"></script>
+<script src="api.js?v=20"></script>
+<script src="core.js?v=21"></script>
+<script src="pages.js?v=28"></script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 import * as locationApi from "../../api/location.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
-import LocationFormModal from "../../components/admin/LocationFormModal.jsx";
 import Button from "../../components/ui/Button.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
@@ -14,11 +14,10 @@ import { getErrorMessage } from "../../utils/errors.js";
 // Admin list of pickup locations with search, sorting and pages.
 export default function LocationList() {
   const list = useListParams();
+  const navigate = useNavigate();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
   const queryKey = list.params.toString();
   const active = list.get("active");
 
@@ -40,11 +39,6 @@ export default function LocationList() {
   useEffect(() => {
     loadLocations();
   }, [loadLocations]);
-
-  function openAdd() {
-    setEditing(null);
-    setModalOpen(true);
-  }
 
   async function handleDelete(location) {
     if (location.carCount > 0) {
@@ -108,7 +102,7 @@ export default function LocationList() {
   return (
     <div className="space-y-6">
       <PageHeader title="Locations" description="Branches where customers pick up and return cars. Click a location to edit it.">
-        <Button onClick={openAdd}>
+        <Button onClick={() => navigate("/admin/locations/new")}>
           <Plus className="size-4" aria-hidden="true" />
           Add location
         </Button>
@@ -140,9 +134,9 @@ export default function LocationList() {
         emptyIcon={MapPin}
         emptyTitle="No locations found"
         emptyText={list.get("search") ? "Try a different search." : "Add your first pickup branch."}
-        onRowClick={(location) => { setEditing(location); setModalOpen(true); }}
+        onRowClick={(location) => navigate(`/admin/locations/${location._id}/edit`)}
         actions={(location) => [
-          { label: "Edit", icon: Pencil, onClick: () => { setEditing(location); setModalOpen(true); } },
+          { label: "Edit", icon: Pencil, onClick: () => navigate(`/admin/locations/${location._id}/edit`) },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(location) },
         ]}
       />
@@ -151,7 +145,6 @@ export default function LocationList() {
         <Pagination page={result.page} pages={result.pages} total={result.total} limit={result.limit} onChange={list.setPage} onLimitChange={list.setLimit} />
       )}
 
-      <LocationFormModal open={modalOpen} onClose={() => setModalOpen(false)} location={editing} onSaved={loadLocations} />
     </div>
   );
 }

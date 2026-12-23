@@ -10,3 +10,4 @@ export { default as FaqTeaser } from "./FaqTeaser.jsx";
 export { default as DriveStyle } from "./DriveStyle.jsx";
 export { default as TripIdeas } from "./TripIdeas.jsx";
 export { default as Destinations } from "./Destinations.jsx";
+export { default as Experiences } from "./Experiences.jsx";

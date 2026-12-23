@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import Modal from "../../components/ui/Modal.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
@@ -39,9 +38,6 @@ export default function DriverList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const [rejecting, setRejecting] = useState(null);
-  const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
   const queryKey = list.params.toString();
 
   const loadDrivers = useCallback(() => {
@@ -71,25 +67,6 @@ export default function DriverList() {
       loadDrivers();
     } catch (err) {
       toast.error(getErrorMessage(err));
-    }
-  }
-
-  async function handleReject(event) {
-    event.preventDefault();
-    if (reason.trim().length < 3) {
-      toast.error("Please write a reason");
-      return;
-    }
-    setSaving(true);
-    try {
-      await adminApi.rejectDriver(rejecting._id, reason.trim());
-      toast.success("Driver rejected");
-      setRejecting(null);
-      loadDrivers();
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -153,7 +130,7 @@ export default function DriverList() {
           {driver.verification === "pending" && (
             <div className="mt-2 flex gap-1.5">
               <button type="button" onClick={() => handleApprove(driver)} className="inline-flex h-8 items-center gap-1 rounded-full bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-700"><Check className="size-3" aria-hidden="true" /> Approve</button>
-              <button type="button" onClick={() => { setRejecting(driver); setReason(""); }} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
+              <button type="button" onClick={() => navigate(`/admin/drivers/${driver._id}/reject`)} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
             </div>
           )}
         </div>
@@ -188,32 +165,13 @@ export default function DriverList() {
           { label: "View details", icon: Eye, onClick: () => navigate(`/admin/drivers/${driver._id}`) },
           ...statuses.filter((x) => x !== driver.status).map((x) => ({ label: `Set ${x}`, icon: UserRound, onClick: () => handleStatus(driver, x) })),
           { label: "Approve", icon: Check, hidden: driver.verification === "verified", onClick: () => handleApprove(driver) },
-          { label: "Reject", icon: X, danger: true, hidden: driver.verification === "rejected", onClick: () => { setRejecting(driver); setReason(""); } },
+          { label: "Reject", icon: X, danger: true, hidden: driver.verification === "rejected", onClick: () => navigate(`/admin/drivers/${driver._id}/reject`) },
         ]}
       />
 
       {result && !error && result.total > 0 && (
         <Pagination page={result.page} pages={result.pages} total={result.total} limit={result.limit} onChange={list.setPage} onLimitChange={list.setLimit} />
       )}
-
-      <Modal open={Boolean(rejecting)} onClose={() => setRejecting(null)} labelledBy="reject-driver-title">
-        <h2 id="reject-driver-title" className="text-lg font-semibold text-stone-900">Reject driver</h2>
-        <p className="mt-1 text-sm text-stone-500">{rejecting && `${rejecting.name} will see this reason.`}</p>
-        <form onSubmit={handleReject} className="mt-5 space-y-4">
-          <textarea
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="The licence photo is not clear."
-            aria-label="Reason"
-            className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRejecting(null)}>Cancel</Button>
-            <Button type="submit" variant="danger" loading={saving}>Reject</Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

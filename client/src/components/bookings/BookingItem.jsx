@@ -1,86 +1,55 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, CarFront, MapPin } from "lucide-react";
-import Button from "../ui/Button.jsx";
+import { carPhoto, plural, showDay, timeText, today } from "../../storefront/fleet.js";
+import { Sum } from "../../storefront/ui.jsx";
 import { formatRupees, paymentSummary } from "../../utils/format.js";
-import TripSummary from "./TripSummary.jsx";
-import { imageUrl } from "../../utils/image.js";
+import { perKmPrice } from "./TripSummary.jsx";
 
+const known = (n) => n !== null && n !== undefined;
 
-const badge = {
-  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  cancelled: "bg-stone-100 text-stone-600 ring-stone-500/20",
-  completed: "bg-sky-50 text-sky-700 ring-sky-600/20",
-};
-
-const show = (value) =>
-  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-// One booking in My bookings. `onCancel(booking)` asks for confirmation before cancelling.
-export default function BookingItem({ booking, onCancel }) {
-  const car = booking.carId;
-  const today = new Date().toISOString().slice(0, 10);
-  const canCancel = booking.status === "confirmed" && !booking.tripStartedAt && String(booking.endDate).slice(0, 10) >= today;
-  const pay = paymentSummary(booking);
-  const hasFinal = booking.finalPaise !== null && booking.finalPaise !== undefined;
-
+// Meter photos, kilometres and the final amount of a per-km trip
+function Meter({ b }) {
+  const done = known(b.actualKm) && known(b.finalPaise), price = done && perKmPrice(b, b.actualKm);
+  const photos = [["Start", b.startMeterImage, b.startOdometer], ["End", b.endMeterImage, b.endOdometer]].filter(([, im]) => im?.url);
   return (
-    <li className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:shadow-md">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-      <div className="grid h-32 w-full shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-200 text-stone-400 sm:w-48">
-        {car?.images?.[0] ? (
-          <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 500)} alt={car.displayName || "Car"} className="h-full w-full object-cover" />
-        ) : (
-          <CarFront className="size-8" aria-hidden="true" />
-        )}
-      </div>
+    <div className="meter-box">
+      <h4>Per km trip</h4>
+      {!done && <p>{b.tripStartedAt ? `Trip started at ${b.startOdometer} km on the meter. The final amount is calculated when the trip ends.` : `${formatRupees(b.ratePaise)} per km. The final amount is calculated from the kilometres driven when the trip ends.${b.estimatedKm > 0 ? ` Estimated distance: ${b.estimatedKm} km.` : ""}`}</p>}
+      {photos.length > 0 && <div className="meter-pics">{photos.map(([name, im, km]) => <a key={name} href={im.url} target="_blank" rel="noreferrer"><img src={im.url} alt={`${name} meter photo`} loading="lazy" />{name}: <b>{km} km</b></a>)}</div>}
+      {done && <Sum rows={[
+        [`Kilometres driven (${b.endOdometer} − ${b.startOdometer})`, `${b.actualKm} km`],
+        [`${b.actualKm} km × ${formatRupees(b.ratePaise)}`, formatRupees(price.kmCharge)],
+        price.kmCharge < price.minimum && ["Minimum charge applied", formatRupees(price.minimum)],
+        price.allowance > 0 && [`Driver allowance × ${plural(b.days, "day")}`, formatRupees(price.allowance)],
+        ["Amount to pay", formatRupees(b.finalPaise), true],
+      ]} />}
+      {b.tripNote && <p className="hint">Note: {b.tripNote}</p>}
+    </div>
+  );
+}
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {car?._id ? (
-            <Link to={`/cars/${car._id}`} className="inline-flex min-h-11 items-center text-base font-medium text-stone-900 hover:underline">{car.displayName || "Car"}</Link>
-          ) : (
-            <h3 className="text-base font-medium text-stone-900">{car?.displayName || "Car removed"}</h3>
-          )}
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${badge[booking.status] || badge.cancelled}`}>
-            {booking.status}
-          </span>
-        </div>
-        <p className="mt-2 inline-flex items-center gap-2 text-sm text-stone-600">
-          <CalendarDays className="size-4 text-stone-400" aria-hidden="true" />
-          {show(booking.startDate)} → {show(booking.endDate)} · {booking.days} {booking.days === 1 ? "day" : "days"}
-        </p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-          <span>{booking.drivingOption === "driver" ? "With driver" : "Self drive"}</span>
-          {car?.locationId?.name && (
-            <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" /> Pickup: {car.locationId.name}</span>
-          )}
-          <span className={pay.status === "paid" ? "font-medium text-emerald-700" : "text-stone-500"}>{pay.status === "paid" ? "Paid" : pay.status === "partial" ? `Paid ${formatRupees(pay.paid)}` : "Pay at office"}</span>
-          {booking.pickupTime && <span>Pickup {booking.pickupTime}</span>}
-          <span>Ref #{String(booking._id).slice(-6).toUpperCase()}</span>
-          <span>{booking.pricingType === "perKm" ? "Per km" : "Per day"}</span>
-          {booking.tripStartedAt && booking.status === "confirmed" && <span className="font-medium text-amber-700">Trip in progress</span>}
-        </p>
+// One booking in My trips. onCancel(booking) asks before cancelling.
+export default function BookingItem({ booking: b, onCancel }) {
+  const car = b.carId, pay = paymentSummary(b), live = b.status === "confirmed", perKm = b.pricingType === "perKm";
+  const canCancel = live && !b.tripStartedAt && String(b.endDate).slice(0, 10) >= today();
+  const paid = pay.status === "paid" ? "Paid." : pay.status === "partial" ? `Paid ${formatRupees(pay.paid)}, ${formatRupees(pay.balance)} to go.` : b.status === "cancelled" ? "" : "Pay at our office.";
+  const name = car?.displayName || "Car removed";
+  const line = [b.drivingOption === "driver" ? "With driver" : "Self drive", car?.locationId?.name && `pickup at ${car.locationId.name}`, b.pickupTime && timeText(b.pickupTime)].filter(Boolean).join(", ");
+  return (
+    <li className="tripl">
+      {car?.images?.[0] ? <img src={carPhoto(car)} alt="" width="900" height="600" loading="lazy" /> : <span className="wait" style={{ minHeight: 0, aspectRatio: "3/2", animation: "none" }} />}
+      <div>
+        <span className={`state${b.status === "cancelled" ? " off" : ""}`}>{live && b.tripStartedAt ? "Trip in progress" : b.status[0].toUpperCase() + b.status.slice(1)}</span>
+        <h3 style={{ marginTop: ".6rem" }}>{car?._id ? <Link to={`/cars/${car._id}`}>{name}</Link> : name}</h3>
+        <p className="when">{showDay(b.startDate)} to {showDay(b.endDate)}, {plural(b.days, "day")}</p>
+        <p>{line}. Booking {String(b._id).slice(-6).toUpperCase()}. {paid}</p>
       </div>
-
-      <div className="flex items-center justify-between gap-4 border-t border-stone-100 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-        <p className="text-lg font-semibold text-stone-900">
-          {formatRupees(pay.total)}
-          {booking.pricingType === "perKm" && (
-            <span className="block text-right text-xs font-normal text-stone-500">{hasFinal ? "final amount" : "estimate"}</span>
-          )}
-        </p>
-        <Link to={`/bookings/${booking._id}/invoice`} className="inline-flex min-h-11 items-center text-sm font-medium text-stone-700 underline hover:text-stone-900">
-          View invoice
-        </Link>
-        {canCancel && (
-          <Button variant="secondary" size="sm" onClick={() => onCancel(booking)}>
-            Cancel booking
-          </Button>
-        )}
+      <div className="money">
+        <b>{formatRupees(pay.total)}</b>
+        {perKm && <span className="hint">{known(b.finalPaise) ? "final amount" : "estimate"}</span>}
+        <Link className="btn line" to={`/bookings/${b._id}/invoice`}>View invoice</Link>
+        {canCancel && <button type="button" className="linkish" onClick={() => onCancel(b)}>Cancel booking</button>}
       </div>
-      </div>
-
-      <TripSummary booking={booking} />
+      {perKm && b.status !== "cancelled" && <Meter b={b} />}
     </li>
   );
 }

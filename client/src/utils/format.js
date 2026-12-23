@@ -40,3 +40,15 @@ export function paymentSummary(booking) {
 
   return { base, total, paid, balance, status };
 }
+
+// "12 Jan 2027"
+export function formatDate(date) {
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// "12 Jan – 15 Jan 2027" for a trip, or just one date for a one-day trip
+export function tripDates(trip) {
+  if (trip.days <= 1) return formatDate(trip.startDate);
+  const short = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return `${short(trip.startDate)} – ${formatDate(trip.endDate)}`;
+}

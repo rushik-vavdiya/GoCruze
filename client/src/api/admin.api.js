@@ -13,6 +13,7 @@ export const changeDriverStatus = (id, status) => data(api.patch(`/drivers/${id}
 
 // Categories
 export const getCategories = (params) => data(api.get("/categories", { params }));
+export const getCategory = (id) => data(api.get(`/categories/${id}`));
 export const createCategory = (body) => data(api.post("/categories", body));
 export const updateCategory = (id, body) => data(api.patch(`/categories/${id}`, body));
 export const deleteCategory = (id) => data(api.delete(`/categories/${id}`));

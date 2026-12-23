@@ -318,7 +318,7 @@ export default function CarForm() {
   const locationOptions = placeLocations.map((item) => ({ value: item._id, label: item.name }));
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-3xl">
       <Link to="/admin/cars" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900">
         <ArrowLeft className="size-3.5" />
         Back to cars
@@ -341,8 +341,7 @@ export default function CarForm() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="mt-6 space-y-6">
           <Section title="Basic details" description="How this car is identified.">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -376,6 +375,47 @@ export default function CarForm() {
                 className="sm:col-span-2"
               />
             </div>
+          </Section>
+
+          <Section title="Photos" description="JPG, PNG or WEBP. Up to 10 photos, 5 MB each.">
+            {isEdit && oldImages.length > 0 && (
+              <div className="mb-4">
+                <p className="mb-2 text-xs font-medium text-stone-500">Current photos</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {oldImages.map((image) => (
+                    <img key={image.url} src={image.url} alt="" className="aspect-[4/3] w-full rounded object-cover" />
+                  ))}
+                </div>
+                {newImages.length > 0 && (
+                  <p className="mt-2 text-xs text-amber-800">The new photos below will replace these when you save.</p>
+                )}
+              </div>
+            )}
+
+            {newImages.length > 0 && (
+              <div className="mb-3 grid grid-cols-3 gap-2">
+                {newImages.map((image, index) => (
+                  <div key={image.preview} className="relative">
+                    <img src={image.preview} alt="" className="aspect-[4/3] w-full rounded object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeNewImage(index)}
+                      className="absolute top-1 right-1 rounded bg-stone-900/80 p-0.5 text-white hover:bg-stone-900"
+                      aria-label="Remove photo"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-stone-300 px-4 py-6 text-center transition hover:border-stone-400 hover:bg-stone-50">
+              <ImagePlus className="size-6 text-stone-400" />
+              <span className="mt-2 text-sm font-medium text-stone-700">Choose photos</span>
+              <span className="text-xs text-stone-500">Click to select files</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleImages} className="sr-only" />
+            </label>
           </Section>
 
           <Section title="Specifications">
@@ -498,9 +538,6 @@ export default function CarForm() {
               />
             </div>
           </Section>
-        </div>
-
-        <div className="space-y-6">
           <Section title="Status and category">
             <div className="space-y-4">
               <Select label="Status" name="status" value={form.status} onChange={handleChange} options={statusOptions} />
@@ -547,46 +584,6 @@ export default function CarForm() {
             </div>
           </Section>
 
-          <Section title="Photos" description="JPG, PNG or WEBP. Up to 10 photos, 5 MB each.">
-            {isEdit && oldImages.length > 0 && (
-              <div className="mb-4">
-                <p className="mb-2 text-xs font-medium text-stone-500">Current photos</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {oldImages.map((image) => (
-                    <img key={image.url} src={image.url} alt="" className="aspect-[4/3] w-full rounded object-cover" />
-                  ))}
-                </div>
-                {newImages.length > 0 && (
-                  <p className="mt-2 text-xs text-amber-800">The new photos below will replace these when you save.</p>
-                )}
-              </div>
-            )}
-
-            {newImages.length > 0 && (
-              <div className="mb-3 grid grid-cols-3 gap-2">
-                {newImages.map((image, index) => (
-                  <div key={image.preview} className="relative">
-                    <img src={image.preview} alt="" className="aspect-[4/3] w-full rounded object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => removeNewImage(index)}
-                      className="absolute top-1 right-1 rounded bg-stone-900/80 p-0.5 text-white hover:bg-stone-900"
-                      aria-label="Remove photo"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-stone-300 px-4 py-6 text-center transition hover:border-stone-400 hover:bg-stone-50">
-              <ImagePlus className="size-6 text-stone-400" />
-              <span className="mt-2 text-sm font-medium text-stone-700">Choose photos</span>
-              <span className="text-xs text-stone-500">Click to select files</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleImages} className="sr-only" />
-            </label>
-          </Section>
 
           <Section title="Papers">
             <div className="space-y-4">
@@ -600,15 +597,11 @@ export default function CarForm() {
               />
             </div>
           </Section>
-        </div>
       </div>
 
-      <div className="sticky bottom-4 z-10 mt-8 flex items-center justify-between gap-3 rounded-full bg-stone-900 px-3 py-2.5 pl-6 text-white shadow-xl">
-        <p className="hidden text-sm text-stone-300 sm:block">{isEdit ? "Save your changes when you are done." : "Check the details, then add the car."}</p>
-        <div className="ml-auto flex gap-2">
-          <Button variant="ghost" onClick={() => navigate("/admin/cars")} className="!text-white hover:!bg-white/10">Cancel</Button>
-          <Button type="submit" variant="accent" loading={saving}>{isEdit ? "Save changes" : "Add car"}</Button>
-        </div>
+      <div className="mt-6 flex justify-end gap-2 border-t border-stone-200 pt-6">
+        <Button variant="secondary" onClick={() => navigate("/admin/cars")}>Cancel</Button>
+        <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Add car"}</Button>
       </div>
 
       <LocationFormModal

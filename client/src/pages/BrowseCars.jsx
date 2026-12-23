@@ -1,299 +1,97 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarDays, CarFront, Search, SlidersHorizontal, X } from "lucide-react";
-import * as carApi from "../api/car.api.js";
-import CarCard from "../components/cars/CarCard.jsx";
-import CarFilters from "../components/cars/CarFilters.jsx";
-import FilterSheet from "../components/cars/FilterSheet.jsx";
-import { capitalize, filterCars, filterKeys, seatOptions, sortOptions } from "../components/cars/filterOptions.js";
-import { formatDay } from "../components/ui/DatePicker.jsx";
-import { SkeletonCards } from "../components/ui/Skeleton.jsx";
-import EmptyState, { ErrorState } from "../components/ui/EmptyState.jsx";
-import Button from "../components/ui/Button.jsx";
-import Pagination from "../components/ui/Pagination.jsx";
-import { browseImage, browseSrcSet } from "../data/images.js";
-import { getErrorMessage } from "../utils/errors.js";
+import { capitalize, filterCars, filterKeys, fuels, seatOptions, sortOptions, transmissions } from "../components/cars/filterOptions.js";
+import { sortTypes } from "../components/home/Fleet.jsx";
+import { CONTACT } from "../config/app.js";
+import { TEL, plural, showDay, useFleet, useTitle } from "../storefront/fleet.js";
+import { PageHero } from "../storefront/scenes.jsx";
+import { CarHolders, CarTile, LoadError, Notice, Pick, SearchBox } from "../storefront/ui.jsx";
 
-const PAGE_SIZE = 9;
+// The car on the road at the top follows the chosen type
+const HERO = { suv: "fortuner", luxury: "velar", hatchback: "swift" };
 
-const control =
-  "h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
-
-// Car list with search, sorting, filters, active filter chips and page numbers.
+// Every car, with filters kept in the address so a filtered list can be shared.
 export default function BrowseCars() {
+  useTitle("Cars on rent");
+  const { cars, categories, locations, ready, error, reload } = useFleet();
   const [params, setParams] = useSearchParams();
-  const [cars, setCars] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [searchText, setSearchText] = useState(params.get("search") || "");
+  const [text, setText] = useState(params.get("search") || "");
+  const [wide] = useState(() => innerWidth > 1240);
+  const list = useRef(null), car = useRef("fortuner");
 
-  const filters = Object.fromEntries(filterKeys.map((key) => [key, params.get(key) || ""]));
-  const sort = params.get("sort") || "newest";
-  const from = params.get("from") || "";
-  const to = params.get("to") || "";
+  const filters = Object.fromEntries(filterKeys.map((k) => [k, params.get(k) || ""]));
+  const sort = params.get("sort") || "newest", from = params.get("from") || "", to = params.get("to") || "";
+  const change = (changes) => setParams((old) => {
+    const next = new URLSearchParams(old);
+    for (const [k, v] of Object.entries(changes)) v ? next.set(k, v) : next.delete(k);
+    return next;
+  }, { replace: true, preventScrollReset: true });
+  const wipe = () => { setText(""); change(Object.fromEntries(filterKeys.map((k) => [k, ""]))); };
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError("");
-    Promise.all([carApi.getCars({ status: "available", all: true }), carApi.getCategories({ all: true }), carApi.getLocations({ all: true })])
-      .then(([carResult, categoryResult, locationResult]) => {
-        setCars(carResult.items.filter((car) => car.status === "available"));
-        setCategories(categoryResult.items.filter((category) => category.active !== false));
-        setLocations(locationResult.items.filter((location) => location.active !== false));
-      })
-      .catch((err) => setError(getErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, []);
-
+  // The address follows the search box shortly after typing stops, and the box follows the address
+  useEffect(() => { setText((t) => (t.trim() === filters.search ? t : filters.search)); }, [filters.search]);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (text.trim() === filters.search) return;
+    const wait = setTimeout(() => change({ search: text.trim() }), 250);
+    return () => clearTimeout(wait);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const urlSearch = params.get("search") || "";
+  const found = filterCars(cars, filters, sort);
+  const nameOf = (items, id, other) => items.find((x) => x._id === id)?.name || other;
+  const label = {
+    search: (v) => `“${v}”`,
+    category: (v) => nameOf(categories, v, "Type"),
+    location: (v) => nameOf(locations, v, "Location"),
+    fuel: capitalize,
+    transmission: capitalize,
+    seats: (v) => `${v} or more seats`,
+    drive: (v) => (v === "driver" ? "With driver" : "Self drive"),
+  };
+  const query = new URLSearchParams(Object.entries({ drive: filters.drive, from, to }).filter(([, v]) => v)).toString();
+  car.current = HERO[categories.find((c) => c._id === filters.category)?.slug] || car.current;
 
-  // Follow the address when the user presses back
-  useEffect(() => {
-    setSearchText(urlSearch);
-  }, [urlSearch]);
-
-  // Copy the search text to the address 300ms after typing stops
-  useEffect(() => {
-    if (searchText.trim() === urlSearch) return;
-    const timer = setTimeout(() => setFilter("search", searchText.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [searchText]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function setFilter(key, value) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key !== "page") next.delete("page");
-    setParams(next, { replace: true });
-  }
-
-  function clearFilters() {
-    const next = new URLSearchParams(params);
-    filterKeys.forEach((key) => next.delete(key));
-    next.delete("page");
-    setParams(next, { replace: true });
-    setSearchText("");
-  }
-
-  function goToPage(page) {
-    const next = new URLSearchParams(params);
-    if (page > 1) next.set("page", String(page));
-    else next.delete("page");
-    setParams(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function clearDates() {
-    const next = new URLSearchParams(params);
-    next.delete("from");
-    next.delete("to");
-    setParams(next, { replace: true });
-  }
-
-  const activeCount = filterKeys.filter((key) => filters[key]).length;
-  const visibleCars = useMemo(() => filterCars(cars, filters, sort), [cars, params, sort]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pageCount = Math.max(1, Math.ceil(visibleCars.length / PAGE_SIZE));
-  const page = Math.min(pageCount, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
-  const pageCars = visibleCars.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  // Dates chosen on the home page are passed on to the car page
-  const detailQuery = new URLSearchParams();
-  if (from) detailQuery.set("from", from);
-  if (to) detailQuery.set("to", to);
-  if (filters.drive) detailQuery.set("drive", filters.drive);
-
-  const chips = filterKeys
-    .filter((key) => filters[key])
-    .map((key) => {
-      let label = filters[key];
-      if (key === "search") label = `“${filters.search}”`;
-      if (key === "category") label = categories.find((item) => item._id === filters.category)?.name || "Category";
-      if (key === "location") label = locations.find((item) => item._id === filters.location)?.name || "Location";
-      if (key === "fuel" || key === "transmission") label = capitalize(filters[key]);
-      if (key === "seats") label = seatOptions.find((item) => item.value === filters.seats)?.label || `${filters.seats} seats`;
-      if (key === "drive") label = filters.drive === "driver" ? "With driver" : "Self drive";
-      return { key, label };
-    });
-
-  const filterPanel = (
-    <CarFilters
-      filters={filters}
-      categories={categories}
-      locations={locations}
-      onChange={setFilter}
-      onClear={clearFilters}
-      activeCount={activeCount}
-    />
+  const choose = (name, title, any, options) => (
+    <label className="field"><span>{title}</span><select name={name} value={filters[name]} onChange={(e) => change({ [name]: e.target.value })}><option value="">{any}</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
   );
 
   return (
     <>
-      <section className="relative overflow-hidden bg-stone-950 text-white">
-        <div className="pointer-events-none absolute inset-0 lg:left-auto lg:w-[62%] [mask-image:linear-gradient(to_right,transparent,#000_45%)]" aria-hidden="true">
-          <img src={browseImage} srcSet={browseSrcSet} sizes="(min-width: 1024px) 62vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-[50%_60%] opacity-60" />
-        </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-950/70 to-stone-950/20 lg:via-stone-950/30 lg:to-transparent" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-stone-950/80 to-transparent" aria-hidden="true" />
-        <div className="pointer-events-none absolute -top-32 right-0 size-[28rem] rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
-        <div className="relative mx-auto max-w-[1700px] px-5 py-14 sm:px-8 sm:py-20">
-          <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">Browse cars</p>
-          <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">Find the car for your next trip.</h1>
-          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-stone-300">Self-drive or with a driver. Compare prices and book the car that fits.</p>
-
-          <div className="mt-9 flex max-w-3xl flex-col gap-3 sm:flex-row">
-            <label className="relative flex-1">
-              <span className="sr-only">Search cars</span>
-              <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-stone-400" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search by car, brand, category or city"
-                className="h-14 w-full rounded-full border border-white/10 bg-white/10 pr-5 pl-13 text-[15px] text-white placeholder:text-stone-400 focus:border-amber-400 focus:outline-none"
-              />
-            </label>
-            <div className="flex h-14 shrink-0 rounded-full border border-white/10 bg-white/10 p-1" role="group" aria-label="Driving option">
-              {[["", "Any"], ["self", "Self drive"], ["driver", "With driver"]].map(([value, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => setFilter("drive", value)}
-                  aria-pressed={filters.drive === value}
-                  className={`flex-1 rounded-full px-4 text-sm font-medium transition sm:flex-none ${filters.drive === value ? "bg-amber-400 text-stone-900" : "text-stone-200 hover:text-white"}`}
-                >
-                  {label}
-                </button>
-              ))}
+      <PageHero car={car.current} scene="mini">
+        <h1>Find the car for your next trip</h1>
+        <p className="lead">Self-drive or with a driver. Compare prices and book the car that fits.</p>
+        <SearchBox value={text} onChange={setText} onSubmit={() => { change({ search: text.trim() }); list.current.scrollIntoView(); }} placeholder="Car, brand or city" label="Search cars" />
+        <Pick label="Type of car" style={{ marginTop: "1.2rem", maxWidth: 640 }} value={filters.category} onChange={(v) => change({ category: v })} options={[["", "All cars"], ...sortTypes(categories).map((c) => [c._id, c.name])]} />
+      </PageHero>
+      <section className="wrap browse end" id="list" ref={list}>
+        <details className="sift" open={wide}>
+          <summary>Filters</summary>
+          <form id="sift" onSubmit={(e) => e.preventDefault()}>
+            <Pick className="f-drive" label="How do you want to travel?" value={filters.drive} onChange={(v) => change({ drive: v })} options={[["", "Any"], ["self", "Self drive"], ["driver", "Driver"]]} />
+            {choose("location", "Pickup location", "All locations", locations.map((l) => [l._id, l.name]))}
+            {choose("fuel", "Fuel", "All fuels", fuels.map((v) => [v, capitalize(v)]))}
+            {choose("transmission", "Gearbox", "Any gearbox", transmissions.map((v) => [v, capitalize(v)]))}
+            {choose("seats", "Seats", "Any number", seatOptions.map((o) => [o.value, o.label]))}
+          </form>
+        </details>
+        <div>
+          <div className="bar2">
+            <div>
+              <p id="count" aria-live="polite">{ready ? `${plural(found.length, "car")} ready for you` : "Loading cars…"}</p>
+              {from && <span className="hint" id="dates">For {showDay(from)}{to && ` to ${showDay(to)}`} <button type="button" className="linkish" onClick={() => change({ from: "", to: "" })}>Clear dates</button></span>}
             </div>
+            <select id="sort" aria-label="Sort cars" value={sort} onChange={(e) => change({ sort: e.target.value === "newest" ? "" : e.target.value })}>{sortOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
           </div>
-
-          {categories.length > 0 && (
-            <div className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Category">
-              {[{ _id: "", name: "All cars" }, ...categories].map((c) => (
-                <button
-                  key={c._id || "all"}
-                  type="button"
-                  onClick={() => setFilter("category", c._id)}
-                  aria-pressed={filters.category === c._id}
-                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition ${
-                    filters.category === c._id ? "border-white bg-white text-stone-900" : "border-white/20 text-stone-200 hover:border-white/50"
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
+          <div className="chips" id="chips" aria-label="Active filters">
+            {filterKeys.filter((k) => filters[k]).map((k) => <button type="button" key={k} aria-label={`Remove filter ${label[k](filters[k])}`} onClick={() => { if (k === "search") setText(""); change({ [k]: "" }); }}>{label[k](filters[k])}</button>)}
+          </div>
+          {error ? <LoadError title="Could not load the cars" text={error} retry={reload} /> : (
+            <div className="car-grid" id="grid">
+              {!ready ? <CarHolders count={9} /> : found.map((c) => <CarTile key={c._id} car={c} drive={filters.drive} query={query} />)}
+              {ready && !found.length && <Notice title="No cars match these filters" text={<>Remove a filter, or call us on <a href={TEL}>{CONTACT.phone}</a> and we’ll find one for you.</>}><button type="button" className="btn big" onClick={wipe}>Clear all filters</button></Notice>}
             </div>
           )}
         </div>
       </section>
-
-      <div className="mx-auto max-w-[1700px] px-5 py-10 sm:px-8 sm:py-12">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-stone-600" aria-live="polite">
-            {loading ? "Loading cars..." : (
-              <>
-                <span className="font-display text-3xl text-stone-900">{visibleCars.length}</span> {visibleCars.length === 1 ? "car" : "cars"} ready for you
-              </>
-            )}
-          </p>
-          <div className="flex gap-3">
-            <select
-              value={sort}
-              onChange={(e) => setFilter("sort", e.target.value === "newest" ? "" : e.target.value)}
-              className={`${control} w-44 rounded-full px-4 sm:w-56`}
-              aria-label="Sort cars"
-            >
-              {sortOptions.map((item) => (
-                <option key={item.value} value={item.value}>{item.label}</option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(true)}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 transition hover:border-stone-400 lg:hidden"
-            >
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              Filters{activeCount > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-xs text-stone-900">{activeCount}</span>}
-            </button>
-          </div>
-        </div>
-
-        {(chips.length > 0 || from || to) && (
-          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
-            {(from || to) && (
-              <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-amber-100 pl-3 text-xs font-medium text-amber-900">
-                <CalendarDays className="size-3.5" aria-hidden="true" />
-                {from ? formatDay(from) : "Pickup"} → {to ? formatDay(to) : "Return"}
-                <button type="button" onClick={clearDates} className="grid size-11 place-items-center rounded-full hover:bg-amber-200" aria-label="Remove dates">
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            )}
-            {chips.map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-stone-200 bg-white pl-3 text-xs font-medium text-stone-700">
-                {chip.label}
-                <button type="button" onClick={() => setFilter(chip.key, "")} className="grid size-11 place-items-center rounded-full text-stone-500 hover:bg-stone-100" aria-label={`Remove filter ${chip.label}`}>
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-            {chips.length > 1 && (
-              <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-xs font-medium text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline">
-                Clear all
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
-          <aside className="hidden h-fit rounded-3xl border border-stone-200 bg-white p-6 lg:sticky lg:top-24 lg:block" aria-label="Filters">
-            <h2 className="mb-5 font-display text-2xl text-stone-900">Filters</h2>
-            {filterPanel}
-          </aside>
-
-          <section aria-label="Cars">
-            {loading ? (
-              <SkeletonCards count={6} />
-            ) : error ? (
-              <ErrorState title="Could not load cars" text={error} onRetry={load} />
-            ) : visibleCars.length === 0 ? (
-              <EmptyState
-                icon={CarFront}
-                title="No cars found"
-                text={cars.length === 0 ? "There are no cars available right now." : "Try changing your search or filters."}
-                action={activeCount > 0 && <Button onClick={clearFilters}>Clear all filters</Button>}
-              />
-            ) : (
-              <>
-                <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
-                  {pageCars.map((car) => (
-                    <CarCard key={car._id} car={car} drive={filters.drive} query={detailQuery.toString()} />
-                  ))}
-                </div>
-                <Pagination
-                  className="mt-10"
-                  page={page}
-                  pages={pageCount}
-                  total={visibleCars.length}
-                  limit={PAGE_SIZE}
-                  onChange={goToPage}
-                />
-              </>
-            )}
-          </section>
-        </div>
-      </div>
-
-      <FilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} resultCount={visibleCars.length}>
-        {filterPanel}
-      </FilterSheet>
     </>
   );
 }

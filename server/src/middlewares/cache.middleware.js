@@ -19,7 +19,7 @@ function sendSaved(req, res, saved, state) {
   res.set({
     "X-Data-Cache": state,
     ETag: saved.etag,
-    "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+    "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
     "Content-Type": "application/json; charset=utf-8",
   });
   if (req.get("if-none-match") === saved.etag) return res.status(304).end();

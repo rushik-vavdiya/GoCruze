@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create an account | GoCruze</title>
+<meta name="description" content="Create an account to book cars and manage your trips with GoCruze.">
+<meta name="theme-color" content="#ffbf1f">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif&family=Overpass:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="pages.css?v=31">
+</head>
+<body data-page="auth">
+<script src="shell.js?v=20"></script>
+<script>document.body.insertAdjacentHTML('afterbegin', Shell.header())</script>
+<main id="main">
+<div class="auth"><section class="ph solo" data-drives="thar" data-scene="thar">
+  <div class="scene" aria-hidden="true"><div class="sun"></div><div class="layer far" data-speed=".06"></div><div class="layer city" data-speed=".16"></div><div class="layer near" data-speed=".5"></div><div class="road"><div class="kerb"></div><div class="lane"></div></div><div class="stage"></div></div>
+  <div class="copy">
+    <p class="big1">Your first drive is a minute away</p>
+    <p class="lead">Fill in your details and the car moves with you.</p>
+  </div>
+</section>
+<div class="auth-form"><div><h1 class="h2">Create an account</h1><form class="stack" id="register" novalidate><div class="field"><label class="field"><span>Full name</span><input type="text" name="name" autocomplete="name"></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com"></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>Phone</span><input type="tel" name="phone" autocomplete="tel" placeholder="+91 98765 43210"></label><p class="err" role="alert"></p></div><div class="field"><span class="label-row"><label for="password"><span>Password (8 or more, with a letter and a number)</span></label><button type="button" class="linkish" data-eye style="padding:0">Show</button></span><input type="password" id="password" name="password" autocomplete="new-password"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><p class="err" role="alert"></p></div><div class="field"><span class="label-row"><label for="again"><span>Confirm password</span></label><button type="button" class="linkish" data-eye style="padding:0">Show</button></span><input type="password" id="again" name="again" autocomplete="new-password"><p class="err" role="alert"></p></div><div class="tick-box"><label class="tick"><input type="checkbox" name="agree"><span>I agree to the Terms and Privacy Policy.</span></label><p class="err" role="alert"></p></div><button class="btn big wide" type="submit">Create account</button><p class="demo">Preview: sign-in is not connected yet, so please don’t use a real password.</p><p>Already have an account? <a data-keep href="login.html"><b>Sign in</b></a></p></form></div></div></div>
+</main>
+<script>document.body.insertAdjacentHTML('beforeend', Shell.footer())</script>
+<script src="fleet.js?v=20"></script>
+<script src="cars-data.js?v=20"></script>
+<script src="api.js?v=20"></script>
+<script src="core.js?v=21"></script>
+<script src="pages.js?v=28"></script>
+</body>
+</html>

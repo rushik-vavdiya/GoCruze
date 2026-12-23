@@ -52,6 +52,7 @@ export default function useListParams(defaultLimit = 10) {
     sort,
     search,
     setSearch,
+    update,
     get: (key) => params.get(key) || "",
     setFilter: (key, value) => update({ [key]: value }),
     setPage: (value) => update({ page: value }, { resetPage: false }),

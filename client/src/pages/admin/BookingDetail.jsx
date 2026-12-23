@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Flag, Mail, MapPin, MessageCircle, Phone, Play, Smartphone } from "lucide-react";
 import toast from "react-hot-toast";
 import * as bookingApi from "../../api/booking.api.js";
@@ -8,7 +8,6 @@ import NumberPlate from "../../components/admin/NumberPlate.jsx";
 import CustomerDocuments from "../../components/admin/CustomerDocuments.jsx";
 import ReturnPanel from "../../components/admin/ReturnPanel.jsx";
 import PaymentPanel from "../../components/admin/PaymentPanel.jsx";
-import TripMeterModal from "../../components/admin/TripMeterModal.jsx";
 import TripSummary from "../../components/bookings/TripSummary.jsx";
 import { BackLink, Facts, Initials, Panel, showDate, showDateTime } from "../../components/admin/Detail.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -40,9 +39,9 @@ const waNumber = (phone = "") => {
 // Full page for one booking: trip, customer, price, trip meter and status actions.
 export default function BookingDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState("");
-  const [trip, setTrip] = useState(null);
   const [busy, setBusy] = useState("");
   const [inquiry, setInquiry] = useState("pickup");
   const [draft, setDraft] = useState(null);
@@ -180,8 +179,8 @@ export default function BookingDetail() {
             <div className="space-y-2">
               {openPerKm && (
                 <>
-                  <Button variant="secondary" size="lg" className="w-full" onClick={() => setTrip("start")}><Play className="size-4" aria-hidden="true" />{booking.tripStartedAt ? "Update start meter" : "Start trip"}</Button>
-                  <Button variant="accent" size="lg" className="w-full" onClick={() => setTrip("end")}><Flag className="size-4" aria-hidden="true" />End trip</Button>
+                  <Button variant="secondary" size="lg" className="w-full" onClick={() => navigate(`/admin/bookings/${id}/meter/start`)}><Play className="size-4" aria-hidden="true" />{booking.tripStartedAt ? "Update start meter" : "Start trip"}</Button>
+                  <Button variant="accent" size="lg" className="w-full" onClick={() => navigate(`/admin/bookings/${id}/meter/end`)}><Flag className="size-4" aria-hidden="true" />End trip</Button>
                 </>
               )}
               {booking.status === "confirmed" && !perKm && <Button variant="accent" size="lg" className="w-full" loading={busy === "completed"} onClick={() => setStatus("completed")}>Mark as completed</Button>}
@@ -269,8 +268,6 @@ export default function BookingDetail() {
           </Panel>
         </aside>
       </div>
-
-      <TripMeterModal booking={trip ? booking : null} mode={trip} onClose={() => setTrip(null)} onSaved={(b) => { setTrip(null); setBooking((cur) => ({ ...cur, ...b, carId: cur.carId, userId: cur.userId })); load(); }} />
     </div>
   );
 }

@@ -42,7 +42,7 @@ export default function WishlistProvider({ children }) {
 
   const toggle = async (carId) => {
     if (!user) {
-      toast("Log in to save cars");
+      toast("Sign in to save cars");
       openAuth("login");
       return;
     }

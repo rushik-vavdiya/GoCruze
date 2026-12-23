@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, Flag, Play, RotateCcw, User, XCircle } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import TripMeterModal from "../../components/admin/TripMeterModal.jsx";
 import toast from "react-hot-toast";
 import * as bookingApi from "../../api/booking.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
@@ -52,15 +51,9 @@ export default function BookingList() {
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState("");
   const navigate = useNavigate();
-  const [trip, setTrip] = useState(null);
   const queryKey = list.params.toString();
 
   const isOpenPerKm = (booking) => booking.pricingType === "perKm" && booking.status === "confirmed";
-
-  function tripSaved(booking) {
-    setTrip(null);
-    loadBookings();
-  }
 
   const loadBookings = useCallback(() => {
     setLoading(true);
@@ -105,8 +98,8 @@ export default function BookingList() {
     const out = [];
     if (b.status === "confirmed") {
       if (isOpenPerKm(b)) {
-        out.push({ label: b.tripStartedAt ? "Update start meter" : "Start trip", icon: Play, onClick: () => setTrip({ booking: b, mode: "start" }), tone: "secondary" });
-        out.push({ label: "End trip", icon: Flag, onClick: () => setTrip({ booking: b, mode: "end" }), tone: "primary" });
+        out.push({ label: b.tripStartedAt ? "Update start meter" : "Start trip", icon: Play, onClick: () => navigate(`/admin/bookings/${b._id}/meter/start`), tone: "secondary" });
+        out.push({ label: "End trip", icon: Flag, onClick: () => navigate(`/admin/bookings/${b._id}/meter/end`), tone: "primary" });
       } else {
         out.push({ label: "Mark completed", icon: CheckCircle2, onClick: () => handleStatus(b, "completed"), tone: "primary" });
       }
@@ -190,7 +183,6 @@ export default function BookingList() {
         </ul>
       )}
 
-      <TripMeterModal booking={trip?.booking} mode={trip?.mode} onClose={() => setTrip(null)} onSaved={tripSaved} />
 
       {result && !error && result.total > 0 && (
         <Pagination page={result.page} pages={result.pages} total={result.total} limit={result.limit} onChange={list.setPage} onLimitChange={list.setLimit} />

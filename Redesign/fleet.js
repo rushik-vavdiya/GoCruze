@@ -1,0 +1,37 @@
+// id, image, name, year, type, pickup point, fuel, gearbox, seats, self-drive ₹/day, with-driver ₹/day
+const FLEET = [
+["6b2a38edfcfea1630ed132a9","land-rover-range-rover-velar","Land Rover Range Rover Velar",2023,"luxury","Bengaluru Central","diesel","automatic",5,15000,17500],
+["6b2a38edfcfea1630ed132a6","mini-cooper-s","Mini Cooper S",2023,"luxury","Ahmedabad SG Highway","petrol","automatic",4,8500,null],
+["6b2a38edfcfea1630ed132a2","toyota-fortuner","Toyota Fortuner",2024,"suv","Surat","diesel","automatic",7,7500,9500],
+["6b2a38edfcfea1630ed1329e","mercedes-benz-e-class","Mercedes-Benz E-Class",2023,"luxury","Mota Varachha, Surat","petrol","automatic",5,11500,13500],
+["6b2a38ecfcfea1630ed1329a","audi-a6","Audi A6",2023,"luxury","Delhi Connaught Place","petrol","automatic",5,10500,12500],
+["6b2a258272b874f56d0b3592","bmw-530i","BMW 530i",2023,"luxury","Pune Hinjewadi","petrol","automatic",5,9500,11500],
+["6b2a257972b874f56d0b358f","mg-zs-ev","MG ZS EV",2024,"electric","Mumbai Andheri","electric","automatic",5,4500,null],
+["6b2a257072b874f56d0b358b","kia-carens","Kia Carens",2024,"muv","Bengaluru Central","diesel","automatic",7,4200,4900],
+["6b2a256572b874f56d0b3587","maruti-suzuki-ertiga","Maruti Suzuki Ertiga",2024,"muv","Ahmedabad SG Highway","cng","manual",7,3000,3700],
+["6b2a255b72b874f56d0b3583","hyundai-verna","Hyundai Verna",2023,"sedan","Surat","petrol","automatic",5,3200,3900],
+["6b2a255072b874f56d0b3580","tata-altroz","Tata Altroz",2024,"hatchback","Mota Varachha, Surat","diesel","manual",5,2200,null],
+["6b2a254a72b874f56d0b357d","hyundai-i20","Hyundai i20",2024,"hatchback","Delhi Connaught Place","petrol","automatic",5,2400,null],
+["6b29005c7aa7e94c9d4504a7","tata-harrier","Tata Harrier",2024,"suv","Pune Hinjewadi","diesel","manual",5,4000,null],
+["6b2900577aa7e94c9d4504a5","kia-seltos","Kia Seltos",2024,"suv","Mumbai Andheri","petrol","automatic",5,3200,null],
+["6b2900527aa7e94c9d4504a3","honda-city","Honda City",2024,"sedan","Bengaluru Central","petrol","automatic",5,2800,null],
+["6b29004a7aa7e94c9d4504a1","maruti-suzuki-dzire","Maruti Suzuki Dzire",2024,"sedan","Ahmedabad SG Highway","petrol","manual",5,1700,null],
+["6b2900427aa7e94c9d45049f","toyota-innova-crysta","Toyota Innova Crysta",2024,"muv","Surat","diesel","manual",7,4000,null],
+["6b29003c7aa7e94c9d45049d","mahindra-scorpio-n","Mahindra Scorpio-N",2024,"suv","Mota Varachha, Surat","diesel","manual",7,4200,null],
+["6b2900367aa7e94c9d45049b","mahindra-thar","Mahindra Thar",2024,"suv","Delhi Connaught Place","diesel","manual",4,4500,null],
+["6b29002f7aa7e94c9d450499","hyundai-creta","Hyundai Creta",2024,"suv","Pune Hinjewadi","diesel","automatic",5,3200,null],
+["6b2900297aa7e94c9d450497","maruti-suzuki-swift","Maruti Suzuki Swift",2024,"hatchback","Mumbai Andheri","petrol","manual",5,1800,null],
+["6b2900217aa7e94c9d450495","tata-nexon","Tata Nexon",2024,"suv","Bengaluru Central","petrol","manual",5,2800,null],
+["6b2a60d0c01e03ac35013001","tata-mini-bus-26-seater","Tata Mini Bus 26-seater",2023,"traveller","Ahmedabad SG Highway","diesel","manual",26,null,16000],
+["6b2a60d0c01e03ac35012fff","force-traveller-17-seater","Force Traveller 17-seater",2023,"traveller","Ahmedabad SG Highway","diesel","manual",17,null,11000],
+["6b2a60d0c01e03ac35012ffd","force-traveller-12-seater","Force Traveller 12-seater",2023,"traveller","Ahmedabad SG Highway","diesel","manual",12,null,9000]
+];
+const POINTS = [
+  ["6b2a38ecfcfea1630ed13299","Ahmedabad SG Highway","Ahmedabad",6,[72.5074,23.0395]],
+  ["6b28f22d0360d11521c86ef9","Bengaluru Central","Bengaluru",4,[77.5946,12.9716]],
+  ["6b28f22e0360d11521c86efc","Delhi Connaught Place","New Delhi",3,[77.2167,28.6315]],
+  ["6b28f22e0360d11521c86efd","Mota Varachha, Surat","Surat",3,[72.81189,21.17801]],
+  ["6b28f22d0360d11521c86efa","Mumbai Andheri","Mumbai",3,[72.8697,19.1136]],
+  ["6b28f22e0360d11521c86efb","Pune Hinjewadi","Pune",3,[73.7389,18.5913]],
+  ["6b28f575198258269d2adce9","Surat","Surat",3,[72.81189,21.17801]],
+];

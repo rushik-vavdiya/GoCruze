@@ -1,188 +1,90 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronRight, Fuel, MapPin, Palette, Settings2, Users } from "lucide-react";
 import * as carApi from "../api/car.api.js";
-import AvailabilityBadge from "../components/cars/AvailabilityBadge.jsx";
 import BookingCard from "../components/cars/BookingCard.jsx";
 import CarGallery from "../components/cars/CarGallery.jsx";
-import MobileBookingBar from "../components/cars/MobileBookingBar.jsx";
-import SimilarCars from "../components/cars/SimilarCars.jsx";
-import NumberPlate from "../components/admin/NumberPlate.jsx";
-import Skeleton from "../components/ui/Skeleton.jsx";
-import EmptyState, { ErrorState } from "../components/ui/EmptyState.jsx";
+import { capitalize } from "../components/cars/filterOptions.js";
+import { cutoutOf, idOf, plural, useFleet, useTitle } from "../storefront/fleet.js";
+import { RoadStrip } from "../storefront/scenes.jsx";
+import { CarTile, Heart, LoadError } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
+import { formatRupees } from "../utils/format.js";
 
-const capitalize = (text = "") => (text === "cng" ? "CNG" : text.charAt(0).toUpperCase() + text.slice(1));
+const directions = (place) => {
+  const [lng, lat] = place.coordinates?.coordinates || place.coordinates || [];
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat && lng ? `${lat},${lng}` : encodeURIComponent([place.name, place.address?.city].filter(Boolean).join(", "))}`;
+};
+const priceOf = (car) => car.plans?.find((p) => p.isActive !== false && p.pricingType === "daily")?.ratePaise || 0;
 
-// Car page with photos, specifications, pickup location, booking form and similar cars.
+// Four other cars: the same type first, then a similar price
+function similar(car, cars) {
+  const others = cars.filter((c) => c._id !== car._id), same = (c) => idOf(c.categoryId) === idOf(car.categoryId);
+  return [...others.filter(same), ...others.filter((c) => !same(c)).sort((a, b) => Math.abs(priceOf(a) - priceOf(car)) - Math.abs(priceOf(b) - priceOf(car)))].slice(0, 4);
+}
+
 export default function CarDetail() {
   const { id } = useParams();
   const { search } = useLocation();
+  const { cars, locations } = useFleet();
   const [car, setCar] = useState(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
+  const [plan, setPlan] = useState(null);
+  const [formSeen, setFormSeen] = useState(false);
 
   const load = useCallback(() => {
-    setCar(null);
-    setMissing(false);
-    setError("");
-    carApi
-      .getCar(id)
-      .then((result) => setCar(result.car))
-      .catch((err) => {
-        if (err.response?.status === 404 || err.response?.status === 400) setMissing(true);
-        else setError(getErrorMessage(err));
-      });
+    let live = true;
+    setCar(null); setMissing(false); setError("");
+    carApi.getCar(id).then((r) => live && setCar(r.car)).catch((err) => {
+      if (!live) return;
+      if ([400, 404].includes(err.response?.status)) setMissing(true); else setError(getErrorMessage(err));
+    });
+    return () => { live = false; };
   }, [id]);
+  useEffect(() => load(), [load]);
 
+  // On phones the price bar at the bottom hides while the form itself is on screen
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    if (car) document.title = `${car.displayName} | Car Rental`;
+    if (!car) return;
+    const watch = new IntersectionObserver(([x]) => setFormSeen(x.isIntersecting));
+    watch.observe(document.getElementById("buy"));
+    return () => watch.disconnect();
   }, [car]);
 
-  if (missing) {
-    return (
-      <div className="mx-auto max-w-[1700px] px-5 py-16 sm:px-8">
-        <EmptyState
-          title="Car not found"
-          text="This car may have been removed, or the link is incorrect."
-          action={<Link to="/cars" className="inline-flex h-11 items-center rounded-lg bg-stone-900 px-5 text-sm font-medium text-white hover:bg-stone-700">Back to all cars</Link>}
-        />
-      </div>
-    );
-  }
+  // The list of pickup points has the map position, the car only has the name
+  const place = car?.locationId && (locations.find((l) => l._id === idOf(car.locationId)) || car.locationId), city = place?.address?.city;
+  useTitle(car ? `${car.displayName} on rent${city ? ` in ${city}` : ""}` : missing ? "Car not found" : "Car");
 
-  if (error) {
-    return (
-      <div className="mx-auto max-w-[1700px] px-5 py-16 sm:px-8">
-        <ErrorState title="Could not load this car" text={error} onRetry={load} />
-      </div>
-    );
-  }
+  if (missing) return <section className="wrap carp end"><div className="none"><h1>Car not found</h1><p>This car may have been removed, or the link is incorrect.</p><Link className="btn big" to="/cars">See all cars</Link></div></section>;
+  if (error) return <section className="wrap carp end"><LoadError title="Could not load this car" text={error} retry={load} /></section>;
+  if (!car) return <section className="wrap carp end" role="status" aria-label="Loading car"><nav className="crumb"><Link to="/">Home</Link><Link to="/cars">Cars</Link></nav><div className="car-top"><div className="wait" style={{ aspectRatio: "3/2" }} /><div className="wait" style={{ minHeight: 560 }} /></div></section>;
 
-  if (!car) {
-    return (
-      <div className="mx-auto grid max-w-[1700px] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px]" role="status" aria-label="Loading car">
-        <div className="space-y-4">
-          <Skeleton className="aspect-[16/10] w-full" />
-          <Skeleton className="h-10 w-2/3" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-        <Skeleton className="h-[480px] w-full" />
-      </div>
-    );
-  }
-
-  const specs = [
-    { icon: Users, label: "Seats", value: car.seats },
-    { icon: Fuel, label: "Fuel", value: capitalize(car.fuel) },
-    { icon: Settings2, label: "Gearbox", value: capitalize(car.transmission) },
-    ...(car.colour ? [{ icon: Palette, label: "Colour", value: car.colour }] : []),
-  ];
-
-  const location = car.locationId;
-  const address = location?.address;
-  const addressLine = [address?.city, address?.state, address?.country].filter(Boolean).join(", ");
-
+  const cutout = cutoutOf(car.displayName), spec = [["Seats", car.seats], ["Fuel", capitalize(car.fuel)], ["Gearbox", capitalize(car.transmission)], ["Colour", car.colour]].filter(([, v]) => v);
+  const about = [[car.categoryId?.name, car.year].filter(Boolean).join(", "), place?.name && `Pick up at ${place.name}`].filter(Boolean).join(". ");
   return (
-    <div className="mx-auto max-w-[1700px] px-5 pt-8 pb-28 sm:px-8 lg:pb-12">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500">
-        <Link to="/" className="inline-flex min-h-11 items-center hover:text-stone-900">Home</Link>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <Link to="/cars" className="inline-flex min-h-11 items-center hover:text-stone-900">Cars</Link>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <span className="text-stone-900" aria-current="page">{car.displayName}</span>
-      </nav>
-
-      <Link to="/cars" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 sm:hidden">
-        <ArrowLeft className="size-4" aria-hidden="true" /> All cars
-      </Link>
-
-      <div className="mt-6 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0">
-          <CarGallery images={car.images || []} name={car.displayName} />
-
-          <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-amber-700 uppercase">{[car.categoryId?.name, car.year].filter(Boolean).join(" · ")}</p>
-              <h1 className="mt-2 font-display text-4xl leading-[1.05] text-stone-900 sm:text-6xl">{car.displayName}</h1>
-              {location && (
-                <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-stone-600">
-                  <MapPin className="size-4" aria-hidden="true" />
-                  {location.name}
-                </p>
-              )}
+    <>
+      <section className="wrap carp" id="car">
+        <nav className="crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><Link to="/cars">Cars</Link><span aria-current="page">{car.displayName}</span></nav>
+        <div className="car-top">
+          <div>
+            <CarGallery images={car.images || []} name={car.displayName} />
+            <div className="car-head">
+              <div><h1>{car.displayName}</h1>{about && <p>{about}.</p>}</div>
+              <div className="row">{car.registration && <span className="plate" title="Number plate">{car.registration}</span>}<span style={{ position: "relative", width: 46 }}><Heart car={car} /></span></div>
             </div>
-            <div className="flex flex-col items-end gap-2">
-              <AvailabilityBadge value={car.availability} />
-              <NumberPlate value={car.registration} />
+            <dl className="spec">{spec.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            <div className="car-text">
+              {car.description && <><h2>About this car</h2><p>{car.description}</p></>}
+              {car.features?.length > 0 && <><h2>What is included</h2><ul className="ticks">{car.features.map((x) => <li key={x}>{x}</li>)}</ul></>}
+              {place?.name && <><h2>Pickup location</h2><div className="banner"><div><h3>{place.name}</h3><p>{[city, place.address?.state, "India"].filter(Boolean).join(", ")}. Open daily, 7 am to 10 pm.</p></div><a className="btn big line" target="_blank" rel="noreferrer" href={directions(place)}>Get directions</a></div></>}
             </div>
           </div>
-
-          <dl className="mt-8 grid grid-cols-2 gap-y-6 border-y border-stone-200 py-6 sm:grid-cols-4 sm:divide-x sm:divide-stone-200">
-            {specs.map(({ icon: Icon, label, value }, i) => (
-              <div key={label} className={`flex items-center gap-3 ${i ? "sm:pl-6" : ""}`}>
-                <Icon className="size-6 text-amber-600" aria-hidden="true" />
-                <div>
-                  <dt className="text-xs text-stone-500">{label}</dt>
-                  <dd className="text-[15px] font-semibold text-stone-900">{value}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
-
-          {car.description && (
-            <section className="mt-12">
-              <h2 className="font-display text-3xl text-stone-900">About this car</h2>
-              <p className="mt-3 max-w-3xl text-[16px] leading-relaxed text-stone-600">{car.description}</p>
-            </section>
-          )}
-
-          {car.features?.length > 0 && (
-            <section className="mt-12">
-              <h2 className="font-display text-3xl text-stone-900">What is included</h2>
-              <ul className="mt-5 grid gap-x-10 sm:grid-cols-2">
-                {car.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-3 border-b border-stone-200 py-3.5 text-[15px] text-stone-700">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-amber-400 text-stone-900">
-                      <Check className="size-3.5" aria-hidden="true" />
-                    </span>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {location && (
-            <section className="mt-12">
-              <h2 className="font-display text-3xl text-stone-900">Pickup location</h2>
-              <div className="mt-5 overflow-hidden rounded-3xl bg-stone-900 text-white">
-                <div className="flex items-start gap-4 p-6">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber-400 text-stone-900">
-                    <MapPin className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-lg font-medium">{location.name}</p>
-                    {addressLine && <p className="mt-1 text-sm text-stone-300">{addressLine}</p>}
-                    {location.description && <p className="mt-2 text-sm text-stone-400">{location.description}</p>}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
+          <BookingCard key={car._id} car={car} search={search} onPrice={setPlan} />
         </div>
-
-        <div className="hidden lg:sticky lg:top-24 lg:block lg:h-fit">
-          <BookingCard car={car} search={search} />
-        </div>
-      </div>
-
-      <SimilarCars car={car} />
-      <MobileBookingBar car={car} search={search} />
-    </div>
+      </section>
+      {cutout && <RoadStrip key={cutout} car={cutout} />}
+      {cars.length > 1 && <section className="wrap gap end"><div className="head"><h2>Similar cars</h2><Link className="btn big line" to="/cars">See all {plural(cars.length, "car")}</Link></div><div className="car-grid" id="similar">{similar(car, cars).map((c) => <CarTile key={c._id} car={c} />)}</div></section>}
+      {plan && <div className={`phone-buy${formSeen ? " hide" : ""}`} id="phoneBuy"><span><b>{formatRupees(plan.ratePaise)}</b> {plan.pricingType === "daily" ? "a day" : "per km"}</span><a className="btn" href="#buy">Book now</a></div>}
+    </>
   );
 }

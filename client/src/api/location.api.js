@@ -5,6 +5,7 @@ function data(request) {
 }
 
 export const getLocations = (params) => data(api.get("/locations", { params }));
+export const getLocation = (id) => data(api.get(`/locations/${id}`));
 export const createLocation = (body) => data(api.post("/locations", body));
 export const updateLocation = (id, body) => data(api.patch(`/locations/${id}`, body));
 export const deleteLocation = (id) => data(api.delete(`/locations/${id}`));

@@ -3,14 +3,13 @@ import { useAuth, homeForRole } from "../context/AuthContext.js";
 import { PageLoader } from "../components/Spinner.jsx";
 
 // <ProtectedRoute roles={[ROLES.ADMIN]} /> — logged-in users with one of these roles.
-// Logged-out visitors go to the home page with the login popup open,
-// and come back here after logging in.
+// Logged-out visitors go to the sign-in page and come back here after signing in.
 export default function ProtectedRoute({ roles }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return <PageLoader />;
-  if (!user) return <Navigate to="/?auth=login" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (roles && !roles.includes(user.role)) return <Navigate to={homeForRole(user.role)} replace />;
 
   return <Outlet />;

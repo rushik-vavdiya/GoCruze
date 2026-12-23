@@ -14,6 +14,7 @@ import bookingRoutes from "../modules/booking/booking.routes.js";
 import statsRoutes from "../modules/stats/stats.routes.js";
 import messageRoutes from "../modules/message/message.routes.js";
 import servicePageRoutes from "../modules/servicepage/servicepage.routes.js";
+import tripRoutes from "../modules/trip/trip.routes.js";
 // new-module: imports (npm run new-module adds lines above this)
 
 const router = Router();
@@ -35,6 +36,7 @@ router.use("/bookings", bookingRoutes);
 router.use("/stats", statsRoutes);
 router.use("/messages", messageRoutes);
 router.use("/pages", servicePageRoutes);
+router.use("/trips", tripRoutes);
 // new-module: routes (npm run new-module adds lines above this)
 
 export default router;

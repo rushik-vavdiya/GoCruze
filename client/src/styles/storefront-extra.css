@@ -1,0 +1,336 @@
+/* Parts the real app needs that the design did not have: loading and error states, the account menu,
+   trips, reviews, the booking calendar and profile photo. Same colours, type and shapes as storefront.css. */
+@keyframes gc-wait{50%{opacity:.45}}
+.gc .page-wait{min-height:100svh}
+.gc .nav>button.nav-out{align-items:center;min-height:44px;padding:.2rem .85rem 0;border:0;border-radius:10px;background:none;font-weight:650;font-size:1.02rem;cursor:pointer}
+.gc .me{position:relative}
+.gc .me-menu{position:absolute;right:0;top:62px;min-width:210px;padding:.5rem;border-radius:16px;background:#fff;box-shadow:0 30px 60px -20px rgb(10 12 20/.5);display:grid;visibility:hidden;opacity:0;transform:translateY(-8px);transition:.22s}
+.gc .me-menu.open{visibility:visible;opacity:1;transform:none}
+.gc .me-menu :is(a,button){display:flex;align-items:center;min-height:44px;padding:.2rem .85rem 0;border-radius:10px;font-weight:650;text-decoration:none;text-align:left;cursor:pointer}
+.gc .me-menu :is(a,button):hover{background:var(--fog)}
+.gc .me-menu button{border-top:1px solid var(--rule);border-radius:0 0 10px 10px;margin-top:.3rem}
+@media(max-width:820px){.gc .bar>.me{display:none}}
+
+.gc .hold .ph-pic,.gc .hold i,.gc .wait:not(.state){background:var(--fog);animation:gc-wait 1.4s ease-in-out infinite}
+.gc .hold i{display:block;height:1rem;width:70%;margin-top:.6rem;border-radius:6px}
+.gc .hold i+i{width:45%}
+.gc .wait:not(.state){border-radius:16px;min-height:220px}
+.gc .ph-pic{position:relative}
+.gc .on-pic{position:absolute;left:.8rem;bottom:.8rem}
+
+/* write a review */
+.gc .stars{border:0;padding:0}
+.gc .stars>div{display:flex;align-items:center;gap:.2rem;margin-top:.4rem}
+.gc .stars label{position:relative;display:grid;place-items:center;width:46px;height:46px;cursor:pointer;border-radius:10px}
+.gc .stars input{position:absolute;opacity:0;inset:0}
+.gc .stars svg{width:36px;fill:var(--rule);transition:fill .2s}
+.gc .stars .on svg{fill:var(--amber)}
+.gc .stars label:has(:focus-visible){outline:3px solid #1b6cff}
+.gc .stars b{margin-left:.6rem}
+
+/* booking calendar button, the same shape as the inputs */
+.gc .date-btn{width:100%;height:56px;border:2px solid var(--rule);border-radius:12px;padding:.2rem .9rem 0;background:#fff;font-weight:600;text-align:left;white-space:nowrap;color:var(--mute);cursor:pointer}
+.gc .date-btn.has{color:inherit}
+.gc .date-btn:hover,.gc .date-btn[aria-expanded=true]{border-color:var(--ink)}
+.gc .date-btn[aria-invalid=true]{border-color:#c3261a}
+
+/* account pages */
+.gc .meter-box{grid-column:1/-1;background:var(--fog);border-radius:14px;padding:1.1rem 1.3rem}
+.gc .meter-box h4{font:750 1.15rem/1.2 var(--display)}
+.gc .meter-pics{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:.8rem;margin-top:.8rem}
+.gc .meter-pics a{text-decoration:none}
+.gc .meter-pics img{margin-bottom:.4rem}
+.gc .doc-pic{display:grid;place-items:center;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--fog)}
+.gc .doc-pic img{width:100%;height:100%;object-fit:cover}
+.gc .face{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem}
+.gc .face :is(img,span){width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none}
+.gc .face span{display:grid;place-items:center;padding-top:.25rem;background:var(--amber);font:800 2rem/1 var(--display)}
+.gc .devices{display:grid;gap:.8rem;margin-bottom:1.3rem}
+.gc .devices li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--rule)}
+.gc .devices small{display:block;color:var(--mute);font-size:.95rem}
+.gc .bill .stamp{border:3px solid var(--ink);font:800 1.2rem/1 var(--display);padding:.7rem 0 .55rem;margin-top:.4rem}
+
+/* group trips */
+.gc .trip-name{font-size:clamp(2.4rem,4.6vw,4.6rem);max-width:17ch}
+.gc .trip-about{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(1.6rem,4vw,4rem);align-items:start}
+.gc .trip-text{white-space:pre-line;margin-top:1.2rem;font-size:1.12rem;max-width:60ch}
+.gc .flow.places{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.gc .ticks.one{grid-template-columns:1fr}
+@media (max-width:1000px){.gc .trip-about{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.gc .flow.places{grid-template-columns:minmax(0,1fr)}}
+.gc .ph .row>.state{align-self:center}
+.gc .tripl h3 a{text-decoration:none}
+
+/* helicopter and convoy banners: the evening sky starts at the very top, behind the menu and the title */
+.gc .sky-scene{display:contents}
+.gc .page-top .sky.full,.gc .sky.full{height:clamp(620px,max(calc(100svh - 70px),calc(400px + 30.1vw)),1120px);background:linear-gradient(#ffb23a,#ffbe50 34%)}
+.gc .con-stage.full{--roadh:180px;height:clamp(650px,max(calc(100svh - 70px),calc(440px + 30.1vw)),1150px);background:linear-gradient(#ffb23a,#ffbe50 34%)}
+.gc :is(.sky,.con-stage).full .palace{top:110px;-webkit-mask:linear-gradient(transparent,#000 21%);mask:linear-gradient(transparent,#000 21%)}
+.gc .sky-copy{position:absolute;z-index:4;inset:6.9rem 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:2rem}
+.gc .sky-copy h1{font-size:clamp(2.6rem,4.8vw,4.7rem);line-height:.94;letter-spacing:-.03em;max-width:10.5em}
+.gc .sky-copy p{flex:0 1 25rem;padding-top:.5rem;font-size:1.15rem;font-weight:600;text-wrap:pretty}
+@media(max-width:820px){
+  .gc .sky.full{height:740px}.gc .con-stage.full{--roadh:170px;height:780px}.gc :is(.sky,.con-stage).full .palace{top:290px}
+  .gc .sky-copy{display:block;top:6.2rem}.gc .sky-copy p{padding-top:.9rem;font-size:1.08rem}
+}
+
+/* footer: one compact block, and the cars still drive past along the bottom */
+.gc .foot-in{grid-template-columns:1.5fr .7fr .7fr 1.15fr;gap:2rem 3rem;padding-top:2.8rem;padding-bottom:clamp(3.8rem,5.6vw,5.4rem)}
+.gc .foot-lead{display:grid;align-content:start;justify-items:start;gap:1.4rem}
+.gc .foot .mark{justify-content:start;margin:0;font-size:clamp(4.6rem,7vw,6.6rem)}
+.gc .foot b{margin-bottom:.3rem}
+.gc .foot nav,.gc .foot-talk{gap:0}
+.gc .foot nav a,.gc .foot-talk a{padding:.3rem 0 .15rem}
+.gc .foot-talk span{padding:.3rem 0 .15rem}
+.gc .foot-talk .foot-tel{font:800 1.6rem/1.2 var(--display)}
+.gc .foot-road{--roadh:clamp(72px,6vw,98px);margin-top:0}
+.gc .foot-road .car{--w:clamp(232px,22vw,370px);bottom:calc(var(--roadh)*.22)}
+.gc .foot-end .wrap{padding-block:.65rem .5rem}
+@media(max-width:820px){
+  .gc .foot-in{grid-template-columns:1fr 1fr;gap:1.6rem 1.2rem;padding-top:2.2rem;padding-bottom:2.8rem}
+  .gc .foot-lead{grid-template-columns:auto auto;justify-content:space-between;align-items:center;justify-items:stretch}
+  .gc .foot .mark{font-size:3.6rem}
+  .gc .foot nav a,.gc .foot-talk a{padding:.5rem 0 .3rem}
+}
+
+/* sign-in pages: a light header over the scene, and one line of help under the form */
+.gc .auth{position:relative}
+.gc .auth-top{position:absolute;z-index:5;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:1.5rem var(--gut) 0}
+.gc .auth-top .logo{font-size:2.7rem}
+.gc .auth-top .logo svg{color:inherit}
+.gc .auth-top.on-dark .logo{color:#fff}
+.gc .auth-top nav{display:flex;align-items:center;gap:1.6rem}
+.gc .auth-home{display:flex;align-items:center;gap:.45rem;min-height:44px;font-weight:650;text-decoration:none}
+.gc .auth-home:hover{text-decoration:underline;text-underline-offset:.3em}
+.gc .auth-home svg{width:16px;fill:none;stroke:currentColor;stroke-width:3;translate:0 -1px}
+.gc .auth-top .btn:not(:hover){background:#fff}
+.gc .auth-form{grid-template-rows:1fr auto;align-content:stretch;gap:2rem;padding-bottom:1.2rem}
+.gc .auth-form>div{align-self:center}
+.gc .auth-foot{display:flex;flex-wrap:wrap;gap:.2rem 1.8rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:1rem;color:var(--mute)}
+.gc .auth-foot :is(a,span){padding:.45rem 0 .3rem}
+.gc .auth-foot a{font-weight:600;color:var(--ink);text-decoration:none}
+.gc .auth-foot a:hover{text-decoration:underline;text-underline-offset:.3em}
+.gc .auth-foot a:last-child{margin-left:auto}
+@media(max-width:820px){
+  .gc .auth-top{padding:1rem var(--pad) 0}.gc .auth-home{display:none}.gc .auth-top .logo{font-size:2.3rem}
+  .gc .auth-foot a:last-child{margin-left:0}
+}
+
+/* car sizes: a car always fills a good part of the road, on large monitors too */
+.gc .con-stage .parade-line .car{--full:clamp(335px,37vw,710px)}
+.gc .roster img{width:calc(100% + 1.5rem);max-width:none;margin-inline:-.75rem}
+@media(max-width:1100px){.gc .con-stage .parade-line .car{--full:max(335px,44vw)}}
+@media(min-width:821px){
+  .gc .ph{--w:min(44vw,830px)}
+  .gc .ph.slim{--w:min(40vw,660px)}
+  .gc .trip-car .car{--w:min(44vw,80vh,850px)}
+  .gc .points-stage .car{--w:clamp(290px,42vw,800px)}
+  .gc .night-car .car{--w:min(62vw,88svh,880px)}
+  .gc .strip .car{--w:clamp(270px,46vw,800px)}
+}
+@media(min-width:1241px){
+  .gc .same{grid-template-columns:1fr 2fr 1fr}
+  .gc .same-stage{height:clamp(220px,20vw,310px)}
+  .gc .same-stage .car{--w:min(94%,680px)}
+}
+@media(min-width:821px) and (max-width:1240px){.gc .ph:not(.slim){--w:40vw}}
+@media(max-width:1240px){.gc .roster li:last-child:nth-child(odd) img{width:100%;max-width:270px;margin-inline:auto}}
+
+/* logo: the road is the G; one car drives round it, turns into the bar, brakes and parks (a new trip every 11 seconds) */
+.gc .logo,.gc .foot .mark{font-family:var(--display);letter-spacing:0}
+.gc .logo{font-size:2.45rem}
+.gc .lg{--road:var(--ink);--body:var(--amber);--lane:#fff;--word:var(--ink);--glint:#ffb900;display:inline-flex;align-items:baseline;gap:0}
+.gc .lg svg,.gc .logo .lg svg{flex:none;width:.86em;height:auto;margin:0 0 -.085em;overflow:visible;transform:none}
+.gc .lg-road,.gc .lg-lane{fill:none;stroke:var(--road);stroke-width:12.5}
+.gc .lg-road{stroke-dasharray:100;animation:gc-lg-road .9s cubic-bezier(.5,0,.2,1) backwards}
+.gc .lg-lane{stroke:var(--lane);stroke-width:1.1;stroke-dasharray:4 3.4;stroke-dashoffset:-2;opacity:.85;animation:gc-lg-show .4s .8s backwards}
+.gc .lg-drive{offset-distance:100%;offset-rotate:auto;animation:gc-lg-drive 11s .9s infinite backwards}
+.gc .lg-body{fill:var(--body)}.gc .lg-glass{fill:#16171b}.gc .lg-lamp{fill:#fff}.gc .lg-tail{fill:#d3222a}
+.gc .lg-beam{opacity:0;animation:gc-lg-beam 11s .9s linear infinite}
+.gc .lg-brake{fill:#ff2b2b;opacity:0;animation:gc-lg-brake 11s .9s linear infinite}
+.gc .lg-blink{fill:#ff9d00;opacity:0;animation:gc-lg-blink 11s .9s linear infinite}
+.gc .lg-word{font-weight:850;font-variation-settings:"wdth" 88;letter-spacing:-.035em;line-height:1;padding:.08em .04em 0 0;margin-left:-.02em;color:var(--word);background:linear-gradient(105deg,var(--word) 44%,var(--glint) 50%,var(--word) 56%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gc-lg-word 11s .9s ease-in-out infinite}
+@supports not (offset-path:path("M0 0H1")){.gc .lg-drive{transform:translate(37px,34px) rotate(180deg);animation:none}}
+@keyframes gc-lg-road{from{stroke-dashoffset:100}}
+@keyframes gc-lg-show{from{opacity:0}}
+/* pull away, cruise, slow for the turn, roll into the bay */
+@keyframes gc-lg-drive{
+  0%{offset-distance:3%;opacity:0;animation-timing-function:cubic-bezier(.45,.05,.62,.72)}
+  3%{opacity:1}
+  25%{offset-distance:80%;animation-timing-function:cubic-bezier(.2,.62,.35,1)}
+  35%,96%{offset-distance:100%;opacity:1}
+  99%,100%{offset-distance:100%;opacity:0}
+}
+@keyframes gc-lg-beam{0%,33%{opacity:1}36%,100%{opacity:0}}
+@keyframes gc-lg-brake{0%,23%{opacity:0}25%,36%{opacity:.8}38%,100%{opacity:0}}
+@keyframes gc-lg-blink{0%,39%{opacity:0}40%,42%{opacity:1}43%,45%{opacity:0}46%,48%{opacity:1}49%,100%{opacity:0}}
+@keyframes gc-lg-word{0%,40%{background-position:100% 0}62%,100%{background-position:0 0}}
+/* on yellow the car is white; at night the road and the name are */
+.gc :is(.foot,.auth-top) .lg{--body:#fff;--lane:var(--amber);--glint:#fff}
+.gc .auth-top.on-dark .lg{--road:#fff;--word:#fff;--lane:#152347;--body:#d3222a;--glint:var(--amber)}
+.gc .auth-top .logo{font-size:2.75rem}
+.gc .foot .mark{display:block;font-size:clamp(3.7rem,5.1vw,4.9rem);line-height:1}
+.gc .bill .logo{font-size:2.7rem}
+.gc .bill .lg *{animation:none}
+.gc .bill .lg-word{background:none;-webkit-text-fill-color:currentColor}
+@media print,(forced-colors:active){.gc .lg-word{background:none;-webkit-text-fill-color:currentColor}}
+@media(max-width:820px){.gc .logo{font-size:2.1rem}.gc .auth-top .logo{font-size:2.3rem}.gc .foot .mark{font-size:3rem}}
+@media(min-width:1241px) and (max-width:1380px){.gc .bar .logo{font-size:2.15rem}.gc .nav>a,.gc .menu-btn,.gc .signin{padding-inline:.62rem}}
+@media(max-width:370px){.gc .bar{padding-left:.7rem}.gc .bar .logo{font-size:1.72rem}.gc .bar .btn{padding-inline:.7rem;font-size:.95rem}}
+
+/* ---------- phones ---------- */
+@media(max-width:600px){
+  /* cars nearly fill the road, and the scenery behind them is zoomed out to match, so they read as real cars */
+  .gc .ph{--w:84vw;padding-bottom:calc(var(--roadh) + 45vw)}
+  .gc .ph.slim{--w:78vw;padding-bottom:calc(var(--roadh) + 41vw)}
+  .gc .auth .ph{padding-bottom:calc(var(--roadh) + 41vw)}
+  .gc .trip-car .car,.gc .points-stage .car,.gc .night-car .car{--w:92vw}
+  .gc .strip .car{--w:92vw}
+  .gc .same-stage{height:clamp(130px,42vw,230px)}
+  .gc .same-stage .car{--w:98%}
+  .gc .trip{--roadh:128px;height:300vh}
+  .gc .worlds i{inset:auto -18% 0;height:min(56%,112vw);-webkit-mask:linear-gradient(transparent,#000 34%);mask:linear-gradient(transparent,#000 34%)}
+  .gc .worlds::after{background:linear-gradient(rgb(16 20 31/.5) 45%,transparent 75%)}
+  .gc .points{--roadh:124px;padding-bottom:calc(124px + 44vw)}
+  .gc .points::before{background:linear-gradient(#070a12 calc(100% - 118vw),rgb(7 10 18/.3) calc(100% - 60vw),rgb(5 8 16/.35)),url(/design/photos/night-road.webp) 50% 100%/auto 118vw no-repeat,#070a12}
+
+  /* rows that slide sideways instead of stacking up */
+  .gc .filters,.gc #fleet .car-grid,.gc .trip-cars{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+  .gc .filters::-webkit-scrollbar,.gc #fleet .car-grid::-webkit-scrollbar,.gc .trip-cars::-webkit-scrollbar{display:none}
+  .gc .filters,.gc #fleet .car-grid{margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scroll-padding-inline:var(--pad)}
+  .gc .filters{gap:.45rem;padding-block:4px;margin-bottom:1.1rem}
+  .gc .filters button{flex:none}
+  .gc #fleet .car-grid{gap:.9rem;padding-block:4px}
+  .gc #fleet .car-grid>*{flex:0 0 82%;scroll-snap-align:start}
+  .gc .item h3{font-size:1.3rem}
+  .gc .trip-cars{gap:.8rem;margin-right:-1rem;padding:4px 1rem 4px 0}
+  .gc .trip-cars li{flex:0 0 84%;scroll-snap-align:start}
+  .gc .trip-cars a{display:block}
+  .gc .trip-cars .pic{aspect-ratio:3/2}
+  .gc .trip-cars b{margin-top:.6rem;font-size:1.12rem}
+  .gc .trip-card{width:calc(100% - .8rem)}
+  .gc .trip-what h3{font-size:1.7rem}
+
+  .gc .now b,.gc .now span{white-space:normal;text-wrap:balance}
+  .gc .split{aspect-ratio:1/1.18}
+  .gc .split-line svg{width:92px}
+  .gc .cap{padding-inline:.9rem}
+  .gc .cap h3{font-size:clamp(1.25rem,6.3vw,2rem);overflow-wrap:normal;hyphens:none}
+  .gc .signs button:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:420px){
+  .gc .dash{column-gap:.7rem}
+  .gc .now b{font-size:1rem}.gc .now span{font-size:.95rem}
+  .gc .pedal{padding-inline:.85rem}
+  .gc .foot-lead{display:flex;flex-wrap:wrap;gap:1.1rem}
+  .gc .foot-lead .btn{flex:1 1 100%}
+}
+@media(max-width:374px){.gc .hero{height:clamp(755px,calc(100svh - 20px),880px)}}
+@media(max-width:400px){.gc .auth-top .logo{font-size:1.8rem}.gc .auth-top .btn{padding-inline:.8rem}}
+
+/* ---------- phones: inner pages ---------- */
+@media(min-width:601px) and (max-width:820px){.gc .hero{height:clamp(820px,calc(100svh - 20px),900px)}}
+@media(max-width:820px){.gc .flow{grid-template-columns:minmax(0,1fr)!important}.gc .sift summary::after{content:"";width:10px;height:10px;margin-right:.2rem;border:solid currentColor;border-width:0 3px 3px 0;rotate:45deg;translate:0 -3px}.gc .sift[open] summary::after{rotate:225deg;translate:0 3px}}
+@media(max-width:600px){
+  .gc{--gap:4.2rem}
+  .gc .head{margin-bottom:1.4rem;gap:.7rem}
+  .gc .head p{max-width:none}
+
+  /* choices sit on one line and slide */
+  .gc .pick:not(.f-drive,form .pick){display:flex;flex-wrap:nowrap;gap:.45rem;width:auto;max-width:none!important;margin-inline:calc(var(--pad)*-1);padding:4px var(--pad);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .gc .pick:not(.f-drive,form .pick)::-webkit-scrollbar{display:none}
+  .gc .pick:not(.f-drive,form .pick)>*{flex:none}
+  .gc .bar2>.pick{flex:0 0 calc(100% + var(--pad)*2)}
+  .gc .panel form .pick,.gc form.stack .pick{display:grid;grid-template-columns:1fr 1fr}
+  .gc form.stack .pick button{justify-content:center;min-height:50px;padding:.35rem .5rem .2rem;line-height:1.15;text-align:center}
+
+  /* one card shape for cars and trips */
+  .gc .browse .car-grid,.gc #trips .car-grid,.gc .car-grid{grid-template-columns:minmax(0,1fr);gap:1rem}
+  .gc .car-grid .card{border-radius:18px;background:#fff;box-shadow:0 0 0 1.5px var(--rule);overflow:hidden}
+  .gc .car-grid .card .item{padding-bottom:1rem}
+  .gc .car-grid .card .ph-pic{border-radius:0}
+  .gc .car-grid .card .item>:not(.ph-pic){margin-inline:1rem}
+  .gc .car-grid .card .price{margin-top:.6rem}
+  .gc .on-pic{left:1rem;bottom:1rem}
+
+  /* cars page */
+  .gc .browse{gap:1.1rem;padding-top:1.1rem}
+  .gc .sift form{grid-template-columns:1fr 1fr;gap:.9rem .7rem;padding:1rem 0 .6rem}
+  .gc .sift select{padding-inline:.65rem .2rem;font-size:1rem}
+  .gc .sift form>.field:last-child{grid-column:1/-1}
+  .gc .browse .bar2{flex-wrap:nowrap;margin-bottom:1rem}
+  .gc .browse .bar2 p{font-size:1.25rem}
+  .gc .browse .bar2 select{flex:none;width:9.6rem;padding-inline:.7rem}
+  .gc .chips{margin-bottom:1rem}
+
+  /* locations */
+  .gc .finder{gap:1rem}
+  .gc .map{height:400px}
+  .gc .map-tag{left:.7rem;right:.7rem;bottom:1.7rem;padding:.9rem 1rem;flex-wrap:nowrap}
+  .gc .map-tag h3{font-size:1.2rem}
+  .gc .map-tag .btn{flex:none;padding-inline:1rem}
+  .gc .place{padding:1.1rem 1.1rem 1.2rem}
+  .gc .place h3{font-size:1.35rem}
+  .gc .place .row{gap:.6rem}.gc .place .row .btn{flex:1;padding-inline:.6rem}
+  .gc .hero-facts{gap:.6rem 2rem}
+
+  /* contact: the four ways to reach us are one card */
+  .gc .ways4{grid-template-columns:minmax(0,1fr);gap:0;width:calc(100% - var(--pad)*2);margin-inline:auto;padding:.3rem 1.1rem;background:#fff;border-radius:18px;box-shadow:0 20px 40px -26px rgb(10 12 20/.5),0 0 0 1.5px var(--rule)}
+  .gc .ways4 a,.gc .ways4 div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 .8rem;min-height:58px;padding:.6rem 0 .45rem;border-radius:0;background:none;box-shadow:none}
+  .gc .ways4>*+*{border-top:1px solid var(--rule)!important}
+  .gc .ways4 b{font-size:1rem}
+  .gc .office{height:400px}
+  .gc .office .map-tag{bottom:1.7rem}
+
+  /* cards with text keep the same inner space all round */
+  .gc .panel{padding:1.4rem 1.1rem 1.2rem;border-radius:18px;box-shadow:0 20px 40px -26px rgb(10 12 20/.4),0 0 0 1.5px var(--rule)}
+  .gc .urgent{padding:1.3rem 1.2rem 1.1rem}
+  .gc .con-panel{box-shadow:0 20px 40px -26px rgb(10 12 20/.5),0 0 0 1.5px var(--rule)}
+  .gc .con-tabs button{padding:1rem 1.1rem .9rem}
+  .gc .con-body{padding:1.5rem 1.1rem 0}
+  .gc .con-info .row{display:grid;gap:.7rem}.gc .con-info .row .btn{width:100%}
+  .gc .keyfacts{grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:2rem}
+  .gc .keyfacts div{padding:1.1rem 1rem 1rem}
+  .gc .keyfacts dd{font-size:1.35rem;margin-bottom:.4rem}
+  .gc .keyfacts dt{font-size:1rem}
+  .gc .rules{gap:2.2rem}
+  .gc .rules h3{margin-bottom:.6rem}
+  .gc .order{gap:1rem}
+  .gc .pics figcaption{padding:2.4rem 1rem .8rem;line-height:1.25}
+
+  /* about */
+  .gc .story{gap:1.8rem}
+  .gc .numbers{gap:1.6rem 1rem;padding:1.5rem 1.2rem 1.3rem;border-radius:18px;background:var(--fog)}
+  .gc .numbers div{justify-content:flex-end}
+  .gc .numbers dd{font-size:2.7rem}
+  .gc .numbers dt{font-size:1rem;margin-top:.4rem;line-height:1.3}
+  .gc .vows li{padding:1.3rem 0 1.2rem}
+}
+
+/* ---------- logo reveal intro (storefront/Intro.jsx): plays inside the navbar, sized from it in JS ---------- */
+html.gc-intro .gc .bar>.logo{visibility:hidden}
+html.gc-intro .gc .bar>.burger{background:#fff;border-radius:10px}
+/* the menu and buttons hop out of the car's way (moved from Intro.jsx) */
+html.gc-intro .gc .nav>a,html.gc-intro .gc .bar>:is(.btn,.signin){transition:none}
+html.gc-intro .gc .nav>*,html.gc-intro .gc .bar>:not(.intro){transform-origin:50% 100%}
+html.gc-intro .gc .bar .lg :is(.lg-drive,.lg-beam,.lg-brake,.lg-blink,.lg-word){animation-play-state:paused}
+.gc .bar>.intro{position:absolute;z-index:30;margin:0;cursor:pointer;clip-path:inset(-10px 0 -70px)}
+.gc .intro :is(.in-rig,.in-load){position:absolute;inset:0;will-change:transform;pointer-events:none}
+.gc .intro .in-rig{z-index:3}
+.gc .intro .in-rig>*,.gc .intro .in-mark,.gc .intro .in-man,.gc .intro .in-yes{position:absolute}
+.gc .intro .in-trailer{overflow:visible}
+.gc .intro .in-fx{position:absolute;z-index:5;pointer-events:none}
+.gc .intro .in-wheel{z-index:1}
+.gc .intro .in-car{filter:drop-shadow(0 3px 2px rgb(0 0 0/.3))}
+.gc .intro .in-car .car{position:relative}
+.gc .intro .in-load{z-index:4}
+.gc .intro .in-mark{font-family:var(--display);letter-spacing:0;line-height:1;transform-origin:50% 100%}
+.gc .intro .in-mark .lg,.gc .intro .in-mark .lg *{animation:none}
+.gc .intro .in-mark .lg{position:absolute;left:0;top:0;white-space:nowrap}
+.gc .intro .in-mark .lg-word{background:none;-webkit-text-fill-color:currentColor}
+.gc .intro.shine .in-mark .lg-word{background:linear-gradient(105deg,var(--word) 44%,var(--glint) 50%,var(--word) 56%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gc-in-shine .9s ease-in-out forwards}
+@keyframes gc-in-shine{to{background-position:0 0}}
+.gc .intro .in-man{overflow:visible;opacity:0;pointer-events:none}
+.gc .intro .in-glad,.gc .intro .in-man.glad .in-calm{display:none}
+.gc .intro .in-man.glad .in-glad{display:inline}
+.gc .intro .in-yes{z-index:7;padding:.3rem .7rem .15rem;border-radius:4px 12px 12px 12px;background:var(--ink);color:#fff;font:800 .95rem/1.2 var(--display);opacity:0;pointer-events:none;box-shadow:0 10px 18px -10px rgb(0 0 0/.6)}

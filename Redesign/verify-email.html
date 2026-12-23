@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check your inbox | GoCruze</title>
+<meta name="description" content="Check your inbox to book cars and manage your trips with GoCruze.">
+<meta name="theme-color" content="#ffbf1f">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif&family=Overpass:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="pages.css?v=31">
+</head>
+<body data-page="auth">
+<script src="shell.js?v=20"></script>
+<script>document.body.insertAdjacentHTML('afterbegin', Shell.header())</script>
+<main id="main">
+<div class="auth"><section class="ph solo" data-drives="nexon" data-scene="nexon">
+  <div class="scene" aria-hidden="true"><div class="sun"></div><div class="layer far" data-speed=".06"></div><div class="layer city" data-speed=".16"></div><div class="layer near" data-speed=".5"></div><div class="road"><div class="kerb"></div><div class="lane"></div></div><div class="stage"></div></div>
+  <div class="copy">
+    <p class="big1">One last turn, then you’re in</p>
+    
+  </div>
+</section>
+<div class="auth-form"><div><h1 class="h2">Check your inbox</h1><form class="stack" id="verify" novalidate><p>Enter the 6-digit code we sent to <b id="sentTo">your email</b>.</p><div class="field"><span>6-digit code</span><div class="code" role="group" aria-label="6-digit code"><input inputmode="numeric" maxlength="6" aria-label="Digit 1" autocomplete=one-time-code><input inputmode="numeric" maxlength="6" aria-label="Digit 2"><input inputmode="numeric" maxlength="6" aria-label="Digit 3"><input inputmode="numeric" maxlength="6" aria-label="Digit 4"><input inputmode="numeric" maxlength="6" aria-label="Digit 5"><input inputmode="numeric" maxlength="6" aria-label="Digit 6"></div><p class="err" id="codeErr" role="alert"></p></div><button class="btn big wide" type="submit">Verify email</button><p class="demo">Preview: sign-in is not connected yet, so please don’t use a real password. No email is sent. Any 6 digits work.</p><button type="button" class="linkish" id="again" style="justify-self:start">Send a new code</button><p>Wrong account? <a href="login.html"><b>Back to sign in</b></a></p></form></div></div></div>
+</main>
+<script>document.body.insertAdjacentHTML('beforeend', Shell.footer())</script>
+<script src="fleet.js?v=20"></script>
+<script src="cars-data.js?v=20"></script>
+<script src="api.js?v=20"></script>
+<script src="core.js?v=21"></script>
+<script src="pages.js?v=28"></script>
+</body>
+</html>

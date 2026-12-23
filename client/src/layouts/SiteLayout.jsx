@@ -1,40 +1,58 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import ScrollToTop from "../components/layout/ScrollToTop.jsx";
-import AuthModal from "../components/auth/AuthModal.jsx";
-import HelicopterFab from "../components/layout/HelicopterFab.jsx";
-import { lazy, Suspense } from "react";
+import { AUTH_PATHS } from "../hooks/useAuthModal.js";
+import Intro from "../storefront/Intro.jsx";
+import "../styles/storefront.css";
+import "../styles/storefront-extra.css";
 
 // The game button is not needed for the first paint, so it loads after the page.
 const GameWidget = lazy(() => import("../components/game/GameWidget.jsx"));
 
-// Layout for every public page: navbar, page content with a fade on route change, footer and login popup.
+// The game button stays away from the booking form at the top of the home page and from pages with forms.
+function Floating({ pathname }) {
+  const home = pathname === "/";
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    if (!home) return;
+    const look = () => setPast(window.scrollY > window.innerHeight);
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [home]);
+  if (home ? !past : /^\/(cars\/|login|register|forgot|verify|bookings|convoy|helicopter|contact|drive|documents|profile|trips\/)/.test(pathname)) return null;
+  return <Suspense fallback={null}><GameWidget /></Suspense>;
+}
+
+const AUTH_PAGES = Object.values(AUTH_PATHS);
+
+// Layout for every customer page. The storefront design only works inside .gc, so the admin panel is never affected.
 export default function SiteLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
+
+  // Old links such as /?auth=login still work
+  const params = new URLSearchParams(search), old = AUTH_PATHS[params.get("auth")];
+  if (old) return <Navigate to={old} state={state} replace />;
+
+  const auth = AUTH_PAGES.includes(pathname); // these pages bring their own small header and footer (AuthPage.jsx)
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <ScrollToTop />
-      <a
-        href="#main-content"
-        className="sr-only z-50 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Skip to content
-      </a>
-
-      <Navbar />
-
-      <main id="main-content" key={pathname} className="flex-1 animate-page-in">
-        <Outlet />
-      </main>
-
-      <Footer />
-      <AuthModal />
-      <HelicopterFab />
-      <Suspense fallback={null}>
-        <GameWidget />
-      </Suspense>
-    </div>
+    <>
+      <div className="gc">
+        <ScrollToTop />
+        <a className="skip" href="#main">Skip to content</a>
+        {!auth && <Navbar />}
+        <main id="main" key={pathname}>
+          <Suspense fallback={<div className="page-wait" role="status" aria-label="Loading" />}>
+            <Outlet />
+          </Suspense>
+        </main>
+        {!auth && <Footer />}
+        {!auth && <Intro />}
+      </div>
+      <Floating pathname={pathname} />
+    </>
   );
 }

@@ -14,7 +14,8 @@
     "add-bookings": "node scripts/add-booking-data.js",
     "add-category-images": "node scripts/add-category-images.js",
     "update-car-images": "node scripts/update-car-images.js",
-    "add-reviews": "node scripts/add-reviews.js"
+    "add-reviews": "node scripts/add-reviews.js",
+    "add-trips": "node scripts/add-trips.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

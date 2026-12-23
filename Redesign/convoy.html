@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding convoy | GoCruze</title>
+<meta name="description" content="Decorated wedding car convoys with uniformed drivers. Four packages from 3 to 16 cars.">
+<meta name="theme-color" content="#ffbf1f">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif&family=Overpass:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="pages.css?v=31">
+</head>
+<body data-page="convoy">
+<script src="shell.js?v=20"></script>
+<script>document.body.insertAdjacentHTML('afterbegin', Shell.header())</script>
+<main id="main">
+<section class="page-top">
+  <div class="wrap head"><h1>A procession fit for royalty</h1><p>Fortuners, Scorpios, Thars and luxury cars arrive together, driven by uniformed chauffeurs. Pick a package and watch it pull up.</p></div>
+  <div class="con-stage" id="conStage">
+    <div class="palace" id="palace" aria-hidden="true"></div>
+    <div class="parade-line" id="paradeLine" aria-hidden="true"></div>
+    <div class="road" aria-hidden="true"><div class="lane"></div></div>
+  </div>
+  <div class="wrap">
+    <div class="con-panel">
+      <div class="con-tabs" id="packRow" role="group" aria-label="Choose a wedding package"></div>
+      <div class="con-body">
+        <div class="con-info" aria-live="polite">
+          <h3 id="packName"></h3>
+          <p id="packLine"></p>
+          <p class="con-price"><b id="packPrice"></b> per day</p>
+          <ul id="packPerks"></ul>
+          <div class="row"><a class="btn big" href="#book">Book this package</a><a class="btn big line" href="#rules">Conditions and rules</a></div>
+        </div>
+        <ul class="roster" id="roster"></ul>
+      </div>
+      <p class="con-note">Sample prices with drivers, flower decoration and fuel for 100 km per car. 18% GST is extra.</p>
+    </div>
+  </div>
+</section>
+<section class="wrap gap"><div class="head"><h2>How it works</h2></div>
+  <ol class="flow"><li><h3>Choose a package</h3><p>Pick the royal package that fits your baraat.</p></li><li><h3>Send the booking form</h3><p>Add the date, city and pickup point.</p></li><li><h3>Get the final quote</h3><p>We confirm the cars and price. Pay the advance to lock the date.</p></li><li><h3>Ride in style</h3><p>Your cars arrive on time at your pickup point.</p></li></ol></section>
+<section class="wrap gap"><div class="banner"><div><h3>Need a bus or traveller for your guests?</h3><p>Force Travellers and mini buses come with a driver. Book them like any other car.</p><a class="btn big" style="margin-top:1.2rem" href="cars.html?category=traveller">See travellers</a></div><img src="assets/fleet/force-traveller-17-seater.webp" alt="White Force Traveller 17-seater" width="900" height="600" loading="lazy"></div></section>
+<section class="wrap gap" id="rules">
+  <div class="head"><h2>Conditions and rules</h2><p>The important points first. Open any rule to read the details.</p></div>
+  <dl class="keyfacts"><div><dt>advance confirms your date</dt><dd>30%</dd></div><div><dt>and 10 hours included per car, per day</dt><dd>100 km</dd></div><div><dt>before the wedding to pay the balance</dt><dd>3 days</dd></div><div><dt>of the advance refunded if you cancel 7 or more days before</dt><dd>90%</dd></div></dl>
+  <div class="rules"><div><h3>Conditions</h3><ol><li>Package prices are sample prices per day, with drivers, fuel for 100 km per car, flower decoration and a bulk discount already included.</li><li>Extra km are charged at ₹18 per km and extra hours at ₹800 per hour, per car. Tolls, parking and state permits are paid by the customer.</li><li>Prices exclude 18% GST. A final quote is sent after we confirm the date, route and cars.</li><li>A 30% advance confirms the booking. The balance is paid at least 3 days before the wedding.</li><li>If a car in the package is not available, we give an equal or better car, never a lower one.</li><li>Want a different mix of cars? Write it in the note and we will make a custom package for you.</li><li>Decoration is flowers and ribbons only. No stickers, paint or items fixed with nails or strong glue.</li></ol></div><div><h3>Rules</h3><details class="fold"><summary>Drivers</summary><p>Every car comes with a verified, licensed driver who follows the convoy leader and the traffic rules.</p></details><details class="fold"><summary>Traffic and safety</summary><p>No overspeeding, racing or stunts. No one sits on the roof or bonnet, or stands out of the sunroof or an open Thar while it is moving. Seat belts are a must. We do not block roads.</p></details><details class="fold"><summary>Firecrackers and weapons</summary><p>No firecrackers, fireworks, sparklers, firearms or aerial firing from or near the vehicles. No drinking by the driver, and no alcohol in a moving car.</p></details><details class="fold"><summary>Route and timing</summary><p>Share the route, stops and times in advance. Waiting beyond the booked hours is charged per hour. Roads must suit the cars, with no off-roading unless agreed.</p></details><details class="fold"><summary>Condition of cars</summary><p>Cars are handed over clean. Damage by passengers or guests (scratches, torn seats, stains) is charged at repair cost. No smoking or food waste inside.</p></details><details class="fold"><summary>Cancellation</summary><p>More than 7 days before: 90% of the advance is refunded. 3 to 7 days: 50%. Less than 3 days: no refund.</p></details><details class="fold"><summary>Insurance</summary><p>All cars are insured. Insurance does not cover rule violations, drunk driving, off-road use or misuse.</p></details></div></div>
+</section><section class="wrap gap end" id="book">
+  <div class="head"><h2>Your booking</h2><p>This is a request. Nothing is charged until we confirm the final quote.</p></div>
+  <div class="order">
+    <div class="panel" id="orderBox"><form class="stack" id="order" novalidate style="gap:2rem">
+      <fieldset class="stack"><legend>Choose your package</legend><div class="packs" id="packs"></div><div class="field"><label class="field"><span>Number of days (1 to 5)</span><input type="number" name="days" min="1" max="5" value="1"></label><p class="err" role="alert"></p></div></fieldset>
+      <fieldset><legend>Your details</legend><div class="two"><div class="field"><label class="field"><span>Full name</span><input type="text" name="name" autocomplete="name"></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>Phone</span><input type="tel" name="phone" autocomplete="tel" placeholder="+91 98765 43210"></label><p class="err" role="alert"></p></div><div class="field all"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="email"></label><p class="err" role="alert"></p></div></div></fieldset>
+      <fieldset><legend>Wedding details</legend><div class="two"><div class="field"><label class="field"><span>Wedding date</span><input type="date" name="date" ></label><p class="err" role="alert"></p></div><div class="field"><label class="field"><span>City</span><input type="text" name="city" ></label><p class="err" role="alert"></p></div><div class="field all"><label class="field"><span>Pickup point</span><input type="text" name="pickup" ></label><p class="err" role="alert"></p></div><div class="field all"><label class="field"><span>Route, timings or changes to the package (optional)</span><textarea name="note" rows="4"></textarea></label><p class="err" role="alert"></p></div></div></fieldset>
+      <div class="tick-box"><label class="tick"><input type="checkbox" name="agree"><span>I have read the <a href="#rules">conditions and rules</a>.</span></label><p class="err" role="alert"></p></div>
+      <button class="btn big" type="submit">Send booking request</button>
+    </form></div>
+    <aside class="panel side"><h3 id="sideName"></h3><p id="sideLine"></p><p class="con-price"><b id="sidePrice"></b> + 18% GST</p><dl class="sum" id="sideSum"></dl>
+      <div class="help"><p>Need help booking? Call us any day, 7 am to 10 pm.</p><p><a href="tel:+918000000000"><b>+91 80000 00000</b></a></p></div></aside>
+  </div>
+</section>
+</main>
+<script>document.body.insertAdjacentHTML('beforeend', Shell.footer())</script>
+<script src="fleet.js?v=20"></script>
+<script src="cars-data.js?v=20"></script>
+<script src="api.js?v=20"></script>
+<script src="core.js?v=21"></script>
+<script src="pages.js?v=28"></script>
+</body>
+</html>

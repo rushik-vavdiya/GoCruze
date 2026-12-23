@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, CarFront, CalendarDays, UserRound, FolderTree, MapPin, FileText,
-  MessageSquare, Users, Plane, ArrowUpRight, LogOut, Menu, X, Inbox, Star,
+  MessageSquare, Users, Plane, Compass, ArrowUpRight, LogOut, Menu, X, Inbox, Star,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.js";
@@ -10,6 +10,7 @@ import LogoMark from "../components/LogoMark.jsx";
 import { APP_NAME } from "../config/app.js";
 import Avatar from "../components/Avatar.jsx";
 import * as messageApi from "../api/message.api.js";
+import * as tripApi from "../api/trip.api.js";
 
 const groups = [
   {
@@ -24,6 +25,7 @@ const groups = [
       { to: "/admin/categories", label: "Categories", icon: FolderTree },
       { to: "/admin/locations", label: "Locations", icon: MapPin },
       { to: "/admin/services", label: "Wedding services", icon: Plane },
+      { to: "/admin/trips", label: "Trips", icon: Compass, badge: "trips" },
     ],
   },
   {
@@ -110,7 +112,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [badges, setBadges] = useState({ messages: 0 });
+  const [badges, setBadges] = useState({ messages: 0, trips: 0 });
 
   useEffect(() => {
     setMenuOpen(false);
@@ -124,10 +126,15 @@ export default function AdminLayout() {
     lastBadgeAt.current = Date.now();
     messageApi
       .getMessageStats()
-      .then((stats) => setBadges({ messages: stats.new }))
+      .then((stats) => setBadges((b) => ({ ...b, messages: stats.new })))
       .catch((err) => {
         if (err?.response?.status === 404) sessionStorage.setItem("gc-no-messages", "1");
       });
+  }, [location.pathname]);
+
+  // Trip bookings waiting for a confirm
+  useEffect(() => {
+    tripApi.getTripStats().then((stats) => setBadges((b) => ({ ...b, trips: stats.pending }))).catch(() => {});
   }, [location.pathname]);
 
   async function handleLogout() {

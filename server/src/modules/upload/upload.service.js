@@ -3,7 +3,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { deleteImage } from "../../config/cloudinary.js";
 import { ApiError } from "../../utils/ApiError.js";
 
-const folders = ["uploads", "cars", "categories", "locations", "drivers", "documents"];
+const folders = ["uploads", "cars", "categories", "locations", "drivers", "documents", "trips"];
 
 const cleanName = (name) =>
   path.parse(name || "").name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

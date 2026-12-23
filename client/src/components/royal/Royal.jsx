@@ -18,16 +18,16 @@ export function Ornament({ className = "" }) {
   );
 }
 
-export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit, gallery, children }) {
+export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit, gallery, compact, full, light, imagePosition = "object-center", children }) {
   return (
     <section className="relative isolate overflow-hidden bg-stone-950 text-white">
       {image && (
         // The photo fills the right side at full brightness and fades into the dark on the left, so the text stays readable.
-        <div className="absolute inset-0 -z-20 lg:left-auto lg:w-[72%] lg:[mask-image:linear-gradient(to_right,transparent,#000_26%)]">
-          <img src={image} srcSet={srcSet} sizes="(min-width: 1024px) 72vw, 100vw" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-center brightness-[1.35] contrast-[1.05] saturate-[1.1]" />
+        <div className={`absolute inset-0 -z-20 ${full ? "" : `lg:left-auto lg:[mask-image:linear-gradient(to_right,transparent,#000_26%)] ${compact ? "lg:w-[52%]" : "lg:w-[72%]"}`}`}>
+          <img src={image} srcSet={srcSet} sizes={full ? "100vw" : compact ? "(min-width: 1024px) 52vw, 100vw" : "(min-width: 1024px) 72vw, 100vw"} alt="" fetchPriority="high" decoding="async" className={`h-full w-full object-cover ${imagePosition} contrast-[1.05] saturate-[1.1] ${full ? "brightness-100" : "brightness-[1.35]"}`} />
         </div>
       )}
-      {image && <div className="absolute inset-0 -z-10 bg-stone-950/45 lg:hidden" />}
+      {image && <div className={`absolute inset-0 -z-10 ${full ? (light ? "bg-gradient-to-r from-stone-950/70 via-stone-950/25 to-transparent to-70%" : "bg-gradient-to-r from-stone-950/80 via-stone-950/40 to-transparent") : "bg-stone-950/45 lg:hidden"}`} />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-stone-950/50 via-transparent to-transparent" />
       {gallery && <div className="absolute -top-32 -right-32 -z-10 size-[34rem] rounded-full bg-amber-500/15 blur-[130px]" />}
       <div className={`mx-auto max-w-[1700px] px-5 sm:px-8 ${gallery ? "grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-14" : "flex min-h-[34rem] flex-col justify-center py-24 sm:py-32 lg:min-h-[40rem]"}`}>
@@ -35,7 +35,7 @@ export function RoyalHero({ eyebrow, title, accent, text, image, srcSet, credit,
         <p className="inline-flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">
           <span className="h-px w-10 bg-amber-400" aria-hidden="true" /> {eyebrow}
         </p>
-        <h1 className="mt-5 max-w-3xl font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">
+        <h1 className={`mt-5 font-display leading-[1.05] tracking-tight ${compact ? "max-w-xl text-4xl sm:text-5xl lg:text-6xl" : "max-w-3xl text-5xl sm:text-7xl"}`}>
           {title} <span className="italic text-amber-400">{accent}</span>
         </h1>
         <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-stone-300">{text}</p>
@@ -149,11 +149,11 @@ export function Steps({ steps }) {
 }
 
 // Booking form shell: one white card with numbered sections, and a sticky summary card beside it.
-export function BookingLayout({ id = "book", children, summary }) {
+export function BookingLayout({ id = "book", children, summary, text = "Fill in three short steps. This is a request, nothing is charged until we confirm the final quote." }) {
   return (
     <section id={id} className="scroll-mt-20 bg-stone-100 py-16 sm:py-24">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
-        <SectionTitle eyebrow="Book now" title="Your booking" text="Fill in three short steps. This is a request, nothing is charged until we confirm the final quote." />
+        <SectionTitle eyebrow="Book now" title="Your booking" text={text} />
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
           <div className="rounded-[2rem] bg-white p-5 shadow-[0_30px_70px_-45px_rgba(28,25,23,0.5)] ring-1 ring-stone-900/5 sm:p-10">{children}</div>
           {summary && <aside className="rounded-[2rem] bg-stone-950 p-7 text-white lg:sticky lg:top-24">{summary}</aside>}
@@ -265,10 +265,18 @@ export function Gallery({ images = [], eyebrow = "Gallery", title = "See it for 
     <section id="gallery" className="scroll-mt-20 bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
         <SectionTitle eyebrow={eyebrow} title={title} text={text} />
-        <div className="mt-12 grid gap-3 sm:gap-4 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(0,15rem))] lg:grid-rows-[repeat(2,minmax(0,18rem))]">
-          {tile(first, 0, "aspect-[16/10] md:col-span-2 md:row-span-2 md:aspect-auto")}
-          {rest.slice(0, 4).map((img, i) => tile(img, i + 1, "aspect-[4/3] md:aspect-auto"))}
-        </div>
+        {rest.length < 4 ? (
+          // Few photos: one wide photo, then the others in a row, so there are no empty gaps.
+          <div className="mt-12 grid gap-3 sm:gap-4">
+            {tile(first, 0, "aspect-[16/9] sm:aspect-[21/9]")}
+            {rest.length > 0 && <div className={`grid gap-3 sm:gap-4 ${rest.length === 1 ? "" : rest.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>{rest.map((img, i) => tile(img, i + 1, "aspect-[4/3]"))}</div>}
+          </div>
+        ) : (
+          <div className="mt-12 grid gap-3 sm:gap-4 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(0,15rem))] lg:grid-rows-[repeat(2,minmax(0,18rem))]">
+            {tile(first, 0, "aspect-[16/10] md:col-span-2 md:row-span-2 md:aspect-auto")}
+            {rest.slice(0, 4).map((img, i) => tile(img, i + 1, "aspect-[4/3] md:aspect-auto"))}
+          </div>
+        )}
         {rest.length > 4 && (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:gap-4">
             {rest.slice(4).map((img, i) => tile(img, i + 5, "aspect-[4/3]"))}
