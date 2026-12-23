@@ -11,6 +11,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     build: {
       target: "es2022",
+      // The CSS minifier drops or reorders `translate` next to `transform`, which moved the helicopter
+      // rotor and the Cars menu on the live site. Gzip still keeps the file small.
+      cssMinify: false,
       chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
