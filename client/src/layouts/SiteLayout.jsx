@@ -3,6 +3,7 @@ import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import ScrollToTop from "../components/layout/ScrollToTop.jsx";
 import AuthModal from "../components/auth/AuthModal.jsx";
+import HelicopterFab from "../components/layout/HelicopterFab.jsx";
 import { lazy, Suspense } from "react";
 
 // The game button is not needed for the first paint, so it loads after the page.
@@ -30,6 +31,7 @@ export default function SiteLayout() {
 
       <Footer />
       <AuthModal />
+      <HelicopterFab />
       <Suspense fallback={null}>
         <GameWidget />
       </Suspense>
