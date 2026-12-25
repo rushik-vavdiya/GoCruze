@@ -33,8 +33,12 @@
   }
 }
 
-html {
-  scrollbar-gutter: stable;
+/* No visible scroll bars anywhere. Everything still scrolls by wheel, touch and keyboard. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
 }
 
 body {

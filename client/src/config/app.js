@@ -1,6 +1,10 @@
 // App name and text shown across the site. Set VITE_APP_NAME in client/.env
 export const APP_NAME = import.meta.env.VITE_APP_NAME || "My App";
 
+// Where the live updates (Socket.IO) connect. Vercel cannot pass such a connection on, so the live website goes straight to the server.
+// On your own computer it is the same address, because Vite passes it on. VITE_LIVE_SERVER in client/.env changes it.
+export const LIVE_SERVER = import.meta.env.VITE_LIVE_SERVER ?? (import.meta.env.PROD ? "https://gocruze.onrender.com" : "");
+
 // Home page copy. Replace with your product's words.
 export const APP_HEADLINE = "A calm, secure home for your account.";
 export const APP_INTRO =

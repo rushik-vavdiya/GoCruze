@@ -1,13 +1,14 @@
 import { useEffect, useId, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as locationApi from "../../api/location.api.js";
+import FormPage, { FormLoadError } from "../../components/admin/FormPage.jsx";
+import More from "../../components/admin/More.jsx";
 import Section from "../../components/admin/Section.jsx";
+import Switch from "../../components/ui/Switch.jsx";
 import PlacePicker from "../../components/admin/PlacePicker.jsx";
 import Input from "../../components/ui/Input.jsx";
 import Select from "../../components/ui/Select.jsx";
-import Button from "../../components/ui/Button.jsx";
 import { PageLoader } from "../../components/Spinner.jsx";
 import { getErrorMessage, getFieldErrors } from "../../utils/errors.js";
 
@@ -102,7 +103,7 @@ export default function LocationForm() {
   async function submit(event) {
     event.preventDefault();
     const found = {};
-    if (!form.name.trim()) found.name = "Name is required";
+    if (!form.name.trim()) found.name = "Please write a name";
     if (!form.place.country) found.country = "Please choose a country";
     if (!form.place.state) found.state = "Please choose a state";
     if (!form.place.city) found.city = "Please choose a city";
@@ -121,7 +122,7 @@ export default function LocationForm() {
     try {
       if (isEdit) await locationApi.updateLocation(id, body);
       else await locationApi.createLocation(body);
-      toast.success(isEdit ? "Location saved" : "Location added");
+      toast.success(isEdit ? "Pickup point saved" : "Pickup point added");
       navigate("/admin/locations");
     } catch (error) {
       const fields = getFieldErrors(error);
@@ -132,54 +133,35 @@ export default function LocationForm() {
     }
   }
 
-  if (loadError) return <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-800">{loadError} <Link to="/admin/locations" className="font-semibold underline">Back to locations</Link></p>;
+  if (loadError) return <FormLoadError back="/admin/locations" backLabel="All pickup points" text={loadError} />;
   if (!form) return <PageLoader />;
 
-  const actions = (
-    <div className="flex gap-2">
-      <Button variant="secondary" onClick={() => navigate("/admin/locations")}>Cancel</Button>
-      <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Add location"}</Button>
-    </div>
-  );
-
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-3xl">
-      <Link to="/admin/locations" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900"><ArrowLeft className="size-3.5" aria-hidden="true" /> Back to locations</Link>
-      <div className="mt-3 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-4xl leading-tight tracking-tight text-stone-900 sm:text-5xl">{isEdit ? "Edit location" : "Add a location"}</h1>
-          <p className="mt-1 text-sm text-stone-500">A branch where customers pick up and return cars. Fields with * are required.</p>
-        </div>
-        {actions}
-      </div>
-
-      <div className="mt-6 space-y-6">
-        <Section title="Name">
-          <Input label="Location name *" value={form.name} onChange={(e) => { setForm((f) => ({ ...f, name: e.target.value })); setErrors((er) => ({ ...er, name: undefined })); }} error={errors.name} placeholder="Pune Hinjewadi" />
-        </Section>
-
-        <Section title="Address">
-          <div className="space-y-4">
-            <PlacePicker value={form.place} onChange={handlePlace} errors={errors} />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <Input label="Pincode" value={form.pincode} onChange={handlePincode} placeholder="411057" inputMode="numeric" autoComplete="off" list={pincodeListId}
-                  hint={lookingUp ? "Finding place..." : pincodeNote || "Type a pincode to fill state and city"} />
-                <datalist id={pincodeListId}>{pincodes.map((item) => <option key={item.pincode} value={item.pincode}>{item.area}</option>)}</datalist>
-              </div>
-              <Select label="Timezone" value={form.timezone} onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))} options={timezones.map((z) => ({ value: z, label: z }))} hint="Set from the country." className="sm:col-span-2" />
-            </div>
+    <FormPage back="/admin/locations" backLabel="All pickup points" title={isEdit ? "Edit pickup point" : "Add a pickup point"}
+      text="An office where customers collect and return cars." onSubmit={submit} saving={saving} saveLabel={isEdit ? "Save changes" : "Add pickup point"}>
+      <Section title="Name and address">
+        <div className="space-y-5">
+          <Input label="Name of this pickup point *" value={form.name} onChange={(e) => { setForm((f) => ({ ...f, name: e.target.value })); setErrors((er) => ({ ...er, name: undefined })); }} error={errors.name} placeholder="Pune Hinjewadi" />
+          <div className="max-w-sm">
+            <Input label="Pincode" value={form.pincode} onChange={handlePincode} placeholder="411057" inputMode="numeric" autoComplete="off" list={pincodeListId}
+              hint={lookingUp ? "Finding the place…" : pincodeNote || "Type the pincode and the state and city fill themselves."} />
+            <datalist id={pincodeListId}>{pincodes.map((item) => <option key={item.pincode} value={item.pincode}>{item.area}</option>)}</datalist>
           </div>
+          <PlacePicker value={form.place} onChange={handlePlace} errors={errors} />
+        </div>
+      </Section>
+
+      {isEdit && (
+        <Section title="Open or closed">
+          <Switch label="Open for bookings" text="Turn it off when this office is closed." checked={form.active} onChange={(active) => setForm((f) => ({ ...f, active }))} />
         </Section>
+      )}
 
-        {isEdit && (
-          <Section title="Status">
-            <label className="flex min-h-11 items-center gap-2.5 text-sm text-stone-700"><input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} className="size-4 accent-stone-900" /> Open for bookings</label>
-          </Section>
-        )}
-      </div>
-
-      <div className="mt-6 flex justify-end border-t border-stone-200 pt-6">{actions}</div>
-    </form>
+      {timezones.length > 1 && (
+        <More text="Chosen for you from the country.">
+          <Select label="Local time" value={form.timezone} onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))} options={timezones.map((z) => ({ value: z, label: z.replaceAll("_", " ") }))} />
+        </More>
+      )}
+    </FormPage>
   );
 }

@@ -1,62 +1,116 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, CarFront, ChevronRight, FileText, Inbox, MapPin, Plus, UserRound,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, CarFront, CheckCheck, Compass, FileSignature, Gauge as Meter, Fuel, FileText, Gem, IdCard, Inbox, Plus, Star, UserRound, UserRoundPlus } from "lucide-react";
 import toast from "react-hot-toast";
 import * as authApi from "../../api/auth.api.js";
+import * as agreementApi from "../../api/agreement.api.js";
+import * as carApi from "../../api/car.api.js";
+import * as documentApi from "../../api/document.api.js";
+import * as messageApi from "../../api/message.api.js";
+import * as reviewApi from "../../api/review.api.js";
+import * as tripApi from "../../api/trip.api.js";
+import * as weddingApi from "../../api/wedding.api.js";
 import { useAuth } from "../../context/AuthContext.js";
+import { Initials, Panel } from "../../components/admin/Detail.jsx";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import { AreaChart, BarChart, Donut, Gauge, Heatmap, compactRupees, rupees } from "../../components/admin/charts.jsx";
+import CarPhoto from "../../components/admin/CarPhoto.jsx";
+import { AreaChart, BarRows, Columns, Donut, DotRows, Gauge, HeatMap, PartList, Pictures, SplitBar, TreeMap, UpDown, compactRupees, rupees } from "../../components/admin/charts.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Skeleton from "../../components/ui/Skeleton.jsx";
+import Tabs from "../../components/ui/Tabs.jsx";
 import { PageLoader } from "../../components/Spinner.jsx";
+import { HelpCalls } from "../../components/admin/TripProof.jsx";
+import { bookingState, openBills, paymentSummary } from "../../utils/format.js";
+import StatusBoard from "../../components/admin/StatusBoard.jsx";
 import { getErrorMessage } from "../../utils/errors.js";
-import { imageUrl } from "../../utils/image.js";
+import { useLive } from "../../live/live.js";
 
+const day = (d, opts) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...opts });
+const utc = { timeZone: "UTC" };
+const All = ({ to, children }) => <Link to={to} className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-bold text-stone-900 underline-offset-4 hover:underline">{children} <ArrowRight className="size-4" aria-hidden="true" /></Link>;
 
-const tile = "min-w-0 rounded-[28px] border border-stone-200/70 bg-white p-6 shadow-[0_1px_2px_rgba(28,25,23,0.04)]";
-const day = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+// One colour for one meaning, on every chart
+const ink = "#16171b", yellow = "#ffb900", green = "#0b7a52", blue = "#1b6cff", red = "#c4161c", grey = "#b4b9c3";
 
-function TileHead({ title, note, to, cta = "View all" }) {
+// Counts the main dashboard request does not have. A part that fails stays null and says so on the page.
+async function loadMore() {
+  const safe = (promise) => promise.catch(() => null);
+  const count = (get, params) => safe(get({ ...params, limit: 1 }).then((r) => r.total));
+  const [agreements, cars, driversYes, driversNo, docsYes, docsNo, read, replied, reviews, trips, weddings] = await Promise.all([
+    safe(agreementApi.getAgreementStats()),
+    safe(carApi.getCars({ all: true }).then((r) => r.items.map((c) => ({ type: c.categoryId?.name || "No car type", place: c.locationId?.name || "No pickup point" })))),
+    count(carApi.getDrivers, { verification: "verified" }),
+    count(carApi.getDrivers, { verification: "rejected" }),
+    count(documentApi.getDocuments, { reviewStatus: "verified" }),
+    count(documentApi.getDocuments, { reviewStatus: "rejected" }),
+    count(messageApi.getMessages, { status: "read" }),
+    count(messageApi.getMessages, { status: "replied" }),
+    safe(reviewApi.getReviews({ status: "published", limit: 100 }).then((r) => ({ average: r.averageRating, total: r.total, stars: [5, 4, 3, 2, 1].map((n) => r.items.filter((x) => Math.round(x.rating) === n).length) }))),
+    safe(tripApi.getTripStats()),
+    safe(weddingApi.getWeddingStats()),
+  ]);
+  return { agreements, cars, driversYes, driversNo, docsYes, docsNo, read, replied, reviews, trips, weddings };
+}
+
+// Shows its children once the numbers are here: undefined = still loading, null = did not load
+function Ready({ when, children }) {
+  if (when.some((x) => x === null)) return <p className="text-sm text-stone-600">This could not be loaded. Reload the page to try again.</p>;
+  if (when.some((x) => x === undefined)) return <Skeleton className="h-32 w-full" />;
+  return children();
+}
+
+// How many times each name appears, most first. Everything after the first `max` is added together.
+function tally(list, max = 6) {
+  const all = Object.entries(list.reduce((t, name) => ({ ...t, [name]: (t[name] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }));
+  if (all.length <= max) return all;
+  return [...all.slice(0, max - 1), { label: "All others", value: all.slice(max - 1).reduce((t, x) => t + x.value, 0) }];
+}
+
+function Group({ title, children }) {
+  return <section className="pt-5"><h2 className="mb-3 text-[1.6rem] leading-tight text-stone-900">{title}</h2>{children}</section>;
+}
+
+// One booking as a line: photo, car, customer, and something on the right
+function BookingLine({ booking: b, children }) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold text-stone-900">{title}</h2>
-        {note && <p className="mt-0.5 text-xs text-stone-500">{note}</p>}
-      </div>
-      {to && <Link to={to} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-stone-100 px-4 text-xs font-medium text-stone-700 sm:min-h-8 sm:px-3 transition hover:bg-stone-200">{cta} <ArrowRight className="size-3" aria-hidden="true" /></Link>}
-    </div>
+    <li>
+      <Link to={`/admin/bookings/${b._id}`} className="-mx-2 flex items-center gap-4 rounded-xl px-2 py-3 transition-colors hover:bg-amber-50">
+        <CarPhoto src={b.carId?.images?.[0]?.url} className="w-24" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-stone-900">{b.carId?.displayName || "Car removed"}</span>
+          <span className="block truncate text-xs text-stone-600">{b.userId?.name || "Customer"}</span>
+        </span>
+        {children}
+      </Link>
+    </li>
   );
 }
 
-function Delta({ value }) {
-  if (value === null || value === undefined) return null;
-  const up = value >= 0;
-  return (
-    <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold ${up ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"}`}>
-      {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{Math.abs(value)}%
-    </span>
-  );
-}
-
+// Admin home: what needs doing first, then the main numbers, then charts for bookings, cars, people and the website.
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [cars, setCars] = useState([]);
-  const [userStats, setUserStats] = useState(null);
-  const [pendingDrivers, setPendingDrivers] = useState([]);
-  const [pendingDocuments, setPendingDocuments] = useState([]);
+  const [pendingDrivers, setPendingDrivers] = useState(0);
+  const [pendingDocuments, setPendingDocuments] = useState(0);
+  const [userStats, setUserStats] = useState();
+  const [drivers, setDrivers] = useState([]);
+  const [more, setMore] = useState({});
   const [bookings, setBookings] = useState([]);
   const [messages, setMessages] = useState({ items: [], total: 0 });
   const [range, setRange] = useState("30");
   const [loading, setLoading] = useState(true);
+  const [round, setRound] = useState(0); // one more each time something changed
+  useLive(["bookings", "trips", "weddings", "messages", "documents", "drivers"], () => setRound((n) => n + 1));
 
   useEffect(() => {
     let alive = true;
     const apply = (d) => {
       setCars(d.cars || []);
-      setUserStats(d.userStats || null);
-      setPendingDrivers(new Array(d.pendingDrivers || 0));
-      setPendingDocuments(new Array(d.pendingDocuments || 0));
+      setPendingDrivers(d.pendingDrivers || 0);
+      setPendingDocuments(d.pendingDocuments || 0);
       setBookings(d.bookings || []);
+      setUserStats(d.userStats);
+      setDrivers(d.drivers || []);
       if (d.messages) setMessages(d.messages);
     };
 
@@ -73,11 +127,13 @@ export default function AdminDashboard() {
         apply(d);
         try { sessionStorage.setItem("gc-admin-dashboard", JSON.stringify(d)); } catch { /* too big: skip */ }
       })
-      .catch((error) => { if (alive) toast.error(getErrorMessage(error)); })
+      .catch((error) => { if (alive && !round) toast.error(getErrorMessage(error)); })
       .finally(() => { if (alive) setLoading(false); });
 
+    loadMore().then((r) => { if (alive) setMore(r); });
+
     return () => { alive = false; };
-  }, []);
+  }, [round]);
 
   if (loading) return <PageLoader />;
 
@@ -89,15 +145,14 @@ export default function AdminDashboard() {
   const monthStart = (o) => new Date(today.getFullYear(), today.getMonth() + o, 1);
   const inMonth = (list, o) => list.filter((b) => { const t = new Date(b.createdAt); return t >= monthStart(o) && t < monthStart(o + 1); });
   const sum = (list) => list.reduce((t, b) => t + money(b), 0);
-  const change = (now, before) => (before ? Math.round(((now - before) / before) * 100) : null);
-  const countCars = (st) => cars.filter((c) => c.status === st).length;
 
   const revenueNow = sum(inMonth(counted, 0));
   const revenuePrev = sum(inMonth(counted, -1));
-  const bookingsNow = inMonth(bookings, 0).length;
-  const bookingsPrev = inMonth(bookings, -1).length;
-  const average = counted.length ? Math.round(sum(counted) / counted.length) : 0;
-  const upcoming = bookings.filter((b) => b.status === "confirmed" && startOfDay(new Date(b.startDate)) >= today).length;
+  const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
+  const todayKey = dayKey(new Date(today.getTime() - today.getTimezoneOffset() * 60000));
+  const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const pickups = confirmed.filter((b) => dayKey(b.startDate) >= todayKey).sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+  const onRoad = new Set(confirmed.filter((b) => dayKey(b.startDate) <= todayKey && dayKey(b.endDate) >= todayKey).map((b) => String(b.carId?._id || b.carId)));
 
   const days = Number(range);
   const trend = Array.from({ length: days }, (_, i) => {
@@ -110,255 +165,283 @@ export default function AdminDashboard() {
   });
   const trendTotal = trend.reduce((t, d) => t + d.value, 0);
 
-  const months = Array.from({ length: 6 }, (_, i) => ({ label: monthStart(i - 5).toLocaleDateString("en-IN", { month: "short" }), value: sum(inMonth(counted, i - 5)) }));
+  const months = Array.from({ length: 6 }, (_, i) => ({
+    label: monthStart(i - 5).toLocaleDateString("en-IN", { month: "short" }),
+    value: sum(inMonth(counted, i - 5)),
+  }));
 
-  // 12 weeks of booking activity, weeks start on Monday
-  const weeks = 12;
-  const first = new Date(today);
-  first.setDate(first.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7);
-  const heat = Array.from({ length: weeks * 7 }, (_, i) => {
-    const d = new Date(first);
-    d.setDate(d.getDate() + i);
-    const next = new Date(d);
-    next.setDate(next.getDate() + 1);
-    const value = bookings.filter((b) => { const t = new Date(b.createdAt); return t >= d && t < next; }).length;
-    return { label: day(d), value, blank: d > today };
+  // Cars going out and coming back, today and the six days after
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${todayKey}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    const key = dayKey(d);
+    return { label: i ? d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", ...utc }) : "Today", up: confirmed.filter((b) => dayKey(b.startDate) === key).length, down: confirmed.filter((b) => dayKey(b.endDate) === key).length };
   });
-  const heatTotal = heat.reduce((t, d) => t + d.value, 0);
-
-  // Cars out on the road today
-  const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
-  const todayKey = dayKey(new Date(today.getTime() - today.getTimezoneOffset() * 60000));
-  const onRoad = new Set(bookings.filter((b) => b.status === "confirmed" && dayKey(b.startDate) <= todayKey && dayKey(b.endDate) >= todayKey).map((b) => String(b.carId?._id || b.carId))).size;
-  const utilisation = cars.length ? Math.round((onRoad / cars.length) * 100) : 0;
-
-  const statusCount = (st) => bookings.filter((b) => b.status === st).length;
-
-  const byCar = {};
+// Pickups on each weekday, for this month and the five before it
+  const busy = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => ({ label, values: [0, 0, 0, 0, 0, 0] }));
   counted.forEach((b) => {
-    const key = b.carId?.displayName || "Removed car";
-    byCar[key] = byCar[key] || { count: 0, paise: 0, image: b.carId?.images?.[0]?.url, plate: b.carId?.registration };
-    byCar[key].count += 1;
-    byCar[key].paise += money(b);
+    const d = new Date(b.startDate);
+    const ago = (today.getFullYear() - d.getUTCFullYear()) * 12 + today.getMonth() - d.getUTCMonth();
+    if (ago >= 0 && ago < 6) busy[(d.getUTCDay() + 6) % 7].values[5 - ago] += 1;
   });
-  const topCars = Object.entries(byCar).sort((a, b) => b[1].count - a[1].count).slice(0, 4);
-  const topMax = Math.max(...topCars.map(([, v]) => v.count), 1);
+
+  // Adds up bookings and money for every car or customer
+  const addUp = (idOf, infoOf) => Object.values(counted.reduce((t, b) => {
+    const id = idOf(b);
+    if (!id) return t;
+    t[id] = t[id] || { ...infoOf(b), count: 0, paise: 0 };
+    t[id].count += 1;
+    t[id].paise += money(b);
+    return t;
+  }, {}));
+  const times = (n) => `${n} ${n === 1 ? "booking" : "bookings"}`;
+  const topCars = addUp((b) => b.carId?._id, (b) => ({ label: b.carId.displayName, image: b.carId.images?.[0]?.url })).sort((a, b) => b.count - a.count || b.paise - a.paise).slice(0, 5);
+  const topCustomers = addUp((b) => b.userId?._id, (b) => ({ id: b.userId._id, label: b.userId.name })).sort((a, b) => b.paise - a.paise).slice(0, 5);
+
+  // Every car is in exactly one of these four groups
+  const carNow = { out: 0, free: 0, service: 0, off: 0 };
+  cars.forEach((c) => {
+    if (onRoad.has(String(c._id))) carNow.out += 1;
+    else if (c.availability === "in_service" || c.status === "maintenance") carNow.service += 1;
+    else if ((c.availability && c.availability !== "available") || c.status !== "available") carNow.off += 1;
+    else carNow.free += 1;
+  });
+  const byStatus = (status) => bookings.filter((b) => bookingState(b) === status).length;
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const attention = [
-    { icon: Inbox, label: "New messages", count: messages.total, to: "/admin/messages?status=new" },
-    { icon: UserRound, label: "Driver applications", count: pendingDrivers.length, to: "/admin/drivers?verification=pending" },
-    { icon: FileText, label: "Documents to review", count: pendingDocuments.length, to: "/admin/documents?status=pending" },
-    { icon: CalendarDays, label: "Upcoming pickups", count: upcoming, to: "/admin/bookings?status=confirmed" },
+  const todo = [
+    { icon: Meter, one: "ride waits for your OK to start", many: "rides wait for your OK to start", none: "No start photos to check", count: byStatus("start"), to: "/admin/bookings?status=start" },
+    { icon: CheckCheck, one: "finished trip to agree to", many: "finished trips to agree to", none: "No finished trips to check", count: bookings.filter((b) => bookingState(b) === "checking" && b.finishByAdmin !== "yes").length, to: "/admin/bookings?status=checking" },
+    { icon: CheckCheck, one: "car comes back", many: "cars come back", none: "No car waits for you", count: byStatus("returning"), to: "/admin/bookings?status=returning" },
+    { icon: IdCard, one: "self drive with papers to check", many: "self drives with papers to check", none: "No licence or ID to check", count: byStatus("papers"), to: "/admin/bookings?status=papers" },
+    { icon: UserRoundPlus, one: "car nobody brings yet", many: "cars nobody brings yet", none: "Every self drive car has a driver to bring it", count: byStatus("bring"), to: "/admin/bookings?status=bring" },
+    { icon: UserRoundPlus, one: "booking needs a driver", many: "bookings need a driver", none: "Every booking has a driver", count: byStatus("waiting"), to: "/admin/bookings?status=waiting" },
+    { icon: Meter, one: "trip with proof that does not fit", many: "trips with proof that does not fit", none: "All proof fits together", count: bookings.filter((b) => b.proofWrong).length, to: "/admin/bookings?status=proof" },
+    { icon: Fuel, one: "fuel bill to check", many: "fuel bills to check", none: "No fuel bills to check", count: bookings.reduce((n, b) => n + openBills(b).length, 0), to: "/admin/bookings?status=fuel" },
+    { icon: FileSignature, one: "agreement waits for the customer's signature", many: "agreements wait for the customer's signature", none: "No signatures to collect", count: more.agreements?.issued || 0, to: "/admin/agreements?status=issued" },
+    { icon: Inbox, one: "message to answer", many: "messages to answer", none: "No new messages", count: messages.total, to: "/admin/messages?status=new" },
+    { icon: FileText, one: "document to check", many: "documents to check", none: "No documents to check", count: pendingDocuments, to: "/admin/documents?status=pending" },
+    { icon: IdCard, one: "driver to approve", many: "drivers to approve", none: "No drivers to approve", count: pendingDrivers, to: "/admin/drivers?verification=pending" },
+    { icon: Compass, one: "trip booking to confirm", many: "trip bookings to confirm", none: "No trip bookings to confirm", count: more.trips?.pending || 0, to: "/admin/trip-bookings?status=pending" },
+    { icon: Gem, one: "wedding booking to confirm", many: "wedding bookings to confirm", none: "No wedding bookings to confirm", count: more.weddings?.pending || 0, to: "/admin/weddings?status=pending" },
+  ];
+  const waiting = todo.reduce((t, x) => t + x.count, 0);
+  const numbers = [
+    { label: "Booked this month", value: rupees(revenueNow), note: `${rupees(revenuePrev)} last month` },
+    { label: "New bookings this month", value: inMonth(bookings, 0).length, note: `${inMonth(bookings, -1).length} last month` },
+    { label: "Cars out today", value: onRoad.size, note: `of ${cars.length} cars` },
+    { label: "Pickups coming up", value: pickups.length, note: pickups[0] ? `next on ${day(pickups[0].startDate, utc)}` : "none planned" },
+    { label: "Money received", value: rupees(bookings.reduce((t, b) => t + paymentSummary(b).paid, 0) / 1), note: "cash and online" },
+    { label: "Still to be paid", value: rupees(counted.reduce((t, b) => t + paymentSummary(b).balance, 0)), note: "on car bookings" },
+    { label: "Booked since the start", value: rupees(sum(counted)), note: times(counted.length) },
+    { label: "One booking is worth", value: counted.length ? rupees(sum(counted) / counted.length) : "–", note: "on average" },
+    { label: "Customers", value: userStats?.users ?? "–", note: userStats?.blocked ? `${userStats.blocked} accounts blocked` : "no one is blocked" },
+    { label: "Review stars", value: more.reviews?.total ? more.reviews.average : "–", note: more.reviews ? `out of 5, from ${more.reviews.total} ${more.reviews.total === 1 ? "review" : "reviews"}` : "" },
   ];
 
   return (
-    <div className="space-y-5">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-[32px] bg-stone-950 text-white">
-        <div className="pointer-events-none absolute -top-40 -right-32 size-[34rem] rounded-full bg-amber-400/20 blur-[100px]" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-52 -left-24 size-[28rem] rounded-full bg-orange-500/10 blur-[100px]" aria-hidden="true" />
-        <div className="relative grid gap-8 p-6 sm:p-10 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-14">
-          <div className="flex flex-col">
-            <p className="text-xs font-medium tracking-[0.18em] text-amber-400 uppercase">
-              {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
-            </p>
-            <h1 className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">{greeting}, {user?.name?.split(" ")[0] || "there"}.</h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-stone-400">
-              {upcoming} {upcoming === 1 ? "pickup is" : "pickups are"} coming up and {attention[0].count + attention[1].count + attention[2].count} {attention[0].count + attention[1].count + attention[2].count === 1 ? "item needs" : "items need"} your attention.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <Link to="/admin/cars/new" className="inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-medium text-stone-900 transition hover:bg-amber-300"><Plus className="size-4" />Add car</Link>
-              <Link to="/admin/bookings" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-sm font-medium text-white transition hover:bg-white/15">Bookings</Link>
-              <Link to="/admin/messages" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-sm font-medium text-white transition hover:bg-white/15">Inbox{messages.total > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs">{messages.total}</span>}</Link>
-            </div>
-
-            <dl className="mt-auto grid grid-cols-3 gap-4 border-t border-white/10 pt-6 sm:mt-10">
-              {[
-                ["This month", compactRupees(revenueNow), change(revenueNow, revenuePrev)],
-                ["Bookings", bookingsNow, change(bookingsNow, bookingsPrev)],
-                ["Avg. booking", compactRupees(average), null],
-              ].map(([label, value, delta]) => (
-                <div key={label}>
-                  <dt className="text-xs text-stone-500">{label}</dt>
-                  <dd className="mt-1 font-display text-2xl sm:text-3xl">{value}</dd>
-                  <div className="mt-1.5 h-5"><Delta value={delta} /></div>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="min-w-0 rounded-3xl bg-white/[0.04] p-5 ring-1 ring-white/10 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-stone-400">Revenue · last {days} days</p>
-                <p className="mt-1 font-display text-4xl break-words sm:text-5xl">{rupees(trendTotal)}</p>
-              </div>
-              <div className="flex rounded-full bg-white/10 p-1" role="group" aria-label="Time range">
-                {["7", "30", "90"].map((r) => (
-                  <button key={r} type="button" onClick={() => setRange(r)} aria-pressed={range === r} className={`min-h-11 rounded-full px-4 text-xs font-medium transition sm:min-h-8 ${range === r ? "bg-amber-400 text-stone-900" : "text-stone-300 hover:text-white"}`}>{r}d</button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-6"><AreaChart dark height={230} data={trend} format={(v, axis) => (axis ? compactRupees(v) : rupees(v))} /></div>
-          </div>
+    <div className="space-y-3 sm:space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-3xl bg-amber-400 p-5 text-stone-900 sm:p-8">
+        <div>
+          <h1 className="text-[2rem] leading-tight sm:text-[2.9rem]">{greeting}, {user?.name?.split(" ")[0] || "there"}</h1>
+          <p className="mt-1 text-base">{waiting ? `${waiting} ${waiting === 1 ? "thing is" : "things are"} waiting for you today.` : "Nothing is waiting for you today."}</p>
         </div>
-      </section>
+        <div className="flex w-full gap-2.5 max-sm:*:grow max-sm:*:!px-3 sm:w-auto">
+          <Button to="/admin/bookings" size="lg" className="hover:!border-white hover:!bg-white"><CalendarDays className="size-5" aria-hidden="true" /> Bookings</Button>
+          <Button to="/admin/cars/new" size="lg" variant="secondary" className="!bg-transparent hover:!bg-stone-900"><Plus className="size-5" aria-hidden="true" /> Add car</Button>
+        </div>
+      </header>
 
-      {/* Bento row 1 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className={`${tile} lg:col-span-4`}>
-          <TileHead title="Fleet on the road" note="Cars booked today" to="/admin/cars" cta="Fleet" />
-          <Gauge value={utilisation} label="Fleet utilisation" sub={`${onRoad} of ${cars.length} cars out`} />
-          <dl className="mt-6 grid grid-cols-4 gap-2 border-t border-stone-100 pt-5 text-center">
-            {[["available", "Ready", "bg-emerald-500"], ["maintenance", "Service", "bg-amber-500"], ["unavailable", "Off", "bg-stone-400"], ["retired", "Retired", "bg-red-500"]].map(([k, l, c]) => (
-              <div key={k}>
-                <dd className="font-display text-2xl text-stone-900">{countCars(k)}</dd>
-                <dt className="mt-0.5 flex items-center justify-center gap-1 text-xs text-stone-500"><span className={`size-1.5 rounded-full ${c}`} />{l}</dt>
-              </div>
-            ))}
-          </dl>
-        </section>
+      <HelpCalls />
 
-        <section className={`${tile} lg:col-span-4`}>
-          <TileHead title="Booking status" note={`${bookings.length} bookings in total`} to="/admin/bookings" />
-          <Donut
-            centerLabel="bookings"
-            segments={[
-              { label: "Confirmed", value: statusCount("confirmed"), color: "#f59e0b" },
-              { label: "Completed", value: statusCount("completed"), color: "#10b981" },
-              { label: "Cancelled", value: statusCount("cancelled"), color: "#d6d3d1" },
-            ]}
-          />
-        </section>
+      {waiting > 0 && (
+        <ul aria-label="To do" className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
+          {todo.filter((x) => x.count > 0).map(({ icon: Icon, one, many, count, to }) => (
+            <li key={one}>
+              <Link to={to} className="flex h-full items-center gap-4 rounded-2xl bg-white p-3.5 text-stone-900 transition-colors hover:bg-amber-100 sm:p-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-stone-900 text-amber-400"><Icon className="size-5" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1 text-sm leading-tight font-bold">{count === 1 ? one : many}</span>
+                <span className="font-display text-3xl leading-none tabular-nums">{count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
-        <section className={`${tile} lg:col-span-4`}>
-          <TileHead title="Needs your attention" note="Jump straight to the work" />
-          <ul className="space-y-2">
-            {attention.map(({ icon: Icon, label, count, to }) => (
-              <li key={label}>
-                <Link to={to} className="group flex items-center gap-3.5 rounded-2xl bg-stone-50 p-3.5 transition hover:bg-amber-50">
-                  <span className={`grid size-10 place-items-center rounded-xl ${count ? "bg-stone-900 text-amber-400" : "bg-white text-stone-400"}`}><Icon className="size-[18px]" aria-hidden="true" /></span>
-                  <span className="flex-1 text-sm font-medium text-stone-800">{label}</span>
-                  <span className={`font-display text-2xl ${count ? "text-stone-900" : "text-stone-300"}`}>{count}</span>
-                  <ChevronRight className="size-4 text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-stone-600" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      {/* Bento row 2 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className={`${tile} lg:col-span-5`}>
-          <TileHead title="Revenue by month" note="Last 6 months · current month highlighted" />
-          <BarChart data={months} format={compactRupees} height={210} />
-        </section>
-
-        <section className={`${tile} lg:col-span-7`}>
-          <TileHead title="Booking activity" note={`${heatTotal} bookings made in the last 12 weeks`} />
-          <Heatmap days={heat} />
-        </section>
-      </div>
-
-      {/* Bento row 3 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className={`${tile} lg:col-span-5`}>
-          <TileHead title="Top performing cars" note="By number of bookings" to="/admin/cars" cta="Cars" />
-          {topCars.length === 0 ? (
-            <p className="text-sm text-stone-500">No bookings yet.</p>
-          ) : (
-            <ul className="space-y-5">
-              {topCars.map(([name, v], i) => (
-                <li key={name} className="flex items-center gap-4">
-                  <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-2xl bg-stone-100">
-                    {v.image && <img src={imageUrl(v.image, 200)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
-                    <span className="absolute top-1 left-1 grid size-5 place-items-center rounded-full bg-stone-900/80 text-xs font-semibold text-white">{i + 1}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="truncate text-sm font-semibold text-stone-900">{name}</p>
-                      <p className="shrink-0 text-xs text-stone-500">{compactRupees(v.paise)}</p>
-                    </div>
-                    <div className="mt-2 h-1.5 rounded-full bg-stone-100"><div className="h-1.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-500" style={{ width: `${(v.count / topMax) * 100}%` }} /></div>
-                    <p className="mt-1.5 text-xs text-stone-500">{v.count} {v.count === 1 ? "booking" : "bookings"}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className={`${tile} lg:col-span-7`}>
-          <TileHead title="Latest bookings" note="Newest first" to="/admin/bookings" />
-          {bookings.length === 0 ? (
-            <p className="text-sm text-stone-500">No bookings yet.</p>
-          ) : (
-            <ul className="-mx-2 divide-y divide-stone-100">
-              {bookings.slice(0, 6).map((b) => (
-                <li key={b._id}>
-                  <Link to={`/admin/bookings/${b._id}`} className="flex items-center gap-4 rounded-2xl px-2 py-3 transition hover:bg-stone-50">
-                    <div className="h-11 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-100">
-                      {b.carId?.images?.[0] && <img src={imageUrl(b.carId.images[0].url, 160)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-stone-900">{b.carId?.displayName || "Removed car"}</p>
-                      <p className="truncate text-xs text-stone-500">{b.userId?.name || "Customer"} · {new Date(b.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })} – {new Date(b.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}</p>
-                    </div>
-                    <span className="hidden text-sm font-semibold text-stone-900 tabular-nums sm:block">{rupees(money(b))}</span>
-                    <StatusBadge status={b.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      {/* Bento row 4 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className={`${tile} lg:col-span-6`}>
-          <TileHead title="Unread messages" note="From the Contact page" to="/admin/messages" cta="Inbox" />
-          {messages.items.length === 0 ? (
-            <p className="rounded-2xl bg-stone-50 p-5 text-sm text-stone-500">You are all caught up.</p>
-          ) : (
-            <ul className="space-y-2">
-              {messages.items.map((m) => (
-                <li key={m._id}>
-                  <Link to={`/admin/messages?open=${m._id}`} className="flex items-center gap-3.5 rounded-2xl bg-stone-50 p-3.5 transition hover:bg-amber-50">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-stone-900 text-sm font-semibold text-amber-400">{m.name?.[0]?.toUpperCase() || "?"}</span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-stone-900">{m.name} <span className="font-normal text-stone-400">· {m.topic}</span></p>
-                      <p className="truncate text-xs text-stone-500">{m.message}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className={`${tile} lg:col-span-6`}>
-          <TileHead title="Community" note={`${userStats?.total ?? 0} accounts in total`} to="/admin/users" cta="Users" />
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              [CarFront, "Cars", cars.length],
-              [UserRound, "Customers", userStats?.users ?? 0],
-              [MapPin, "Drivers pending", pendingDrivers.length],
-              [FileText, "Docs pending", pendingDocuments.length],
-            ].map(([Icon, label, value]) => (
-              <div key={label} className="rounded-2xl bg-stone-50 p-4">
-                <Icon className="size-5 text-amber-600" aria-hidden="true" />
-                <p className="mt-4 font-display text-4xl text-stone-900">{value}</p>
-                <p className="text-xs text-stone-500">{label}</p>
-              </div>
-            ))}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-3xl bg-white p-4 pt-5 sm:p-7 xl:grid-cols-4">
+        {numbers.map(({ label, value, note }) => (
+          <div key={label} className="flex flex-col">
+            <dt className="text-sm text-stone-600">{label}</dt>
+            <dd className="mt-0.5 font-display text-[1.7rem] leading-tight text-stone-900 tabular-nums sm:text-[2.1rem]">{value}</dd>
+            <dd className="text-xs text-stone-500">{note}</dd>
           </div>
-        </section>
+        ))}
+      </dl>
+
+      <div className="grid grid-cols-1 items-start gap-3 sm:gap-4 xl:grid-cols-2">
+        <Panel title="Next pickups" aside={<All to="/admin/bookings?sort=startDate">See all</All>}>
+          {pickups.length === 0 ? <p className="text-sm text-stone-600">No pickups are planned.</p> : (
+            <ul className="divide-y divide-stone-200">
+              {pickups.slice(0, 5).map((b) => (
+                <BookingLine key={b._id} booking={b}>
+                  <span className={`shrink-0 rounded-md px-2.5 pt-1 pb-0.5 text-sm font-bold ${dayKey(b.startDate) === todayKey ? "bg-amber-400 text-stone-900" : "bg-stone-100 text-stone-900"}`}>{dayKey(b.startDate) === todayKey ? "Today" : day(b.startDate, utc)}</span>
+                </BookingLine>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Newest bookings" aside={<All to="/admin/bookings">See all</All>}>
+          {bookings.length === 0 ? <p className="text-sm text-stone-600">No bookings yet.</p> : (
+            <ul className="divide-y divide-stone-200">
+              {bookings.slice(0, 5).map((b) => (
+                <BookingLine key={b._id} booking={b}>
+                  <span className="flex shrink-0 flex-col items-end gap-1"><span className="text-sm font-bold text-stone-900 tabular-nums">{rupees(money(b))}</span><StatusBadge status={bookingState(b)} /></span>
+                </BookingLine>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
+
+      <Group title="Status of everything">
+        <StatusBoard bookings={bookings} drivers={drivers} trips={more.trips} weddings={more.weddings} agreements={more.agreements} />
+      </Group>
+
+      <Group title="Bookings and money">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
+          <Panel title="Money from bookings, day by day" description={`${rupees(trendTotal)} booked in the last ${days} days. Cancelled bookings are not counted.`} className="xl:col-span-2">
+            <Tabs label="How many days" value={range} onChange={setRange} className="mb-5 !bg-stone-100" tabs={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
+            <AreaChart label="Money booked for each day" height={240} data={trend} format={(v, axis) => (axis ? compactRupees(v) : rupees(v))} />
+          </Panel>
+          <Panel title="All bookings" description="Since the start">
+            <Donut text="bookings" parts={[
+              { label: "Needs a driver", value: byStatus("waiting"), color: yellow, to: "/admin/bookings?status=waiting" },
+              { label: "Confirmed", value: byStatus("confirmed"), color: green, to: "/admin/bookings?status=confirmed" },
+              { label: "On the road", value: byStatus("running") + byStatus("checking"), color: ink, to: "/admin/bookings?status=running" },
+              { label: "Completed", value: byStatus("completed"), color: blue, to: "/admin/bookings?status=completed" },
+              { label: "Cancelled", value: byStatus("cancelled"), color: grey, to: "/admin/bookings?status=cancelled" },
+            ]} />
+          </Panel>
+          <Panel title="Money, month by month" description="The last 6 months">
+            <Columns data={months} format={compactRupees} now={5} />
+          </Panel>
+          <Panel title="Next 7 days" description="Cars going out and coming back">
+            <UpDown data={week} up={{ name: "Going out", color: yellow }} down={{ name: "Coming back", color: ink }} />
+          </Panel>
+          <Panel title="Busiest pickup days" description="Number of pickups. A darker square is a busier day.">
+            <HeatMap rows={busy} columns={months.map((m) => m.label)} />
+          </Panel>
+        </div>
+      </Group>
+
+      <Group title="Cars">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-3">
+          <Panel title="Your cars today" description={`${cars.length} cars in total`} aside={<All to="/admin/cars">All cars</All>}>
+            <Pictures icon={CarFront} one="cars" parts={[
+              { label: "Out with a customer", value: carNow.out, color: yellow, dark: true },
+              { label: "Free to book", value: carNow.free, color: green },
+              { label: "In service", value: carNow.service, color: blue },
+              { label: "Not available", value: carNow.off, color: grey, dark: true },
+            ]} />
+          </Panel>
+          <Panel title="Cars of each type" description="A bigger tile means more cars" aside={<All to="/admin/categories">Car types</All>}>
+            <Ready when={[more.cars]}>{() => (more.cars.length ? <TreeMap items={tally(more.cars.map((c) => c.type), 7)} /> : <p className="text-sm text-stone-600">No cars yet.</p>)}</Ready>
+          </Panel>
+          <Panel title="Cars at each pickup point" aside={<All to="/admin/locations">Points</All>}>
+            <Ready when={[more.cars]}>{() => (more.cars.length ? <DotRows rows={tally(more.cars.map((c) => c.place), 5)} /> : <p className="text-sm text-stone-600">No cars yet.</p>)}</Ready>
+          </Panel>
+          <Panel title="Most booked cars" className="xl:col-span-2">
+            <BarRows empty="No bookings yet." rows={topCars.map((c) => ({ label: c.label, value: c.count, text: times(c.count), note: `${rupees(c.paise)} booked`, media: <CarPhoto src={c.image} className="w-24 sm:w-28" /> }))} />
+          </Panel>
+          <Panel title="Best customers" description="By money booked">
+            {topCustomers.length === 0 ? <p className="text-sm text-stone-600">No bookings yet.</p> : (
+              <ol className="divide-y divide-stone-200">
+                {topCustomers.map((c, i) => (
+                  <li key={c.id} className="flex items-center gap-3 py-3 text-sm">
+                    <span className="w-5 shrink-0 font-display text-xl text-stone-900">{i + 1}</span>
+                    <Initials name={c.label} className="size-11 text-sm" />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-bold text-stone-900">{c.label}</span><span className="block text-xs text-stone-600">{times(c.count)}</span></span>
+                    <span className="shrink-0 font-bold text-stone-900 tabular-nums">{rupees(c.paise)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </div>
+      </Group>
+
+      <Group title="People and website">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Panel title="Accounts" aside={<All to="/admin/users">Open</All>}>
+            <Ready when={[userStats]}>{() => <Donut text="accounts" middle={userStats.total} parts={[
+              { label: "Customers", value: userStats.users || 0, color: yellow, to: "/admin/users?role=user" },
+              { label: "Drivers", value: userStats.drivers || 0, color: blue, to: "/admin/users?role=driver" },
+              { label: "Admins", value: userStats.admins || 0, color: ink, to: "/admin/users?role=admin" },
+            ]} />}</Ready>
+          </Panel>
+          <Panel title="Drivers" aside={<All to="/admin/drivers">Open</All>}>
+            <Ready when={[more.driversYes, more.driversNo]}>{() => <Pictures icon={UserRound} one="drivers" parts={[
+              { label: "Waiting for you", value: pendingDrivers, color: yellow, dark: true, to: "/admin/drivers?verification=pending" },
+              { label: "Approved", value: more.driversYes, color: green, to: "/admin/drivers?verification=verified" },
+              { label: "Rejected", value: more.driversNo, color: red, to: "/admin/drivers?verification=rejected" },
+            ]} />}</Ready>
+          </Panel>
+          <Panel title="Documents" aside={<All to="/admin/documents">Open</All>}>
+            <Ready when={[more.docsYes, more.docsNo]}>{() => <SplitBar parts={[
+              { label: "Waiting for you", value: pendingDocuments, color: yellow, to: "/admin/documents?status=pending" },
+              { label: "Approved", value: more.docsYes, color: green, to: "/admin/documents?status=verified" },
+              { label: "Rejected", value: more.docsNo, color: red, to: "/admin/documents?status=rejected" },
+            ]} />}</Ready>
+          </Panel>
+          <Panel title="Messages" aside={<All to="/admin/messages">Open</All>}>
+            <Ready when={[more.read, more.replied]}>{() => (
+              <>
+                <Gauge color={green} value={more.replied} total={messages.total + more.read + more.replied} text="answered" />
+                <PartList parts={[
+              { label: "Not read", value: messages.total, color: yellow, to: "/admin/messages?status=new" },
+              { label: "Read, no answer yet", value: more.read, color: grey, to: "/admin/messages?status=read" },
+              { label: "Answered", value: more.replied, color: green, to: "/admin/messages?status=replied" },
+           ]} />
+              </>
+            )}</Ready>
+          </Panel>
+          <Panel title="Group trips" aside={<All to="/admin/trips">Open</All>}>
+            <Ready when={[more.trips]}>{() => (
+              <>
+                <Gauge value={more.trips.bookedSeats || 0} total={more.trips.totalSeats} text="of seats taken" />
+                <PartList parts={[
+                  { label: "Seats taken", value: more.trips.bookedSeats || 0, color: yellow },
+                  { label: "Seats still free", value: Math.max(0, (more.trips.totalSeats || 0) - (more.trips.bookedSeats || 0)), color: "#e8eaee" },
+                ]} />
+                <p className="mt-3 text-sm text-stone-600">{more.trips.openTrips} {more.trips.openTrips === 1 ? "trip is" : "trips are"} open. {rupees((more.trips.revenue || 0) * 100)} booked in total.</p>
+              </>
+            )}</Ready>
+          </Panel>
+          <Panel title="Wedding bookings" aside={<All to="/admin/weddings">Open</All>}>
+            <Ready when={[more.weddings]}>{() => (
+              <>
+                <SplitBar parts={[
+                  { label: "Waiting for you", value: more.weddings.pending, color: yellow, to: "/admin/weddings?status=pending" },
+                  { label: "Confirmed", value: more.weddings.confirmed, color: green, to: "/admin/weddings?status=confirmed" },
+                  { label: "Completed", value: more.weddings.completed, color: blue, to: "/admin/weddings?status=completed" },
+                  { label: "Cancelled", value: more.weddings.cancelled, color: grey, to: "/admin/weddings?status=cancelled" },
+                ]} />
+                <p className="mt-3 text-sm text-stone-600">{rupees(more.weddings.revenue * 100)} booked in total, {rupees(more.weddings.leftToPay * 100)} left to pay.</p>
+              </>
+            )}</Ready>
+          </Panel>
+          <Panel className="md:col-span-full" title="Review stars" description={more.reviews?.total > 100 ? "The newest 100 reviews" : undefined} aside={<All to="/admin/reviews">Open</All>}>
+            <Ready when={[more.reviews]}>{() => (more.reviews.total === 0 ? <p className="text-sm text-stone-600">No reviews yet.</p> : (
+              <>
+                <p className="mb-4 flex items-center gap-3"><span className="font-display text-[2.6rem] leading-none text-stone-900">{more.reviews.average}</span><span aria-hidden="true" className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-6 ${n <= Math.round(more.reviews.average) ? "fill-amber-400 text-stone-900" : "text-stone-300"}`} />)}</span><span className="sr-only">out of 5 stars</span></p>
+                <BarRows rows={more.reviews.stars.map((value, i) => ({ label: `${5 - i} ${i === 4 ? "star" : "stars"}`, value }))} />
+              </>
+            ))}</Ready>
+          </Panel>
+        </div>
+      </Group>
     </div>
   );
 }
-

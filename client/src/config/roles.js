@@ -15,13 +15,13 @@ export const ROLE_INFO = {
     label: "User",
     signupText: "For personal use",
     badge: "border-stone-300 text-stone-600",
-    home: "/profile",
+    home: "/",
   },
   [ROLES.DRIVER]: {
     label: "Driver",
     signupText: "To drive for us",
     badge: "border-amber-300 bg-amber-50 text-amber-800",
-    home: "/profile",
+    home: "/driver",
   },
   [ROLES.ADMIN]: {
     label: "Admin",

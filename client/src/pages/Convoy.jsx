@@ -34,17 +34,11 @@ export default function Convoy() {
         count={{ label: "Number of days (1 to 5)", start: "1", max: 5, error: "Between 1 and 5 days" }}
         place={{ label: "Pickup point", error: "Enter the pickup point" }}
         noteLabel="Route, timings or changes to the package (optional)"
-        topic="Wedding convoy"
         side={(v) => ({
           title: pack.name, line: `${plural(pack.count, "car")}, ${plural(daysOf(v), "day")}`, price: rupees(pack.price * daysOf(v)),
           rows: [["Advance (30%)", rupees(Math.round(pack.price * daysOf(v) * 0.3))], ["Date", v.date ? showDay(v.date) : "Not chosen"], ["Pickup", v.place || "Not added"]],
         })}
-        message={(v) => [
-          "Wedding convoy booking",
-          `Package: ${pack.name} (${pack.count} cars: ${pack.list.map(({ n, car }) => `${n} x ${car.name}`).join(", ")})`,
-          `Date: ${v.date}, ${plural(daysOf(v), "day")}`, `City: ${v.city.trim()}`, `Pickup: ${v.place.trim()}`,
-          `Price shown: ${rupees(pack.price * daysOf(v))} + GST`, v.note.trim() && `Note: ${v.note.trim()}`,
-        ]}
+        booking={(v) => ({ kind: "convoy", package: pack.name, details: pack.list.map(({ n, car }) => `${n} x ${car.name}`).join(", ").slice(0, 500), shownPrice: pack.price * daysOf(v) })}
         doneText="We confirm the cars and send a final quote by email."
       />
     </>

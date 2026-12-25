@@ -65,9 +65,9 @@ export function carPhoto(car, width = 900) {
 const plansOf = (car, drive, type) => (car?.plans || []).find((p) => p.isActive !== false && p.drivingOption === drive && p.pricingType === type);
 export const dailyRate = (car, drive) => plansOf(car, drive, "daily")?.ratePaise || 0;
 
-// "₹7,500 a day, 7 seats"
+// "₹7,500 / day"
 export function shortPrice(car) {
   const plan = car && shownPlan(car);
   if (!plan) return "";
-  return `${formatRupees(plan.ratePaise)} ${plan.pricingType === "daily" ? "a day" : "per km"}`;
+  return `${formatRupees(plan.ratePaise)} ${plan.pricingType === "daily" ? "/ day" : "/ km"}`;
 }

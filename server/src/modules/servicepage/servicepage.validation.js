@@ -1,9 +1,16 @@
 import { z } from "zod";
 
-const text = (max = 300) => z.string().trim().min(1, "Required").max(max);
-const lines = (max = 20) => z.array(text(400)).max(max);
+function text(max = 300) {
+  return z.string().trim().min(1, "Required").max(max);
+}
+function lines(max = 20) {
+  return z.array(text(400)).max(max);
+}
 const money = z.coerce.number().int().min(0).max(100000000);
-const id = z.string().trim().regex(/^[a-z0-9-]{1,30}$/, "Use lowercase letters, numbers and dashes");
+const id = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9-]{1,30}$/, "Use lowercase letters, numbers and dashes");
 
 const rules = z.array(z.object({ title: text(80), text: text(1200) })).max(20);
 
@@ -23,18 +30,39 @@ export const helicopterSchema = z.object({
     .min(1)
     .max(8),
   extras: z
-    .array(z.object({ label: text(160), price: z.union([money, text(160)]), unit: z.string().trim().max(40).optional() }))
+    .array(
+      z.object({
+        label: text(160),
+        price: z.union([money, text(160)]),
+        unit: z.string().trim().max(40).optional(),
+      })
+    )
     .max(12),
   conditions: lines(20),
   rules,
   gallery: z
-    .array(z.object({ url: z.string().trim().url().max(600).refine((u) => u.startsWith("https://"), "Image link must start with https://"), alt: z.string().trim().max(200).default("") }))
+    .array(
+      z.object({
+        url: z
+          .string()
+          .trim()
+          .url()
+          .max(600)
+          .refine((u) => u.startsWith("https://"), "Image link must start with https://"),
+        alt: z.string().trim().max(200).default(""),
+      })
+    )
     .max(24)
     .default([]),
 });
 
 export const convoySchema = z.object({
-  cars: z.array(z.object({ id, name: text(80), price: money, keyword: z.string().trim().max(40).default("") })).min(1).max(30),
+  cars: z
+    .array(
+      z.object({ id, name: text(80), price: money, keyword: z.string().trim().max(40).default("") })
+    )
+    .min(1)
+    .max(30),
   packages: z
     .array(
       z.object({

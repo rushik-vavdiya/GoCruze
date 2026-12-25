@@ -58,7 +58,7 @@ export default function TripSummary({ booking }) {
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex justify-between text-stone-600">
             <dt>Kilometres driven ({booking.endOdometer} − {booking.startOdometer})</dt>
-            <dd className="font-medium text-stone-900">{booking.actualKm} km</dd>
+            <dd className="font-medium text-stone-900">{booking.actualKm}&nbsp;km</dd>
           </div>
           <div className="flex justify-between text-stone-600">
             <dt>{booking.actualKm} km × {formatRupees(booking.ratePaise)}</dt>

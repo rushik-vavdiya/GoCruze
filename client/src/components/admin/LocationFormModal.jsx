@@ -5,6 +5,7 @@ import Modal from "../ui/Modal.jsx";
 import Input from "../ui/Input.jsx";
 import Button from "../ui/Button.jsx";
 import Select from "../ui/Select.jsx";
+import Switch from "../ui/Switch.jsx";
 import PlacePicker from "./PlacePicker.jsx";
 import { getErrorMessage, getFieldErrors } from "../../utils/errors.js";
 
@@ -152,7 +153,7 @@ export default function LocationFormModal({ open, onClose, location, defaults, o
     event.stopPropagation();
 
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = "Name is required";
+    if (!form.name.trim()) newErrors.name = "Please write a name";
     if (!form.place.country) newErrors.country = "Please choose a country";
     if (!form.place.state) newErrors.state = "Please choose a state";
     if (!form.place.city) newErrors.city = "Please choose a city";
@@ -181,10 +182,10 @@ export default function LocationFormModal({ open, onClose, location, defaults, o
       let result;
       if (isEdit) {
         result = await locationApi.updateLocation(location._id, body);
-        toast.success("Location updated");
+        toast.success("Pickup point saved");
       } else {
         result = await locationApi.createLocation(body);
-        toast.success("Location added");
+        toast.success("Pickup point added");
       }
       onSaved(result.location);
       onClose();
@@ -202,78 +203,25 @@ export default function LocationFormModal({ open, onClose, location, defaults, o
     }
   }
 
-  const timezoneOptions = timezones.map((zone) => ({ value: zone, label: zone }));
-
   return (
-    <Modal open={open} onClose={onClose} labelledBy="location-form-title" width="max-w-[600px]">
-      <h2 id="location-form-title" className="text-lg font-semibold text-stone-900">
-        {isEdit ? "Edit location" : "Add a location"}
-      </h2>
-      <p className="mt-1 text-sm text-stone-500">A branch where customers pick up and return cars.</p>
+    <Modal open={open} onClose={onClose} labelledBy="location-form-title" width="max-w-[640px]">
+      <h2 id="location-form-title" className="pr-8 text-2xl text-stone-900">{isEdit ? "Edit pickup point" : "Add a pickup point"}</h2>
+      <p className="mt-1 text-sm text-stone-600">An office where customers collect and return cars.</p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-        <Input
-          label="Location name *"
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-          error={errors.name}
-          placeholder="Pune Hinjewadi"
-        />
-
-        <PlacePicker value={form.place} onChange={handlePlace} errors={errors} />
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <Input
-              label="Pincode"
-              name="pincode"
-              value={form.pincode}
-              onChange={handlePincode}
-              placeholder="411057"
-              inputMode="numeric"
-              autoComplete="off"
-              list={pincodeListId}
-              hint={lookingUp ? "Finding place..." : pincodeNote || "Type a pincode to fill state and city"}
-            />
-            <datalist id={pincodeListId}>
-              {pincodes.map((item) => (
-                <option key={item.pincode} value={item.pincode}>
-                  {item.area}
-                </option>
-              ))}
-            </datalist>
-          </div>
-          <Select
-            label="Timezone"
-            name="timezone"
-            value={form.timezone}
-            onChange={handleChange}
-            options={timezoneOptions}
-            hint="Set from the country."
-            className="sm:col-span-2"
-          />
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <Input label="Name of this pickup point *" name="name" value={form.name} onChange={handleChange} error={errors.name} placeholder="Pune Hinjewadi" />
+        <div>
+          <Input label="Pincode" name="pincode" value={form.pincode} onChange={handlePincode} placeholder="411057" inputMode="numeric" autoComplete="off" list={pincodeListId}
+            hint={lookingUp ? "Finding the place…" : pincodeNote || "Type the pincode and the state and city fill themselves."} />
+          <datalist id={pincodeListId}>{pincodes.map((item) => <option key={item.pincode} value={item.pincode}>{item.area}</option>)}</datalist>
         </div>
+        <PlacePicker value={form.place} onChange={handlePlace} errors={errors} />
+        {timezones.length > 1 && <Select label="Local time" name="timezone" value={form.timezone} onChange={handleChange} options={timezones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} hint="Chosen for you from the country." />}
+        {isEdit && <Switch label="Open for bookings" checked={form.active} onChange={(active) => setForm({ ...form, active })} />}
 
-        {isEdit && (
-          <label className="flex items-center gap-2.5 text-sm text-stone-700">
-            <input
-              type="checkbox"
-              checked={form.active}
-              onChange={(e) => setForm({ ...form, active: e.target.checked })}
-              className="size-4 rounded border-stone-300 accent-stone-900"
-            />
-            Open for bookings
-          </label>
-        )}
-
-        <div className="flex justify-end gap-2 border-t border-stone-100 pt-5">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={saving}>
-            {isEdit ? "Save changes" : "Add location"}
-          </Button>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Add pickup point"}</Button>
         </div>
       </form>
     </Modal>

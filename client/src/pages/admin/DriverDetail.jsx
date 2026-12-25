@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { CheckCircle2, ExternalLink, FileText, XCircle } from "lucide-react";
+import { useParams } from "react-router-dom";
+import { FileText } from "lucide-react";
 import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import { BackLink, Check, Facts, Initials, Panel, showDate } from "../../components/admin/Detail.jsx";
+import { BackLink, Check, DetailHeader, Facts, Panel, showDate } from "../../components/admin/Detail.jsx";
+import Reasons, { driverReasons } from "../../components/admin/Reasons.jsx";
+import Choice from "../../components/ui/Choice.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Textarea from "../../components/ui/Textarea.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import { ErrorState } from "../../components/ui/EmptyState.jsx";
+import { documentKinds } from "../../config/documents.js";
 import { getErrorMessage } from "../../utils/errors.js";
 
-const kindNames = { licence: "Driving licence", idProof: "ID proof", insurance: "Insurance", registration: "Registration", pollution: "Pollution", other: "Other document" };
+const availability = [{ value: "active", label: "Available" }, { value: "unavailable", label: "Not available" }, { value: "retired", label: "Retired" }];
 const isPdf = (url = "") => /\.pdf($|\?)/i.test(url);
 
 // Full review page for one driver application: details, licence checks, documents and the decision.
 export default function DriverDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [driver, setDriver] = useState(null);
   const [error, setError] = useState("");
   const [rejecting, setRejecting] = useState(false);
@@ -81,75 +83,41 @@ export default function DriverDetail() {
   const docs = driver.documentIds || [];
   const licenceDoc = docs.some((d) => d.kind === "licence");
   const expiryTone = daysLeft < 0 ? "bad" : daysLeft < 60 ? "warn" : "ok";
-  const expiryText = daysLeft < 0 ? `Licence expired ${Math.abs(daysLeft)} days ago` : daysLeft < 60 ? `Licence expires soon (${daysLeft} days left)` : `Licence valid for ${daysLeft} more days`;
+  const expiryText = daysLeft < 0 ? `The licence ended ${Math.abs(daysLeft)} days ago` : daysLeft < 60 ? `The licence ends soon, ${daysLeft} days left` : `The licence is valid until ${showDate(driver.licenceExpiry)}`;
   const rejected = driver.verification === "rejected";
   const verified = driver.verification === "verified";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink to="/admin/drivers">All drivers</BackLink>
 
-      <header className="flex flex-wrap items-center gap-5 rounded-3xl bg-stone-950 p-6 text-white sm:p-8">
-        <Initials name={driver.name} amber className="size-16 text-xl" />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Driver application</p>
-          <h1 className="mt-1 truncate font-display text-4xl leading-tight sm:text-5xl">{driver.name}</h1>
-          <p className="mt-1 text-sm text-stone-400">Applied on {showDate(driver.createdAt)}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={driver.verification} />
-          {verified && <StatusBadge status={driver.status} />}
-        </div>
-      </header>
+      <DetailHeader title={driver.name} text={`Wants to drive for you. Sent on ${showDate(driver.createdAt)}.`}>
+        {verified ? <StatusBadge status={driver.status} label={availability.find((a) => a.value === driver.status)?.label} /> : <StatusBadge status={driver.verification} />}
+      </DetailHeader>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Panel title="Applicant">
-            <Facts
-              items={[
-                ["Full name", driver.name],
-                ["Email", driver.userId?.email],
-                ["Phone", driver.phone],
-                ["Base location", [driver.locationId?.name, driver.locationId?.address?.city].filter(Boolean).join(" · ")],
-                ["Experience", `${driver.experienceYears} ${driver.experienceYears === 1 ? "year" : "years"}`],
-                ["Applied", showDate(driver.createdAt)],
-              ]}
-            />
-          </Panel>
-
-          <Panel title="Licence check" description="Quick checks to help you decide.">
-            <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div>
-                <p className="text-xs font-medium tracking-wider text-stone-500 uppercase">Licence number</p>
-                <p className="mt-1 font-mono text-2xl tracking-wide text-stone-900">{driver.licenceNumber}</p>
-                <p className="mt-1 text-sm text-stone-500">Expires {showDate(driver.licenceExpiry)}</p>
-              </div>
-            </div>
-            <ul className="mt-6 space-y-3 border-t border-stone-100 pt-5">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="order-2 min-w-0 space-y-4 xl:order-1">
+          <Panel title="Quick check">
+            <ul className="space-y-3">
               <Check tone={expiryTone}>{expiryText}</Check>
-              <Check tone={licenceDoc ? "ok" : "bad"}>{licenceDoc ? "Licence file uploaded" : "No licence file uploaded"}</Check>
-              <Check tone={driver.phone ? "ok" : "bad"}>{driver.phone ? "Phone number provided" : "No phone number"}</Check>
-              <Check tone={driver.experienceYears >= 2 ? "ok" : "warn"}>{driver.experienceYears >= 2 ? `${driver.experienceYears} years of experience` : "Less than 2 years of experience"}</Check>
+              <Check tone={licenceDoc ? "ok" : "bad"}>{licenceDoc ? "The licence photo is here" : "The licence photo is missing"}</Check>
+              <Check tone={driver.phone ? "ok" : "bad"}>{driver.phone ? "Phone number is given" : "No phone number"}</Check>
+              <Check tone={driver.experienceYears >= 2 ? "ok" : "warn"}>{driver.experienceYears >= 2 ? `${driver.experienceYears} years of driving` : "Less than 2 years of driving"}</Check>
             </ul>
           </Panel>
 
-          <Panel title="Documents" description={docs.length ? "Open a file to check it in full." : undefined}>
+          <Panel title="Documents" description={docs.length ? "Press a photo to see it big." : undefined}>
             {docs.length === 0 ? (
-              <p className="text-sm text-stone-500">No documents uploaded.</p>
+              <p className="text-sm text-stone-600">Nothing was uploaded.</p>
             ) : (
-              <ul className="grid gap-5 sm:grid-cols-2">
+              <ul className="grid gap-4 sm:grid-cols-2">
                 {docs.map((doc) => (
-                  <li key={doc._id} className="overflow-hidden rounded-2xl border border-stone-200">
-                    <a href={doc.file?.url} target="_blank" rel="noreferrer" className="group relative block aspect-[4/3] bg-stone-100">
-                      {isPdf(doc.file?.url) ? (
-                        <span className="grid h-full place-items-center text-stone-400"><FileText className="size-12" aria-hidden="true" /></span>
-                      ) : (
-                        <img src={doc.file?.url} alt={kindNames[doc.kind] || doc.kind} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                      )}
-                      <span className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-white/90 text-stone-900 opacity-0 transition group-hover:opacity-100"><ExternalLink className="size-4" aria-hidden="true" /></span>
+                  <li key={doc._id}>
+                    <a href={doc.file?.url} target="_blank" rel="noreferrer" className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-stone-100 text-stone-600">
+                      {isPdf(doc.file?.url) ? <FileText className="size-12" aria-hidden="true" /> : <img src={doc.file?.url} alt={documentKinds[doc.kind] || doc.kind} loading="lazy" className="absolute inset-0 size-full object-cover" />}
                     </a>
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
-                      <p className="text-sm font-medium text-stone-900">{kindNames[doc.kind] || doc.kind}</p>
+                    <div className="flex items-center justify-between gap-3 pt-2.5">
+                      <p className="text-sm font-bold text-stone-900">{documentKinds[doc.kind] || doc.kind}</p>
                       <StatusBadge status={doc.reviewStatus} />
                     </div>
                   </li>
@@ -157,51 +125,48 @@ export default function DriverDetail() {
               </ul>
             )}
           </Panel>
+
+          <Panel title="About the driver">
+            <Facts
+              items={[
+                ["Phone", driver.phone && <a href={`tel:${driver.phone}`} className="underline underline-offset-4">{driver.phone}</a>],
+                ["Email", driver.userId?.email && <a href={`mailto:${driver.userId.email}`} className="break-all underline underline-offset-4">{driver.userId.email}</a>],
+                ["Works from", [driver.locationId?.name, driver.locationId?.address?.city].filter(Boolean).join(", ")],
+                ["Experience", `${driver.experienceYears} ${driver.experienceYears === 1 ? "year" : "years"}`],
+                ["Licence number", driver.licenceNumber],
+                ["Licence valid until", showDate(driver.licenceExpiry)],
+              ]}
+            />
+          </Panel>
         </div>
 
-        {/* Decision */}
-        <aside className="space-y-6 lg:sticky lg:top-8">
-          <Panel title="Decision">
-            {verified && (
-              <div className="flex gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
-                <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
-                <p>This driver is approved and can take trips.</p>
-              </div>
-            )}
-            {rejected && (
-              <div className="flex gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
-                <XCircle className="size-5 shrink-0" aria-hidden="true" />
-                <div><p className="font-medium">Rejected</p><p className="mt-0.5">{driver.rejectReason || "No reason given."}</p></div>
-              </div>
-            )}
-            {driver.verification === "pending" && <p className="text-sm text-stone-600">Check the licence and documents, then approve or reject. The applicant sees your reason if you reject.</p>}
-
+        <aside className="order-1 min-w-0 space-y-4 xl:sticky xl:top-8 xl:order-2">
+          <Panel title={verified ? "Approved" : rejected ? "Rejected" : "Your decision"}>
+            <p className="text-sm text-stone-900">
+              {verified ? "This driver can take trips." : rejected ? driver.rejectReason || "No reason was given." : "Check the licence and the documents, then choose. If you reject, the driver sees your reason."}
+            </p>
             {rejecting ? (
-              <form onSubmit={reject} className="mt-5 space-y-3">
-                <Textarea label="Reason for rejecting" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="The licence photo is not clear." autoFocus />
-                <div className="flex gap-2">
-                  <Button variant="secondary" className="flex-1" onClick={() => setRejecting(false)}>Cancel</Button>
+              <form onSubmit={reject} className="mt-5">
+                <Reasons options={driverReasons} value={reason} onPick={setReason} />
+                <Textarea label="Reason *" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="The licence photo is not clear." autoFocus />
+                <div className="mt-4 flex gap-2.5">
+                  <Button variant="ghost" onClick={() => setRejecting(false)}>Cancel</Button>
                   <Button type="submit" variant="danger" className="flex-1" loading={busy === "reject"}>Reject</Button>
                 </div>
               </form>
             ) : (
-              <div className="mt-5 space-y-2">
-                {!verified && <Button variant="accent" size="lg" className="w-full" loading={busy === "approve"} onClick={approve}>Approve driver</Button>}
-                {!rejected && <Button variant="secondary" size="lg" className="w-full" onClick={() => setRejecting(true)}>Reject application</Button>}
+              <div className="mt-5 grid gap-2.5">
+                {!verified && <Button size="lg" loading={busy === "approve"} onClick={approve}>Approve driver</Button>}
+                {!rejected && <Button variant="danger" size="lg" onClick={() => setRejecting(true)}>{verified ? "Take back approval" : "Reject"}</Button>}
               </div>
             )}
           </Panel>
 
+          {verified && <Button variant="secondary" size="lg" className="w-full" to={`/admin/driver-work/${id}`}>See work and salary</Button>}
+
           {verified && (
-            <Panel title="Availability" description="Unavailable drivers cannot be given new trips.">
-              <select
-                value={driver.status}
-                onChange={(e) => changeAvailability(e.target.value)}
-                className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm capitalize text-stone-800 outline-none focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10"
-                aria-label="Availability"
-              >
-                {["active", "unavailable", "retired"].map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
+            <Panel title="Can this driver take trips now?">
+              <Choice value={driver.status} onChange={changeAvailability} options={availability} />
             </Panel>
           )}
         </aside>
@@ -209,4 +174,3 @@ export default function DriverDetail() {
     </div>
   );
 }
-

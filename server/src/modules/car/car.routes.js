@@ -14,7 +14,14 @@ router.get("/", car.list);
 router.get("/:id", validateId, car.getOne);
 
 router.post("/", adminOnly, uploadManyImages, validate(createCarSchema), car.create);
-router.patch("/:id", adminOnly, validateId, uploadManyImages, validate(updateCarSchema), car.update);
+router.patch(
+  "/:id",
+  adminOnly,
+  validateId,
+  uploadManyImages,
+  validate(updateCarSchema),
+  car.update
+);
 router.delete("/:id", adminOnly, validateId, car.remove);
 
 export default router;

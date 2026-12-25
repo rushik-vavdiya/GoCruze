@@ -1,0 +1,50 @@
+/* The side panel of the customer's account and of drivers (layouts/PanelLayout.jsx). */
+.pnl{min-height:100svh;background:#f1f2f4;font-family:Overpass,"Segoe UI",sans-serif;color:#16171b}
+.pnl button{cursor:pointer}
+.pnl-fixed{display:none}
+.pnl-side{display:flex;flex-direction:column;height:100%;background:#16171b;color:#fff;overflow-y:auto;overscroll-behavior:contain}
+.pnl-brand{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:1.1rem 1rem .8rem 1.4rem;color:#fff}
+.pnl-side nav{padding:0 .75rem .75rem}
+.pnl-side h2{margin:.9rem .75rem .35rem;font:700 .8rem/1 Overpass,sans-serif;color:#a9aeb9}
+.pnl-side nav a{display:flex;align-items:center;gap:.8rem;min-height:46px;padding:0 .75rem;border-radius:10px;color:#fff;font-weight:650;text-decoration:none}
+.pnl-side nav a span{padding-top:.2rem}
+.pnl-side nav a:hover{background:rgb(255 255 255/.1)}
+.pnl-side nav a[aria-current=page]{background:#ffb900;color:#16171b;font-weight:800}
+.pnl-side nav svg{width:20px;height:20px;flex:none}
+.pnl-side .pnl-web{margin-top:.9rem;border-top:1px solid rgb(255 255 255/.14);border-radius:0;padding-top:.4rem}
+/* on a phone the person follows the menu, on a computer they sit at the bottom */
+.pnl-user{display:flex;align-items:center;gap:.7rem;padding:.9rem .75rem 1rem 1.2rem;border-top:1px solid rgb(255 255 255/.14)}
+.pnl-user div{flex:1;min-width:0;display:grid;line-height:1.3}
+.pnl-user :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnl-user small{color:#c3c7d0;font-size:.85rem}
+.pnl-user button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;color:#fff}
+.pnl-user button:hover{background:rgb(255 255 255/.1)}
+.pnl-user svg{width:20px;height:20px}
+
+.pnl-top{position:sticky;top:8px;z-index:30;display:flex;align-items:center;justify-content:space-between;height:60px;margin:0 10px;padding:0 .4rem;border-radius:16px;background:#fff;box-shadow:0 1px 0 rgb(0 0 0/.08),0 14px 34px -14px rgb(10 12 20/.4)}
+.pnl-btn{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none}
+.pnl-btn:hover{background:#f1f2f4}
+.pnl-drawer{position:fixed;inset:0;z-index:50}
+.pnl-shade{position:absolute;inset:0;background:rgb(10 12 20/.55);animation:pnl-fade .25s}
+.pnl-drawer aside{position:absolute;inset:0 auto 0 0;width:min(19rem,84vw);animation:pnl-in .28s cubic-bezier(.2,.8,.2,1)}
+.pnl-close{position:absolute;z-index:2;top:1rem;right:.6rem;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:#fff}
+.pnl-close:hover{background:rgb(255 255 255/.1)}
+@keyframes pnl-in{from{transform:translateX(-100%)}}
+@keyframes pnl-fade{from{opacity:0}}
+
+/* the logo, light on the dark menu */
+.pnl .gc.pnl-logo{display:inline-flex;min-height:0;background:none;overflow:visible;text-decoration:none}
+.pnl .pnl-logo .logo{font-size:2.1rem}
+.pnl .pnl-side .lg{--road:#ffb900;--body:#fff;--lane:#16171b;--word:#fff;--glint:#ffb900}
+
+.pnl-main{padding:1.1rem 10px 3rem}
+.pnl-here{display:flex;align-items:center;gap:.5rem;margin:0 0 .6rem .2rem;color:#5a5e68;font-weight:700;font-size:.9rem}
+.pnl-here svg{width:17px;height:17px;margin-top:-.2rem}
+
+@media(min-width:1024px){
+  .pnl-fixed{display:block;position:fixed;inset:0 auto 0 0;width:16rem;z-index:40}
+  .pnl-fixed nav{flex:1}
+  .pnl-top,.pnl-here{display:none}
+  .pnl-main{margin-left:16rem;padding:2rem 2rem 3rem}
+}
+@media(prefers-reduced-motion:reduce){.pnl-drawer aside,.pnl-shade{animation:none}}

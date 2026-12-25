@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Pager from "../storefront/Pager.jsx";
 import { useSearchParams } from "react-router-dom";
 import { capitalize, filterCars, filterKeys, fuels, seatOptions, sortOptions, transmissions } from "../components/cars/filterOptions.js";
 import { sortTypes } from "../components/home/Fleet.jsx";
@@ -6,6 +7,8 @@ import { CONTACT } from "../config/app.js";
 import { TEL, plural, showDay, useFleet, useTitle } from "../storefront/fleet.js";
 import { PageHero } from "../storefront/scenes.jsx";
 import { CarHolders, CarTile, LoadError, Notice, Pick, SearchBox } from "../storefront/ui.jsx";
+
+const ON_PAGE = 9;
 
 // The car on the road at the top follows the chosen type
 const HERO = { suv: "fortuner", luxury: "velar", hatchback: "swift" };
@@ -23,6 +26,7 @@ export default function BrowseCars() {
   const sort = params.get("sort") || "newest", from = params.get("from") || "", to = params.get("to") || "";
   const change = (changes) => setParams((old) => {
     const next = new URLSearchParams(old);
+    if (!("page" in changes)) next.delete("page"); // another filter starts at page 1 again
     for (const [k, v] of Object.entries(changes)) v ? next.set(k, v) : next.delete(k);
     return next;
   }, { replace: true, preventScrollReset: true });
@@ -37,6 +41,8 @@ export default function BrowseCars() {
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const found = filterCars(cars, filters, sort);
+  const pages = Math.max(1, Math.ceil(found.length / ON_PAGE)), page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
+  const shown = found.slice((page - 1) * ON_PAGE, page * ON_PAGE);
   const nameOf = (items, id, other) => items.find((x) => x._id === id)?.name || other;
   const label = {
     search: (v) => `“${v}”`,
@@ -86,10 +92,11 @@ export default function BrowseCars() {
           </div>
           {error ? <LoadError title="Could not load the cars" text={error} retry={reload} /> : (
             <div className="car-grid" id="grid">
-              {!ready ? <CarHolders count={9} /> : found.map((c) => <CarTile key={c._id} car={c} drive={filters.drive} query={query} />)}
+              {!ready ? <CarHolders count={ON_PAGE} /> : shown.map((c) => <CarTile key={c._id} car={c} drive={filters.drive} query={query} />)}
               {ready && !found.length && <Notice title="No cars match these filters" text={<>Remove a filter, or call us on <a href={TEL}>{CONTACT.phone}</a> and we’ll find one for you.</>}><button type="button" className="btn big" onClick={wipe}>Clear all filters</button></Notice>}
             </div>
           )}
+          {ready && !error && <Pager page={page} pages={pages} text={`Cars ${(page - 1) * ON_PAGE + 1} to ${Math.min(page * ON_PAGE, found.length)} of ${found.length}`} onChange={(n) => { change({ page: n > 1 ? String(n) : "" }); list.current.scrollIntoView(); }} />}
         </div>
       </section>
     </>

@@ -1,29 +1,20 @@
-const styles = {
-  available: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  maintenance: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  unavailable: "bg-stone-100 text-stone-600 ring-stone-500/20",
-  retired: "bg-red-50 text-red-700 ring-red-600/20",
-  pending: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  verified: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  rejected: "bg-red-50 text-red-700 ring-red-600/20",
-  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  cancelled: "bg-stone-100 text-stone-600 ring-stone-500/20",
-  completed: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  active: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  hidden: "bg-stone-100 text-stone-600 ring-stone-500/20",
-  new: "bg-red-50 text-red-700 ring-red-600/20",
-  read: "bg-stone-100 text-stone-600 ring-stone-500/20",
-  replied: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+const green = "bg-emerald-100 text-emerald-900", yellow = "bg-amber-200 text-stone-900", red = "bg-red-100 text-red-800", grey = "bg-stone-200 text-stone-700", blue = "bg-sky-100 text-sky-900";
+
+// [colour, words]. The words are what a person would say, not the value saved in the database.
+const looks = {
+  available: [green, "Ready"], maintenance: [yellow, "In service"], unavailable: [grey, "Not available"], retired: [grey, "Retired"],
+  pending: [yellow, "Waiting"], verified: [green, "Approved"], rejected: [red, "Rejected"],
+  papers: [yellow, "Check papers"], papersAgain: [grey, "Waits for new photo"], bring: [yellow, "Who brings the car?"],
+  waiting: [yellow, "Needs a driver"], checking: [yellow, "Finished? Agree"], running: [blue, "On the road"], start: [yellow, "Check start photos"], returning: [yellow, "Car comes back"], confirmed: [green, "Confirmed"], completed: [grey, "Completed"], cancelled: [grey, "Cancelled"],
+  active: [green, "Active"], blocked: [red, "Blocked"],
+  published: [green, "On the website"], hidden: [grey, "Hidden"],
+  new: [yellow, "Not read"], read: [grey, "Read"], replied: [green, "Replied"],
+  open: [green, "Open"], closed: [grey, "Closed"], full: [blue, "Full"], past: [grey, "Past"],
+  unpaid: [red, "Not paid"], partial: [yellow, "Part paid"], paid: [green, "Paid"], missing: [red, "Not uploaded"],
 };
 
-export default function StatusBadge({ status }) {
-  const style = styles[status] || styles.unavailable;
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${style}`}>
-      <span className="size-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
-      {status}
-    </span>
-  );
+// Small coloured label. `label` changes the words, the colour still follows `status`.
+export default function StatusBadge({ status, label }) {
+  const [colour, words] = looks[status] || [grey, status];
+  return <span className={`inline-flex items-center rounded-md px-2.5 pt-1 pb-0.5 text-xs leading-5 font-bold whitespace-nowrap ${colour}`}>{label || words}</span>;
 }

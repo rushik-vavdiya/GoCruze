@@ -1,0 +1,21 @@
+/* ---------- the customer's overview page ---------- */
+.gc .ov{display:grid;gap:1rem}
+.gc .ov .acc-head{margin-bottom:.2rem}
+.gc .ov .state{justify-self:start}
+.gc .ov-alert{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem 1rem;padding:1rem 1.2rem;border-radius:16px;background:#ffdf85;color:#16171b;text-decoration:none}
+.gc .ov-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin:0}
+.gc .ov-stats div{display:flex;flex-direction:column;justify-content:space-between;gap:.3rem;min-width:0;padding:1rem;border-radius:16px;background:#fff}
+.gc .ov-stats dt{color:var(--mute);font-size:.88rem}
+.gc .ov-stats dd{margin:0;font-weight:800;font-size:clamp(1.25rem,4.5vw,1.9rem);line-height:1.1;overflow-wrap:anywhere}
+.gc .ov-next{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.4rem;align-items:center}
+.gc .ov-next img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:14px}
+.gc .ov-next>div{display:grid;gap:.45rem}
+.gc .ov-next .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.4rem}
+.gc .ov-list{list-style:none;margin:.6rem 0 0;padding:0}
+.gc .ov-list li{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid #e6e8ec;padding:.55rem 0}
+.gc .ov-list a{display:grid;min-width:0;color:inherit;text-decoration:none}
+.gc .ov-list span{color:var(--mute);font-size:.88rem}
+@media(max-width:700px){
+  .gc .ov-stats{grid-template-columns:repeat(2,1fr)}
+  .gc .ov-next{grid-template-columns:minmax(0,1fr)}
+}

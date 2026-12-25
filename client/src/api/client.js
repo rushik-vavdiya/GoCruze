@@ -99,6 +99,7 @@ async function cachedAdapter(config) {
 // cannot steal it from storage. The refresh token is an httpOnly cookie.
 let accessToken = null;
 let refreshTimer = null;
+export const getAccessToken = () => accessToken;
 let refreshPromise = null;
 let onSessionEnd = () => {};
 let onUserChange = () => {};
@@ -159,10 +160,15 @@ export const refreshSession = () => {
 
     refreshPromise = locked()
       .catch((error) => {
-        setAccessToken(null);
-        // Only "no session" means anonymous; a network error or sleeping server does not.
-        if (error?.response?.status === 401) markAnonymous(true);
-        onSessionEnd();
+        // Only "no session" (401) signs the person out. No signal, a busy or a sleeping server is not the end: try again soon.
+        if (error?.response?.status === 401) {
+          setAccessToken(null);
+          markAnonymous(true);
+          onSessionEnd();
+        } else {
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => refreshSession().catch(() => {}), 10000);
+        }
         throw error;
       })
       .finally(() => {
@@ -180,7 +186,11 @@ api.interceptors.request.use((config) => {
 
 // If the token expired, refresh once and repeat the request
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Something was saved: the admin menu counts again what still waits (AdminLayout.jsx)
+    if ((response.config.method || "get").toLowerCase() !== "get" && !String(response.config.url).startsWith("/auth/")) window.dispatchEvent(new Event("saved"));
+    return response;
+  },
   async (error) => {
     const original = error.config;
     const expired = error.response?.status === 401 && error.response.data?.code === "TOKEN_EXPIRED";

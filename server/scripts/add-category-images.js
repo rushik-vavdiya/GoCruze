@@ -1,9 +1,3 @@
-// Gives every category a related photo (Hatchback, Sedan, SUV, MUV, Electric, Luxury),
-// so the home page category tiles show a style photo instead of a car from the fleet.
-// Categories that already have an image are left alone, unless you pass --force.
-//
-//   npm run add-category-images
-//   npm run add-category-images -- --force
 import mongoose from "mongoose";
 import { connectDatabase } from "../src/config/database.js";
 import { Category } from "../src/modules/category/category.model.js";

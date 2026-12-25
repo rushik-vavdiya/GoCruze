@@ -46,8 +46,8 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 .gc .nav{display:flex;align-items:center;gap:.2rem;margin-inline:auto}
 .gc .nav>a,.gc .menu-btn,.gc .signin{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.2rem .85rem 0;border:0;border-radius:10px;background:none;text-decoration:none;font-weight:650;font-size:1.02rem;white-space:nowrap;cursor:pointer;transition:background .2s}
 .gc .nav>a:hover,.gc .menu-btn:hover,.gc .menu-btn[aria-expanded=true],.gc .signin:hover{background:var(--fog)}
-.gc .menu-btn svg{transition:rotate .25s;margin-top:-.15rem}
-.gc .menu-btn[aria-expanded=true] svg{rotate:180deg}
+.gc .menu-btn .chev{transition:rotate .25s;margin-top:-.15rem}
+.gc .menu-btn[aria-expanded=true] .chev{rotate:180deg}
 .gc .only-small{display:none!important}
 .gc .car-menu{position:absolute;left:50%;top:78px;translate:-50% 0;width:min(100% - 2*var(--pad),1500px);background:#fff;border-radius:16px;padding:1rem;display:grid;grid-template-columns:repeat(8,1fr);gap:.8rem;box-shadow:0 30px 60px -20px rgb(10 12 20/.5);visibility:hidden;opacity:0;transform:translateY(-8px);transition:.22s}
 .gc .car-menu.open{visibility:visible;opacity:1;transform:none}
@@ -239,6 +239,11 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 .gc .same-car{text-align:center}
 .gc .same-stage{position:relative;height:clamp(190px,17.5vw,262px);overflow:hidden;border-bottom:3px solid var(--ink);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 .gc .same-stage .car{--w:min(84%,520px);bottom:5px}
+/* a car without a cut-out picture shows its photo in place of the moving car */
+.gc .same-view{position:relative}
+.gc .same-stage.still .car{visibility:hidden}
+.gc .same-photo{position:absolute;inset:0 0 3px;width:100%;height:calc(100% - 3px);object-fit:contain}
+.gc .same-keys button:has(.photo){padding:4px;grid-template:100%/100%}.gc .same-keys button img.photo{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:6px}
 .gc .same-car h3{margin:1.1rem 0 .9rem;font-size:1.5rem}
 .gc .same-keys{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem}
 .gc .same-keys button{width:104px;height:58px;padding:0 9px;display:grid;place-items:center;border:2px solid var(--rule);border-radius:12px;background:#fff;cursor:pointer;transition:border-color .2s}
@@ -828,7 +833,6 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 .gc .bill .tot{font:800 1.25rem/1.4 var(--display)}
 .gc .bill-page{background:var(--fog);padding:112px 1rem 4rem}
 .gc .bill-page .row{justify-content:center;margin-bottom:1.6rem}
-.gc .lost{min-height:clamp(620px,96svh,900px)}
 
 /* ---------- responsive ---------- */
 @media(max-width:1240px){

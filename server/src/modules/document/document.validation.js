@@ -1,8 +1,11 @@
 import { z } from "zod";
 
 export const createDocumentSchema = z.object({
-  ownerType: z.enum(["user", "car", "driver"], { error: "Owner type must be user, car or driver" }),
-  ownerId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid owner id").optional(),
+  ownerType: z.enum(["car", "driver"], { error: "Owner type must be car or driver" }),
+  ownerId: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, "Invalid owner id")
+    .optional(),
   kind: z.enum(["licence", "idProof", "insurance", "registration", "pollution", "other"], {
     error: "Please choose a document type",
   }),

@@ -526,3 +526,6 @@ export function heliScene(sky) {
   size();
   return { fly, stop: bin.stop };
 }
+
+/* Page not found has its own folder: crash/ */
+export { lostScene } from "./crash/lost.js";

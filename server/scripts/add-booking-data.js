@@ -1,17 +1,3 @@
-// Adds sample bookings with status "confirmed" and "completed".
-//
-// Confirmed bookings use upcoming dates.
-// Completed bookings use past dates. Completed per-km bookings also get
-// start and end odometer readings, kilometres driven and the final price.
-//
-// Bookings use the customers and cars already in the database.
-// Dates that clash with another booking of the same car are skipped.
-//
-// Safe to run again: sample bookings added by this script are marked,
-// and a second run does not add them again.
-//
-//   npm run add-bookings
-//   npm run add-bookings -- --dry-run    (show the bookings without saving)
 import mongoose from "mongoose";
 import { connectDatabase } from "../src/config/database.js";
 import { Booking } from "../src/modules/booking/booking.model.js";
@@ -22,32 +8,133 @@ import { perKmPrice } from "../src/modules/booking/booking.service.js";
 const dryRun = process.argv.includes("--dry-run");
 const MARKER = "[sample-booking]";
 const DAY = 24 * 60 * 60 * 1000;
-const rupees = (paise) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+function rupees(paise) {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
 
 const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-const dayFromToday = (offset) => new Date(today.getTime() + offset * DAY);
-const dateText = (date) => date.toISOString().slice(0, 10);
+function dayFromToday(offset) {
+  return new Date(today.getTime() + offset * DAY);
+}
+function dateText(date) {
+  return date.toISOString().slice(0, 10);
+}
 
-// offset = days from today. Negative offsets are in the past.
 const samples = [
-  { status: "completed", start: -40, days: 3, pricingType: "daily", drivingOption: "self", note: "Weekend trip" },
-  { status: "completed", start: -32, days: 2, pricingType: "perKm", drivingOption: "self", estimatedKm: 180, actualKm: 214, note: "City trip" },
-  { status: "completed", start: -25, days: 4, pricingType: "daily", drivingOption: "driver", note: "Family trip with driver" },
-  { status: "completed", start: -18, days: 1, pricingType: "perKm", drivingOption: "self", estimatedKm: 60, actualKm: 48, note: "Airport drop" },
-  { status: "completed", start: -12, days: 5, pricingType: "daily", drivingOption: "self", note: "Holiday trip" },
-  { status: "completed", start: -7, days: 2, pricingType: "perKm", drivingOption: "driver", estimatedKm: 120, actualKm: 135, note: "Business trip with driver" },
-  { status: "confirmed", start: 2, days: 2, pricingType: "daily", drivingOption: "self", note: "Upcoming weekend booking" },
-  { status: "confirmed", start: 5, days: 3, pricingType: "perKm", drivingOption: "self", estimatedKm: 150, note: "Upcoming per-km booking" },
-  { status: "confirmed", start: 9, days: 4, pricingType: "daily", drivingOption: "driver", note: "Upcoming booking with driver" },
-  { status: "confirmed", start: 14, days: 1, pricingType: "perKm", drivingOption: "self", estimatedKm: 80, note: "Upcoming day trip" },
-  { status: "confirmed", start: 18, days: 6, pricingType: "daily", drivingOption: "self", note: "Upcoming long booking" },
-  { status: "confirmed", start: 25, days: 2, pricingType: "perKm", drivingOption: "driver", estimatedKm: 100, note: "Upcoming per-km booking with driver" },
+  {
+    status: "completed",
+    start: -40,
+    days: 3,
+    pricingType: "daily",
+    drivingOption: "self",
+    note: "Weekend trip",
+  },
+  {
+    status: "completed",
+    start: -32,
+    days: 2,
+    pricingType: "perKm",
+    drivingOption: "self",
+    estimatedKm: 180,
+    actualKm: 214,
+    note: "City trip",
+  },
+  {
+    status: "completed",
+    start: -25,
+    days: 4,
+    pricingType: "daily",
+    drivingOption: "driver",
+    note: "Family trip with driver",
+  },
+  {
+    status: "completed",
+    start: -18,
+    days: 1,
+    pricingType: "perKm",
+    drivingOption: "self",
+    estimatedKm: 60,
+    actualKm: 48,
+    note: "Airport drop",
+  },
+  {
+    status: "completed",
+    start: -12,
+    days: 5,
+    pricingType: "daily",
+    drivingOption: "self",
+    note: "Holiday trip",
+  },
+  {
+    status: "completed",
+    start: -7,
+    days: 2,
+    pricingType: "perKm",
+    drivingOption: "driver",
+    estimatedKm: 120,
+    actualKm: 135,
+    note: "Business trip with driver",
+  },
+  {
+    status: "confirmed",
+    start: 2,
+    days: 2,
+    pricingType: "daily",
+    drivingOption: "self",
+    note: "Upcoming weekend booking",
+  },
+  {
+    status: "confirmed",
+    start: 5,
+    days: 3,
+    pricingType: "perKm",
+    drivingOption: "self",
+    estimatedKm: 150,
+    note: "Upcoming per-km booking",
+  },
+  {
+    status: "confirmed",
+    start: 9,
+    days: 4,
+    pricingType: "daily",
+    drivingOption: "driver",
+    note: "Upcoming booking with driver",
+  },
+  {
+    status: "confirmed",
+    start: 14,
+    days: 1,
+    pricingType: "perKm",
+    drivingOption: "self",
+    estimatedKm: 80,
+    note: "Upcoming day trip",
+  },
+  {
+    status: "confirmed",
+    start: 18,
+    days: 6,
+    pricingType: "daily",
+    drivingOption: "self",
+    note: "Upcoming long booking",
+  },
+  {
+    status: "confirmed",
+    start: 25,
+    days: 2,
+    pricingType: "perKm",
+    drivingOption: "driver",
+    estimatedKm: 100,
+    note: "Upcoming per-km booking with driver",
+  },
 ];
 
 function findPlan(car, sample) {
   const active = car.plans.filter((plan) => plan.isActive);
   return (
-    active.find((plan) => plan.pricingType === sample.pricingType && plan.drivingOption === sample.drivingOption) ||
+    active.find(
+      (plan) =>
+        plan.pricingType === sample.pricingType && plan.drivingOption === sample.drivingOption
+    ) ||
     active.find((plan) => plan.pricingType === sample.pricingType) ||
     active[0]
   );
@@ -58,7 +145,8 @@ function buildBooking(sample, user, car, plan) {
   const endDate = dayFromToday(sample.start + sample.days - 1);
   const allowance = plan.allowancePaise || 0;
   const estimatedKm = plan.pricingType === "perKm" ? sample.estimatedKm || 0 : 0;
-  const minimumBlockPaise = plan.pricingType === "perKm" ? plan.minimumBlockPaise || plan.ratePaise : 0;
+  const minimumBlockPaise =
+    plan.pricingType === "perKm" ? plan.minimumBlockPaise || plan.ratePaise : 0;
 
   const priceDetails = {
     ratePaise: plan.ratePaise,
@@ -114,7 +202,9 @@ async function hasClash(carId, startDate, endDate, planned) {
     startDate: { $lte: endDate },
     endDate: { $gte: startDate },
   });
-  if (saved) return true;
+  if (saved) {
+    return true;
+  }
   return planned.some(
     (booking) =>
       String(booking.carId) === String(carId) &&
@@ -149,14 +239,17 @@ async function addBookingData() {
     const user = users[index % users.length];
     let booking = null;
 
-    // Try each car until one has a price plan and free dates.
     for (let attempt = 0; attempt < cars.length; attempt++) {
       const car = cars[(carIndex + attempt) % cars.length];
       const plan = findPlan(car, sample);
-      if (!plan) continue;
+      if (!plan) {
+        continue;
+      }
 
       const candidate = buildBooking(sample, user, car, plan);
-      if (await hasClash(car._id, candidate.startDate, candidate.endDate, planned)) continue;
+      if (await hasClash(car._id, candidate.startDate, candidate.endDate, planned)) {
+        continue;
+      }
 
       booking = { ...candidate, carName: car.displayName, userName: user.name };
       carIndex = (carIndex + attempt + 1) % cars.length;
@@ -164,7 +257,9 @@ async function addBookingData() {
     }
 
     if (!booking) {
-      console.log(`Skipped ${sample.status} booking on ${dateText(dayFromToday(sample.start))}: no car has free dates`);
+      console.log(
+        `Skipped ${sample.status} booking on ${dateText(dayFromToday(sample.start))}: no car has free dates`
+      );
       continue;
     }
     planned.push(booking);
@@ -185,7 +280,9 @@ async function addBookingData() {
 
   const confirmed = planned.filter((booking) => booking.status === "confirmed").length;
   const completed = planned.filter((booking) => booking.status === "completed").length;
-  console.log(`\n${dryRun ? "Bookings that would be added" : "Bookings added"}: ${planned.length} (confirmed: ${confirmed}, completed: ${completed})`);
+  console.log(
+    `\n${dryRun ? "Bookings that would be added" : "Bookings added"}: ${planned.length} (confirmed: ${confirmed}, completed: ${completed})`
+  );
 
   await mongoose.disconnect();
 }

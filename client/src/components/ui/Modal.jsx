@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // Accessible popup: Escape / backdrop click closes, focus stays inside, page does not scroll.
-export default function Modal({ open, onClose, labelledBy, children, width = "max-w-[420px]" }) {
+export default function Modal({ open, onClose, labelledBy, children, width = "max-w-[460px]" }) {
   const panelRef = useRef(null);
   // Latest onClose without re-running the effect (that would move focus while typing)
   const onCloseRef = useRef(onClose);
@@ -51,7 +51,7 @@ export default function Modal({ open, onClose, labelledBy, children, width = "ma
 
   return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="fixed inset-0 animate-fade-in bg-stone-950/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="fixed inset-0 animate-fade-in bg-stone-950/60" onClick={onClose} />
       <div className="relative flex min-h-full items-end justify-center p-0 sm:items-center sm:p-6">
         <div
           ref={panelRef}
@@ -64,7 +64,7 @@ export default function Modal({ open, onClose, labelledBy, children, width = "ma
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-2 right-2 grid size-11 place-items-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-amber-500"
+            className="absolute top-2 right-2 grid size-11 place-items-center rounded-lg text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-amber-500"
             aria-label="Close"
           >
             <X className="size-4.5" />

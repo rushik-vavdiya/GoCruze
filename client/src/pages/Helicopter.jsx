@@ -56,12 +56,11 @@ export default function Helicopter() {
         count={{ label: "Passengers", start: "2", max: seats, error: `This flight takes 1 to ${seats} passengers` }}
         place={{ label: "Venue name", error: "Enter the venue name" }}
         noteLabel="Anything else? (optional)"
-        topic="Helicopter wedding"
         side={(v) => ({
           title: pack.name, line: word(pack.flight), price: rupees(pack.price),
           rows: [["Advance (50%)", rupees(Math.round(pack.price / 2))], ["Date", v.date ? showDay(v.date) : "Not chosen"], ["Venue", v.place || "Not added"], ["Passengers", v.count || "–"]],
         })}
-        message={(v) => ["Helicopter wedding enquiry", `Package: ${pack.name}`, `Date: ${v.date}`, `City: ${v.city.trim()}`, `Venue: ${v.place.trim()}`, `Passengers: ${+v.count}`, v.note.trim() && `Note: ${v.note.trim()}`]}
+        booking={() => ({ kind: "helicopter", package: pack.name, details: word(pack.flight), shownPrice: pack.price })}
         doneText="We check the landing site and send a quote to your email."
       />
     </>

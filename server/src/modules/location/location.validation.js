@@ -19,6 +19,8 @@ export const createLocationSchema = z.object({
   active: z.boolean().optional(),
 });
 
-export const updateLocationSchema = createLocationSchema.extend({
-  address: addressSchema.partial(),
-}).partial();
+export const updateLocationSchema = createLocationSchema
+  .extend({
+    address: addressSchema.partial(),
+  })
+  .partial();

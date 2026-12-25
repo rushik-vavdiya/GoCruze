@@ -174,20 +174,101 @@ export async function createDocument(user, data, file) {
 }
 
 export async function getMyDocuments(user) {
-  const owners = [{ ownerType: "user", ownerId: user._id }];
-
   const driver = await Driver.findOne({ userId: user._id });
-  if (driver) {
-    owners.push({ ownerType: "driver", ownerId: driver._id });
+  if (!driver) {
+    return { items: [], total: 0 };
   }
 
-  const documents = await Document.find({ $or: owners }).sort({ createdAt: -1 });
+  const documents = await Document.find({ ownerType: "driver", ownerId: driver._id }).sort({
+    createdAt: -1,
+  });
   return { items: documents, total: documents.length };
+}
+
+function idList(rows) {
+  return rows.map((row) => row._id);
+}
+
+async function searchFilter(search) {
+  const [users, cars, drivers] = await Promise.all([
+    User.find({ $or: [{ name: search }, { email: search }] }, "_id").lean(),
+    Car.find({ $or: [{ displayName: search }, { registration: search }] }, "_id").lean(),
+    Driver.find({ name: search }, "_id").lean(),
+  ]);
+  const userIds = idList(users);
+
+  const matchKinds = Object.keys(kindNames).filter(
+    (kind) => search.test(kind) || search.test(kindNames[kind])
+  );
+
+  const choices = [
+    { ownerType: "user", ownerId: { $in: userIds } },
+    { ownerType: "car", ownerId: { $in: idList(cars) } },
+    { ownerType: "driver", ownerId: { $in: idList(drivers) } },
+    { uploadedBy: { $in: userIds } },
+    { kind: { $in: matchKinds } },
+  ];
+  for (const type of ["user", "car", "driver"]) {
+    if (search.test(type)) {
+      choices.push({ ownerType: type });
+    }
+  }
+  return choices;
+}
+
+function ownerIds(documents, type) {
+  const ids = new Set();
+  for (const document of documents) {
+    if (document.ownerType === type) {
+      ids.add(String(document.ownerId));
+    }
+  }
+  return [...ids];
+}
+
+function namesById(rows, nameOf) {
+  const names = new Map();
+  for (const row of rows) {
+    names.set(String(row._id), nameOf(row));
+  }
+  return names;
+}
+
+async function addOwnerNames(documents) {
+  const [users, cars, drivers] = await Promise.all([
+    User.find({ _id: { $in: ownerIds(documents, "user") } }, "name").lean(),
+    Car.find({ _id: { $in: ownerIds(documents, "car") } }, "displayName registration").lean(),
+    Driver.find({ _id: { $in: ownerIds(documents, "driver") } }, "name").lean(),
+  ]);
+  const userNames = namesById(users, (user) => user.name);
+  const carNames = namesById(cars, (car) => `${car.displayName} (${car.registration})`);
+  const driverNames = namesById(drivers, (driver) => driver.name);
+
+  function ownerNameOf(document) {
+    const id = String(document.ownerId);
+    if (document.ownerType === "user") {
+      return userNames.get(id) || "Deleted user";
+    }
+    if (document.ownerType === "car") {
+      return carNames.get(id) || "Deleted car";
+    }
+    if (document.ownerType === "driver") {
+      return driverNames.get(id) || "Deleted driver";
+    }
+    return "Unknown";
+  }
+
+  return documents.map((document) => ({
+    ...document,
+    id: String(document._id),
+    ownerName: ownerNameOf(document),
+  }));
 }
 
 export async function getDocuments(query) {
   const filter = {};
 
+  filter.ownerType = { $ne: "user" };
   if (query.ownerType) {
     filter.ownerType = String(query.ownerType);
   }
@@ -201,69 +282,37 @@ export async function getDocuments(query) {
     filter.reviewStatus = String(query.reviewStatus);
   }
 
-  // Search: find the matching owners / uploaders first (small queries), then filter in the database.
   const search = searchRegex(query.search);
   if (search) {
-    const [users, cars, drivers] = await Promise.all([
-      User.find({ $or: [{ name: search }, { email: search }] }, "_id").lean(),
-      Car.find({ $or: [{ displayName: search }, { registration: search }] }, "_id").lean(),
-      Driver.find({ name: search }, "_id").lean(),
-    ]);
-    const userIds = users.map((u) => u._id);
-    const matchKinds = Object.keys(kindNames).filter((k) => search.test(k) || search.test(kindNames[k]));
-    filter.$or = [
-      { ownerType: "user", ownerId: { $in: userIds } },
-      { ownerType: "car", ownerId: { $in: cars.map((c) => c._id) } },
-      { ownerType: "driver", ownerId: { $in: drivers.map((d) => d._id) } },
-      { uploadedBy: { $in: userIds } },
-      { kind: { $in: matchKinds } },
-      ...["user", "car", "driver"].filter((t) => search.test(t)).map((t) => ({ ownerType: t })),
-    ];
+    filter.$or = await searchFilter(search);
   }
 
   const sort = readSort(query, ["createdAt", "expiresAt", "kind", "reviewStatus", "ownerName"]);
   const byOwnerName = "ownerName" in sort;
 
-  // One page from the database; only the owner names of that page are looked up.
-  const paged = byOwnerName ? { ...query, page: undefined, limit: undefined } : query;
-  const { wantsAll, page, limit } = readPaging(paged);
-  let find = Document.find(filter).populate("uploadedBy", "name email").sort(byOwnerName ? { createdAt: -1 } : { ...sort, _id: -1 }).lean();
-  if (!wantsAll) find = find.skip((page - 1) * limit).limit(limit);
-  const [documents, total] = await Promise.all([find, Document.countDocuments(filter)]);
-
-  // Look up every owner name with 3 queries in total (not one query per document)
-  const idsOf = (type) => [...new Set(documents.filter((d) => d.ownerType === type).map((d) => String(d.ownerId)))];
-  const [users, cars, drivers] = await Promise.all([
-    User.find({ _id: { $in: idsOf("user") } }, "name").lean(),
-    Car.find({ _id: { $in: idsOf("car") } }, "displayName registration").lean(),
-    Driver.find({ _id: { $in: idsOf("driver") } }, "name").lean(),
-  ]);
-  const userNames = new Map(users.map((u) => [String(u._id), u.name]));
-  const carNames = new Map(cars.map((c) => [String(c._id), `${c.displayName} (${c.registration})`]));
-  const driverNames = new Map(drivers.map((d) => [String(d._id), d.name]));
-  const ownerNameOf = (document) => {
-    const id = String(document.ownerId);
-    if (document.ownerType === "user") return userNames.get(id) || "Deleted user";
-    if (document.ownerType === "car") return carNames.get(id) || "Deleted car";
-    if (document.ownerType === "driver") return driverNames.get(id) || "Deleted driver";
-    return "Unknown";
-  };
-
-  let items = documents.map((document) => ({ ...document, id: String(document._id), ownerName: ownerNameOf(document) }));
-
-  // Sorting by owner name is the only sort the database cannot do, so it works on the full list.
+  let paged = query;
+  let order = { ...sort, _id: -1 };
   if (byOwnerName) {
-    items = sortList(items, sort);
-    return pageOfList(items, query);
+    paged = { ...query, page: undefined, limit: undefined };
+    order = { createdAt: -1 };
   }
 
-  return {
-    items,
-    total,
-    page: wantsAll ? 1 : page,
-    limit: wantsAll ? total : limit,
-    pages: wantsAll ? 1 : Math.max(1, Math.ceil(total / limit)),
-  };
+  const { wantsAll, page, limit } = readPaging(paged);
+  let find = Document.find(filter).populate("uploadedBy", "name email").sort(order).lean();
+  if (!wantsAll) {
+    find = find.skip((page - 1) * limit).limit(limit);
+  }
+  const [documents, total] = await Promise.all([find, Document.countDocuments(filter)]);
+
+  const items = await addOwnerNames(documents);
+
+  if (byOwnerName) {
+    return pageOfList(sortList(items, sort), query);
+  }
+  if (wantsAll) {
+    return { items, total, page: 1, limit: total, pages: 1 };
+  }
+  return { items, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 export async function getDocument(user, id) {

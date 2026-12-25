@@ -4,33 +4,50 @@ import { Car } from "../car/car.model.js";
 import { pageOfQuery, readSort, searchRegex } from "../../utils/paginate.js";
 import { uploadImage, deleteImages } from "../upload/upload.service.js";
 
-const hasImage = (image) => Boolean(image?.publicId);
+function hasImage(image) {
+  return Boolean(image?.publicId);
+}
 
-const toSlug = (text = "") => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function toSlug(text = "") {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
-const findCategory = async (id) => {
+async function findCategory(id) {
   const category = await Category.findById(id);
-  if (!category) throw new ApiError(404, "Category not found");
+  if (!category) {
+    throw new ApiError(404, "Category not found");
+  }
   return category;
-};
+}
 
-const checkParent = async (parentId, categoryId) => {
+async function checkParent(parentId, categoryId) {
   let parent = await findCategory(parentId);
 
   while (parent) {
     if (String(parent._id) === String(categoryId)) {
       throw new ApiError(400, "A category cannot be inside itself or its own child");
     }
-    parent = parent.parentId ? await Category.findById(parent.parentId) : null;
+    if (!parent.parentId) {
+      break;
+    }
+    parent = await Category.findById(parent.parentId);
   }
-};
+}
 
-export const list = async (query = {}) => {
+export async function list(query = {}) {
   const filter = {};
-  if (query.active === "true" || query.active === "false") filter.active = query.active === "true";
+  if (query.active === "true" || query.active === "false") {
+    filter.active = query.active === "true";
+  }
 
   const search = searchRegex(query.search);
-  if (search) filter.$or = [{ name: search }, { slug: search }, { description: search }];
+  if (search) {
+    filter.$or = [{ name: search }, { slug: search }, { description: search }];
+  }
 
   const sort = readSort(query, ["name", "slug", "createdAt", "active"], { name: 1 });
   return pageOfQuery(Category, filter, query, {
@@ -38,58 +55,91 @@ export const list = async (query = {}) => {
     lean: true,
     populate: [{ path: "parentId", select: "name" }],
   });
-};
+}
 
-export const getOne = async (id) => {
+export async function getOne(id) {
   const category = await findCategory(id);
   const children = await Category.find({ parentId: category._id }).sort({ name: 1 });
   return { category, children };
-};
+}
 
-export const create = async (data, file) => {
+export async function create(data, file) {
   const slug = toSlug(data.slug || data.name);
-  if (!slug) throw new ApiError(400, "Slug is required");
-  if (data.parentId) await findCategory(data.parentId);
+  if (!slug) {
+    throw new ApiError(400, "Slug is required");
+  }
+  if (data.parentId) {
+    await findCategory(data.parentId);
+  }
 
-  const image = file ? await uploadImage(file, data.name, "categories") : null;
+  const fields = { ...data, slug };
+  let image = null;
+  if (file) {
+    image = await uploadImage(file, data.name, "categories");
+    fields.image = image;
+  }
 
   try {
-    return await Category.create({ ...data, slug, ...(image && { image }) });
+    return await Category.create(fields);
   } catch (error) {
-    if (image) await deleteImages([image]);
+    if (image) {
+      await deleteImages([image]);
+    }
     throw error;
   }
-};
+}
 
-export const update = async (id, data, file) => {
+function copyImage(image) {
+  if (!hasImage(image)) {
+    return null;
+  }
+  const plain = image.toObject?.() ?? image;
+  return { ...plain };
+}
+
+export async function update(id, data, file) {
   const category = await findCategory(id);
   const { removeImage, ...fields } = data;
 
   if (fields.slug !== undefined) {
     fields.slug = toSlug(fields.slug);
-    if (!fields.slug) throw new ApiError(400, "Slug is required");
+    if (!fields.slug) {
+      throw new ApiError(400, "Slug is required");
+    }
   }
-  if (fields.parentId) await checkParent(fields.parentId, category._id);
+  if (fields.parentId) {
+    await checkParent(fields.parentId, category._id);
+  }
 
-  const oldImage = hasImage(category.image) ? { ...category.image.toObject?.() ?? category.image } : null;
-  const newImage = file ? await uploadImage(file, fields.name || category.name, "categories") : null;
+  const oldImage = copyImage(category.image);
+  let newImage = null;
+  if (file) {
+    newImage = await uploadImage(file, fields.name || category.name, "categories");
+  }
 
   Object.assign(category, fields);
-  if (newImage) category.image = newImage;
-  else if (removeImage) category.image = { url: "", publicId: "" };
+  if (newImage) {
+    category.image = newImage;
+  } else if (removeImage) {
+    category.image = { url: "", publicId: "" };
+  }
 
   try {
     await category.save();
   } catch (error) {
-    if (newImage) await deleteImages([newImage]);
+    if (newImage) {
+      await deleteImages([newImage]);
+    }
     throw error;
   }
 
-  if (oldImage && (newImage || removeImage)) await deleteImages([oldImage]);
+  if (oldImage && (newImage || removeImage)) {
+    await deleteImages([oldImage]);
+  }
   return category;
-};
+}
 
-export const remove = async (id) => {
+export async function remove(id) {
   const category = await findCategory(id);
 
   if (await Category.exists({ parentId: category._id })) {
@@ -100,5 +150,7 @@ export const remove = async (id) => {
   }
 
   await category.deleteOne();
-  if (hasImage(category.image)) await deleteImages([category.image]);
-};
+  if (hasImage(category.image)) {
+    await deleteImages([category.image]);
+  }
+}

@@ -8,13 +8,14 @@ import Avatar from "../../components/Avatar.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
+import Filter from "../../components/ui/Filter.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
 import { getErrorMessage } from "../../utils/errors.js";
 
 const tabs = [
   { value: "", label: "All" },
-  { value: "published", label: "Published" },
+  { value: "published", label: "On the website" },
   { value: "hidden", label: "Hidden" },
 ];
 
@@ -54,7 +55,7 @@ export default function ReviewList() {
     const next = review.status === "published" ? "hidden" : "published";
     try {
       await adminApi.updateReview(review._id, { status: next });
-      toast.success(next === "hidden" ? "Review hidden" : "Review published");
+      toast.success(next === "hidden" ? "Review hidden" : "Review is on the website");
       loadReviews();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -82,7 +83,7 @@ export default function ReviewList() {
         <div className="flex items-center gap-3">
           <Avatar user={review.userId} size="sm" />
           <div>
-            <p className="font-medium text-stone-900">{review.userId?.name || "User removed"}</p>
+            <p className="font-bold text-stone-900">{review.userId?.name || "Account removed"}</p>
             <p className="text-xs text-stone-500">{showDate(review.createdAt)}</p>
           </div>
         </div>
@@ -91,13 +92,13 @@ export default function ReviewList() {
     {
       key: "comment",
       label: "Review",
-      className: "min-w-[280px]",
+      className: "min-w-[200px]",
       render: (review) => (
         <div>
           <div className="flex items-center gap-0.5" role="img" aria-label={`${review.rating} out of 5 stars`}>
-            {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= review.rating ? "fill-amber-400 text-amber-400" : "text-stone-300"}`} aria-hidden="true" />)}
+            {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-5 ${n <= review.rating ? "fill-amber-400 text-stone-900" : "text-stone-300"}`} aria-hidden="true" />)}
           </div>
-          <p className="mt-1 max-w-xl text-stone-600">{review.comment || "No comment"}</p>
+          <p className="mt-1 max-w-xl text-stone-900">{review.comment || "No comment"}</p>
         </div>
       ),
     },
@@ -105,23 +106,16 @@ export default function ReviewList() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         title="Reviews"
-        description={result ? `Average rating ${result.averageRating} from ${result.publishedCount} published reviews.` : "See and moderate customer reviews."}
+        description={result ? `${result.averageRating} out of 5 stars, from ${result.publishedCount} reviews on the website.` : "What customers say. Hide a review to take it off the website."}
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs label="Review status" tabs={tabs} value={status} onChange={(value) => list.setFilter("status", value)} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by customer or comment" label="Search reviews" className="sm:w-72" />
-          <select value={list.sort} onChange={(e) => list.setSort(e.target.value)} aria-label="Sort reviews" className="h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none focus:border-stone-900">
-            <option value="">Newest first</option>
-            <option value="createdAt">Oldest first</option>
-            <option value="-rating">Highest rating</option>
-            <option value="rating">Lowest rating</option>
-          </select>
-        </div>
+      <Tabs label="Review status" tabs={tabs} value={status} onChange={(value) => list.setFilter("status", value)} />
+      <div className="flex flex-wrap gap-2.5">
+        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Customer or words in the review" label="Search reviews" className="min-w-[min(100%,17rem)] flex-1" />
+        <Filter label="Sort reviews" value={list.sort} onChange={list.setSort} options={[["", "Newest first"], ["createdAt", "Oldest first"], ["-rating", "Best rating first"], ["rating", "Lowest rating first"]]} className="max-sm:!w-full" />
       </div>
 
       <DataTable
@@ -138,7 +132,8 @@ export default function ReviewList() {
         emptyText={list.get("search") || status ? "Try a different search or status." : "Reviews written by customers will appear here."}
         actions={(review) => [
           {
-            label: review.status === "published" ? "Hide" : "Publish",
+            label: review.status === "published" ? "Hide" : "Show",
+            main: true,
             icon: review.status === "published" ? EyeOff : Eye,
             onClick: () => toggleStatus(review),
           },

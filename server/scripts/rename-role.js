@@ -1,7 +1,3 @@
-// Renames a role for users already saved in the database.
-// Use it after changing a value in src/config/roles.js.
-// Usage:
-//   npm run rename-role -- seller provider
 import mongoose from "mongoose";
 import { connectDatabase } from "../src/config/database.js";
 
@@ -14,7 +10,6 @@ if (!from || !to) {
 
 await connectDatabase();
 
-// Raw collection update, so the model's role list does not block the old value
 const result = await mongoose.connection.db
   .collection("users")
   .updateMany({ role: from }, { $set: { role: to } });

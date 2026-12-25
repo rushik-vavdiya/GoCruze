@@ -1,10 +1,8 @@
 import "dotenv/config";
 import { z } from "zod";
 
-// Checks .env when the server starts. A missing value stops the server
-// with a clear message instead of failing later.
 const envSchema = z.object({
-  APP_NAME: z.string().default("My App"), // shown in emails
+  APP_NAME: z.string().default("My App"),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(5050),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
@@ -24,9 +22,17 @@ const envSchema = z.object({
   MAIL_PORT: z.coerce.number().int().default(587),
   MAIL_FROM_EMAIL: z.string().email(),
   MAIL_PASSWORD: z.string().min(1),
-  MAIL_FROM_NAME: z.string().optional(), // empty = APP_NAME
-  // true = print OTP codes in the terminal instead of emailing them (local testing)
+  MAIL_FROM_NAME: z.string().optional(),
   MAIL_LOG_ONLY: z.stringbool().default(false),
+
+  VAPID_PUBLIC_KEY: z.string().default(""),
+  VAPID_PRIVATE_KEY: z.string().default(""),
+  VAPID_SUBJECT: z.string().default("https://gocruze.vercel.app"),
+
+  GEMINI_API_KEY: z.string().default(""),
+  GEMINI_MODEL: z
+    .string()
+    .default("gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.6-flash"),
 
   OTP_EXPIRES_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
 });
@@ -38,5 +44,8 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = { ...parsed.data, MAIL_FROM_NAME: parsed.data.MAIL_FROM_NAME || parsed.data.APP_NAME };
+export const env = {
+  ...parsed.data,
+  MAIL_FROM_NAME: parsed.data.MAIL_FROM_NAME || parsed.data.APP_NAME,
+};
 export const isProduction = env.NODE_ENV === "production";

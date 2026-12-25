@@ -1,7 +1,7 @@
 export const faqs = [
   { group: "Booking", items: [
     { q: "How do I book a car?", a: "Create a free account, verify your email, pick your city and dates, choose a car and confirm. You can have the keys in minutes." },
-    { q: "What documents do I need?", a: "A valid driving licence and a government ID. You upload them once and we verify them, so later bookings are instant." },
+    { q: "What documents do I need?", a: "For self drive, a valid driving licence and a government ID. You add a photo of both with every booking, and we confirm after we checked them. With a driver you need no papers." },
     { q: "Can I book a car with a driver?", a: "Yes. Choose “With driver” in the search bar. The driver is included for the full booking and a daily allowance applies." },
   ]},
   { group: "Pricing & payment", items: [

@@ -5,11 +5,21 @@ function selfDaily(rupees) {
 }
 
 function selfPerKm(rupees, minimum) {
-  return { drivingOption: "self", pricingType: "perKm", ratePaise: rupees * 100, minimumBlockPaise: minimum * 100 };
+  return {
+    drivingOption: "self",
+    pricingType: "perKm",
+    ratePaise: rupees * 100,
+    minimumBlockPaise: minimum * 100,
+  };
 }
 
 function driverDaily(rupees, allowance) {
-  return { drivingOption: "driver", pricingType: "daily", ratePaise: rupees * 100, allowancePaise: allowance * 100 };
+  return {
+    drivingOption: "driver",
+    pricingType: "daily",
+    ratePaise: rupees * 100,
+    allowancePaise: allowance * 100,
+  };
 }
 
 export const cars = [
@@ -27,7 +37,10 @@ export const cars = [
     features: ["AC", "Bluetooth", "Reverse camera", "Apple CarPlay"],
     description: "Peppy and light on fuel. A favourite for quick city errands.",
     plans: [selfDaily(1800), selfPerKm(10, 1500)],
-    images: [wiki + "3/3d/Suzuki_Swift_%282024%29_hybrid_DSC_6076.jpg/1280px-Suzuki_Swift_%282024%29_hybrid_DSC_6076.jpg"],
+    images: [
+      wiki +
+        "3/3d/Suzuki_Swift_%282024%29_hybrid_DSC_6076.jpg/1280px-Suzuki_Swift_%282024%29_hybrid_DSC_6076.jpg",
+    ],
   },
   {
     registration: "MH02DZ2302",
@@ -45,8 +58,10 @@ export const cars = [
     plans: [selfDaily(2200), selfPerKm(11, 1800), driverDaily(2800, 600)],
     images: [
       wiki + "1/1c/Maruti_Suzuki_Dzire_VXi_VVT.JPG/1280px-Maruti_Suzuki_Dzire_VXi_VVT.JPG",
-      wiki + "0/0a/Maruti_Suzuki_Dzire_VXi_VVT_%28front%29.JPG/1280px-Maruti_Suzuki_Dzire_VXi_VVT_%28front%29.JPG",
-      wiki + "9/9c/Maruti_Suzuki_Dzire_VXi_VVT_%28rear%29.JPG/1280px-Maruti_Suzuki_Dzire_VXi_VVT_%28rear%29.JPG",
+      wiki +
+        "0/0a/Maruti_Suzuki_Dzire_VXi_VVT_%28front%29.JPG/1280px-Maruti_Suzuki_Dzire_VXi_VVT_%28front%29.JPG",
+      wiki +
+        "9/9c/Maruti_Suzuki_Dzire_VXi_VVT_%28rear%29.JPG/1280px-Maruti_Suzuki_Dzire_VXi_VVT_%28rear%29.JPG",
     ],
   },
   {
@@ -64,7 +79,8 @@ export const cars = [
     description: "Premium hatchback with an easy automatic gearbox.",
     plans: [selfDaily(2400), selfPerKm(12, 2000)],
     images: [
-      wiki + "e/ea/Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg/1280px-Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg",
+      wiki +
+        "e/ea/Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg/1280px-Hyundai_i20_%28III%2C_Facelift%29_%E2%80%93_f_11102025.jpg",
       wiki + "3/3b/Hyundai_i20_%28BC3%29_IMG_3542.jpg/1280px-Hyundai_i20_%28BC3%29_IMG_3542.jpg",
     ],
   },
@@ -83,7 +99,8 @@ export const cars = [
     description: "India's favourite mid-size SUV. Spacious, feature rich and great on highways.",
     plans: [selfDaily(3500), selfPerKm(15, 2000), driverDaily(4200, 700)],
     images: [
-      wiki + "2/21/2024_Hyundai_Creta_1.5_MPi_SX%28O%29_%28India%29_front_view.png/1280px-2024_Hyundai_Creta_1.5_MPi_SX%28O%29_%28India%29_front_view.png",
+      wiki +
+        "2/21/2024_Hyundai_Creta_1.5_MPi_SX%28O%29_%28India%29_front_view.png/1280px-2024_Hyundai_Creta_1.5_MPi_SX%28O%29_%28India%29_front_view.png",
       wiki + "a/a0/2024_Hyundai_Creta_Alpha.jpg/1280px-2024_Hyundai_Creta_Alpha.jpg",
     ],
   },
@@ -102,7 +119,8 @@ export const cars = [
     description: "Smooth, refined and roomy. Ideal for business travel.",
     plans: [selfDaily(3000), driverDaily(3800, 700)],
     images: [
-      wiki + "e/e7/Honda_City_1.5_i-VTEC_V_%28VIII%2C_Facelift%29_%E2%80%93_f_22032025.jpg/1280px-Honda_City_1.5_i-VTEC_V_%28VIII%2C_Facelift%29_%E2%80%93_f_22032025.jpg",
+      wiki +
+        "e/e7/Honda_City_1.5_i-VTEC_V_%28VIII%2C_Facelift%29_%E2%80%93_f_22032025.jpg/1280px-Honda_City_1.5_i-VTEC_V_%28VIII%2C_Facelift%29_%E2%80%93_f_22032025.jpg",
     ],
   },
   {
@@ -121,7 +139,8 @@ export const cars = [
     plans: [selfDaily(2600), selfPerKm(13, 1800)],
     images: [
       wiki + "2/25/Tata_Nexon_Blue_Dual_Tone.jpg/1280px-Tata_Nexon_Blue_Dual_Tone.jpg",
-      wiki + "e/e5/2023_Tata_Nexon_XZA%2B_front_view.jpg/1280px-2023_Tata_Nexon_XZA%2B_front_view.jpg",
+      wiki +
+        "e/e5/2023_Tata_Nexon_XZA%2B_front_view.jpg/1280px-2023_Tata_Nexon_XZA%2B_front_view.jpg",
     ],
   },
   {
@@ -158,7 +177,8 @@ export const cars = [
     description: "Powerful seven-seater SUV with driver assistance features.",
     plans: [selfDaily(4500), selfPerKm(18, 2500), driverDaily(5300, 800)],
     images: [
-      wiki + "b/ba/2021_Mahindra_XUV700_2.2_AX7_%28India%29_front_view.png/1280px-2021_Mahindra_XUV700_2.2_AX7_%28India%29_front_view.png",
+      wiki +
+        "b/ba/2021_Mahindra_XUV700_2.2_AX7_%28India%29_front_view.png/1280px-2021_Mahindra_XUV700_2.2_AX7_%28India%29_front_view.png",
     ],
   },
   {
@@ -176,7 +196,8 @@ export const cars = [
     description: "The go-anywhere 4x4 for hill roads and weekend adventures.",
     plans: [selfDaily(4000), selfPerKm(16, 2500)],
     images: [
-      wiki + "5/51/Mahindra_Thar_SUV_in_%22Red_Rage%22_color_at_Ashiana_Brahmanda%2C_East_Singbhum_India_%28Ank_Kumar%2C_Infosys_limited%29_02_%28cropped%29.jpg/1280px-Mahindra_Thar_SUV_in_%22Red_Rage%22_color_at_Ashiana_Brahmanda%2C_East_Singbhum_India_%28Ank_Kumar%2C_Infosys_limited%29_02_%28cropped%29.jpg",
+      wiki +
+        "5/51/Mahindra_Thar_SUV_in_%22Red_Rage%22_color_at_Ashiana_Brahmanda%2C_East_Singbhum_India_%28Ank_Kumar%2C_Infosys_limited%29_02_%28cropped%29.jpg/1280px-Mahindra_Thar_SUV_in_%22Red_Rage%22_color_at_Ashiana_Brahmanda%2C_East_Singbhum_India_%28Ank_Kumar%2C_Infosys_limited%29_02_%28cropped%29.jpg",
     ],
     status: "maintenance",
   },
@@ -195,9 +216,11 @@ export const cars = [
     description: "The trusted family and group car. Comfortable for long journeys.",
     plans: [selfDaily(4200), selfPerKm(18, 2500), driverDaily(5000, 800)],
     images: [
-      wiki + "8/87/Toyota_Innova_Crysta_2.4_Z_front_right.jpg/1280px-Toyota_Innova_Crysta_2.4_Z_front_right.jpg",
+      wiki +
+        "8/87/Toyota_Innova_Crysta_2.4_Z_front_right.jpg/1280px-Toyota_Innova_Crysta_2.4_Z_front_right.jpg",
       wiki + "8/87/Toyota_Innova_Crysta_2.4_Z_side.jpg/1280px-Toyota_Innova_Crysta_2.4_Z_side.jpg",
-      wiki + "0/0a/Toyota_Innova_Crysta_2.4_Z_rear_left.jpg/1280px-Toyota_Innova_Crysta_2.4_Z_rear_left.jpg",
+      wiki +
+        "0/0a/Toyota_Innova_Crysta_2.4_Z_rear_left.jpg/1280px-Toyota_Innova_Crysta_2.4_Z_rear_left.jpg",
     ],
   },
   {
@@ -215,7 +238,8 @@ export const cars = [
     description: "Stylish SUV packed with comfort and tech.",
     plans: [selfDaily(3600), selfPerKm(15, 2200)],
     images: [
-      wiki + "6/6c/Kia_Seltos_SP2_PE_Snow_White_Pearl_%2817%29_%28cropped%29.jpg/1280px-Kia_Seltos_SP2_PE_Snow_White_Pearl_%2817%29_%28cropped%29.jpg",
+      wiki +
+        "6/6c/Kia_Seltos_SP2_PE_Snow_White_Pearl_%2817%29_%28cropped%29.jpg/1280px-Kia_Seltos_SP2_PE_Snow_White_Pearl_%2817%29_%28cropped%29.jpg",
     ],
   },
   {
@@ -233,7 +257,8 @@ export const cars = [
     description: "Big, strong and commanding. Built for long highway runs.",
     plans: [selfDaily(6500), driverDaily(7500, 900)],
     images: [
-      wiki + "6/66/2015_Toyota_Fortuner_%28New_Zealand%29.jpg/1280px-2015_Toyota_Fortuner_%28New_Zealand%29.jpg",
+      wiki +
+        "6/66/2015_Toyota_Fortuner_%28New_Zealand%29.jpg/1280px-2015_Toyota_Fortuner_%28New_Zealand%29.jpg",
     ],
   },
   {
@@ -250,7 +275,9 @@ export const cars = [
     features: ["AC", "Seven seats", "Sunroof", "Sony sound"],
     description: "Rugged seven-seater with a powerful diesel engine.",
     plans: [selfDaily(4300), selfPerKm(17, 2500)],
-    images: [wiki + "b/b4/2024_Mahindra_Scorpio_Z8L_front.jpg/1280px-2024_Mahindra_Scorpio_Z8L_front.jpg"],
+    images: [
+      wiki + "b/b4/2024_Mahindra_Scorpio_Z8L_front.jpg/1280px-2024_Mahindra_Scorpio_Z8L_front.jpg",
+    ],
   },
   {
     registration: "DL01MZ2314",
@@ -267,7 +294,8 @@ export const cars = [
     description: "Electric SUV with a long range and a premium cabin.",
     plans: [selfDaily(3800), selfPerKm(10, 2200)],
     images: [
-      wiki + "d/d2/MG_ZS_EV_in_France_%28front_right_quarter%29.jpg/1280px-MG_ZS_EV_in_France_%28front_right_quarter%29.jpg",
+      wiki +
+        "d/d2/MG_ZS_EV_in_France_%28front_right_quarter%29.jpg/1280px-MG_ZS_EV_in_France_%28front_right_quarter%29.jpg",
       wiki + "e/ef/MG_ZS_EV_in_France_%28side%29.jpg/1280px-MG_ZS_EV_in_France_%28side%29.jpg",
     ],
   },
@@ -286,7 +314,8 @@ export const cars = [
     description: "A sporty, safe sedan that is fun to drive.",
     plans: [selfDaily(3200), driverDaily(4000, 700)],
     images: [
-      wiki + "9/92/2021_%C5%A0koda_Slavia_1.5_TSI_Style_%28India%29_front_view.png/1280px-2021_%C5%A0koda_Slavia_1.5_TSI_Style_%28India%29_front_view.png",
+      wiki +
+        "9/92/2021_%C5%A0koda_Slavia_1.5_TSI_Style_%28India%29_front_view.png/1280px-2021_%C5%A0koda_Slavia_1.5_TSI_Style_%28India%29_front_view.png",
       wiki + "a/a9/Skoda_Slavia_Side_view.jpg/1280px-Skoda_Slavia_Side_view.jpg",
     ],
   },
@@ -321,7 +350,8 @@ export const cars = [
     description: "Tough micro SUV that handles bad roads with ease.",
     plans: [selfDaily(1900), selfPerKm(10, 1500)],
     images: [
-      wiki + "1/1e/2021_Tata_Punch_Creative_%28India%29_front_view_01.png/1280px-2021_Tata_Punch_Creative_%28India%29_front_view_01.png",
+      wiki +
+        "1/1e/2021_Tata_Punch_Creative_%28India%29_front_view_01.png/1280px-2021_Tata_Punch_Creative_%28India%29_front_view_01.png",
     ],
   },
   {
@@ -338,6 +368,9 @@ export const cars = [
     features: ["AC", "Panoramic sunroof", "ADAS", "Wireless charger"],
     description: "A modern compact SUV with lots of features for the price.",
     plans: [selfDaily(2900), selfPerKm(13, 2000)],
-    images: [wiki + "6/61/2025_Mahindra_XUV_3XO_AX7L_front.jpg/1280px-2025_Mahindra_XUV_3XO_AX7L_front.jpg"],
+    images: [
+      wiki +
+        "6/61/2025_Mahindra_XUV_3XO_AX7L_front.jpg/1280px-2025_Mahindra_XUV_3XO_AX7L_front.jpg",
+    ],
   },
 ];

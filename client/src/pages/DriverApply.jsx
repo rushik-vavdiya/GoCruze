@@ -69,7 +69,7 @@ function Panel() {
   if (mine === undefined) return <div className="wait" role="status" aria-label="Loading" />;
 
   const sent = async () => { await load(); setJustSent(true); };
-  if (mine?.verification === "verified") return <><span className="state">Verified</span><h2 style={{ marginTop: ".8rem" }}>You are a verified driver</h2><p className="lead">Your licence {mine.licenceNumber} is verified. You are ready to take trips.</p></>;
+  if (mine?.verification === "verified") return <><span className="state">Verified</span><h2 style={{ marginTop: ".8rem" }}>You are a verified driver</h2><p className="lead">Your licence {mine.licenceNumber} is verified. You are ready to take trips.</p>{user.role === ROLES.DRIVER && <Link className="btn big" style={{ marginTop: "1.2rem" }} to="/driver">Open your driver panel</Link>}</>;
   if (mine && mine.verification !== "rejected") {
     const text = <>We check your licence, usually within 2 days. You can start taking trips once it is verified.</>;
     return justSent ? <Done title="Application under review" text={text}><Link className="btn big" to="/">Back to home</Link></Done>

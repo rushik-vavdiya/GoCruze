@@ -1,0 +1,71 @@
+/* The bell, its list and the permission question. Used in the storefront and in the admin, so it brings its own colours. */
+.nt,.nt-ask,.nt-switch{--nt-ink:#16171b;--nt-mute:#5a5e68;--nt-rule:#d9dbe0;--nt-fog:#f1f2f4;--nt-amber:#ffb900}
+.nt button,.nt-ask button,.nt-switch button{border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nt{position:relative;flex:none}
+.nt .nt-bell{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;transition:background .2s}
+.nt .nt-bell:hover,.nt .nt-bell[aria-expanded=true]{background:rgb(128 132 145/.18)}
+.nt .nt-bell svg{width:24px;height:24px}
+.nt .nt-bell>span{position:absolute;top:2px;right:1px;min-width:20px;height:20px;padding:1px 5px 0;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;line-height:20px;font-weight:700;text-align:center}
+.nt .nt-box{position:absolute;z-index:60;top:calc(100% + 14px);right:0;width:400px;display:flex;flex-direction:column;max-height:min(620px,calc(100dvh - 110px));border-radius:18px;overflow:hidden;background:#fff;color:var(--nt-ink);box-shadow:0 30px 60px -20px rgb(10 12 20/.55),0 0 0 1px rgb(10 12 20/.07);font-size:16px;line-height:1.4;animation:nt-in .24s cubic-bezier(.2,.8,.2,1)}
+.nt.left .nt-box{right:auto;left:0}
+.nt .nt-box>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px;padding:4px 18px 0;border-bottom:1px solid var(--nt-rule)}
+.nt .nt-box>header b{display:flex;align-items:center;gap:8px;font-size:19px}
+.nt .nt-box>header em{padding:3px 8px 1px;border-radius:20px;background:var(--nt-amber);font-style:normal;font-size:13px;font-weight:800}
+.nt .nt-box>header button{min-height:44px;font-size:15px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.nt ul{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:8px;list-style:none}
+.nt li button{display:flex;gap:12px;width:100%;padding:11px 10px 10px;border-radius:12px}
+.nt li button:hover{background:var(--nt-fog)}
+.nt li+li{border-top:1px solid #eceef1}
+.nt li button.new{background:#fff8e2}
+.nt-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--nt-fog,#f1f2f4);color:#16171b}
+.nt-icon svg{width:21px;height:21px}
+.nt li .new .nt-icon,.nt-ask .nt-icon{background:var(--nt-amber)}
+.nt .nt-text{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-content:start}
+.nt .nt-text b{font-weight:600;line-height:1.3}
+.nt li .new b{font-weight:800}
+.nt .nt-text span{grid-column:1/-1;margin-top:2px;font-size:15px;color:var(--nt-mute);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.nt .nt-text small{font-size:13px;color:var(--nt-mute);white-space:nowrap}
+.nt li .new small{color:var(--nt-ink);font-weight:650}
+.nt-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nt .nt-empty{margin:0;padding:34px 24px;text-align:center;color:var(--nt-mute)}
+.nt .nt-box>.nt-switch{padding:6px 18px;border-top:1px solid var(--nt-rule);background:var(--nt-fog)}
+/* in the list the switch is one line, the reason is only written when it can't be switched */
+.nt .nt-box>.nt-switch:has(button) small{display:none}
+
+.nt-switch{display:flex;align-items:center;justify-content:space-between;gap:1rem;line-height:1.35}
+.nt-switch b{display:block;font-size:16px}
+.nt-switch small{display:block;font-size:14px;color:var(--nt-mute)}
+.nt-switch button{position:relative;flex:none;width:60px;height:44px}
+.nt-switch button::before{content:"";position:absolute;inset:6px 0;border-radius:16px;background:#7b808b;transition:background .2s}
+.nt-switch button i{position:absolute;left:4px;top:10px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.nt-switch button[aria-checked=true]::before{background:#0b6b43}
+.nt-switch button[aria-checked=true] i{transform:translateX(28px)}
+.nt-switch button:disabled{opacity:.5}
+
+.nt-ask{position:fixed;z-index:45;left:20px;bottom:20px;display:flex;gap:14px;width:min(440px,calc(100vw - 40px));padding:18px;border-radius:18px;background:#fff;color:var(--nt-ink);box-shadow:0 30px 70px -18px rgb(10 12 20/.6),0 0 0 1px rgb(10 12 20/.08);font-family:Overpass,"Segoe UI",sans-serif;font-size:16px;line-height:1.4;animation:nt-in .35s cubic-bezier(.2,.8,.2,1)}
+.nt-ask b{display:block;font-size:18px;line-height:1.25}
+.nt-ask p{margin:4px 0 12px;color:var(--nt-mute)}
+.nt-ask div div{display:flex;flex-wrap:wrap;gap:6px}
+.nt-ask button{min-height:46px;padding:3px 14px 0;border-radius:10px;font-weight:700}
+.nt-ask button:hover{background:var(--nt-fog)}
+.nt-ask .yes{background:var(--nt-ink);color:#fff}
+.nt-ask .yes:hover{background:var(--nt-amber);color:var(--nt-ink)}
+html.adm .nt-ask{left:auto;right:24px}
+@keyframes nt-in{from{opacity:0;transform:translateY(20px)}}
+
+/* phones: the list is as wide as the bar it hangs under */
+@media(max-width:640px){
+  .nt:not(.left){position:static}
+  .nt .nt-box{left:0;right:0;width:auto;top:calc(100% + 8px);max-height:calc(100dvh - 90px)}
+  .nt .nt-box>header{min-height:52px;padding-inline:14px}
+  .nt ul{padding:4px 6px}
+  .nt li button{gap:10px;padding:10px 8px 9px}
+  .nt .nt-icon{width:34px;height:34px;border-radius:10px}
+  .nt .nt-icon svg{width:18px;height:18px}
+  .nt .nt-text b{font-size:15px}
+  .nt .nt-text span{font-size:14px}
+  .nt .nt-box>.nt-switch{padding-inline:14px}
+  .nt .nt-box>.nt-switch b{font-size:15px}
+  .nt-ask,html.adm .nt-ask{left:10px;right:10px;bottom:10px;width:auto;padding:15px}
+}
+@media(prefers-reduced-motion:reduce){.nt-ask,.nt .nt-box{animation:none}}

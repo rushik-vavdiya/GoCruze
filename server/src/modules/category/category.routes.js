@@ -13,9 +13,15 @@ const adminOnly = [protect, allowRoles(ROLES.ADMIN)];
 router.get("/", category.list);
 router.get("/:id", validateId, category.getOne);
 
-// The category image is sent in the "image" field
 router.post("/", adminOnly, uploadSingleImage, validate(createCategorySchema), category.create);
-router.patch("/:id", adminOnly, validateId, uploadSingleImage, validate(updateCategorySchema), category.update);
+router.patch(
+  "/:id",
+  adminOnly,
+  validateId,
+  uploadSingleImage,
+  validate(updateCategorySchema),
+  category.update
+);
 router.delete("/:id", adminOnly, validateId, category.remove);
 
 export default router;

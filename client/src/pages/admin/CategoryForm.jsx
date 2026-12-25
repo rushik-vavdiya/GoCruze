@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ImagePlus } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
+import FormPage, { FormLoadError } from "../../components/admin/FormPage.jsx";
+import More from "../../components/admin/More.jsx";
 import Section from "../../components/admin/Section.jsx";
+import FieldLabel from "../../components/ui/FieldLabel.jsx";
+import Switch from "../../components/ui/Switch.jsx";
+import UploadBox from "../../components/ui/UploadBox.jsx";
 import Input from "../../components/ui/Input.jsx";
 import Textarea from "../../components/ui/Textarea.jsx";
 import Select from "../../components/ui/Select.jsx";
-import Button from "../../components/ui/Button.jsx";
 import { PageLoader } from "../../components/Spinner.jsx";
 import { imageUrl } from "../../utils/image.js";
 import { getErrorMessage } from "../../utils/errors.js";
@@ -56,8 +59,8 @@ export default function CategoryForm() {
     const picked = e.target.files?.[0];
     e.target.value = "";
     if (!picked) return;
-    if (!imageTypes.includes(picked.type)) return setImageError("Image must be JPG, PNG or WEBP");
-    if (picked.size > 5 * 1024 * 1024) return setImageError("Image must be under 5 MB");
+    if (!imageTypes.includes(picked.type)) return setImageError("The photo must be JPG, PNG or WEBP");
+    if (picked.size > 5 * 1024 * 1024) return setImageError("The photo must be under 5 MB");
     setImageError("");
     setRemoveImage(false);
     setFile(picked);
@@ -66,8 +69,8 @@ export default function CategoryForm() {
   async function submit(e) {
     e.preventDefault();
     if (!form.name.trim()) {
-      setErrors({ name: "Name is required" });
-      return toast.error("Name is required");
+      setErrors({ name: "Please write a name" });
+      return toast.error("Please write a name");
     }
     const body = new FormData();
     body.append("name", form.name.trim());
@@ -82,7 +85,7 @@ export default function CategoryForm() {
     try {
       if (isEdit) await adminApi.updateCategory(id, body);
       else await adminApi.createCategory(body);
-      toast.success(isEdit ? "Category saved" : "Category added");
+      toast.success(isEdit ? "Car type saved" : "Car type added");
       navigate("/admin/categories");
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -91,58 +94,36 @@ export default function CategoryForm() {
     }
   }
 
-  if (loadError) return <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-800">{loadError} <Link to="/admin/categories" className="font-semibold underline">Back to categories</Link></p>;
+  if (loadError) return <FormLoadError back="/admin/categories" backLabel="All car types" text={loadError} />;
   if (!form) return <PageLoader />;
 
   const shownImage = preview || (current?.image?.url && !removeImage ? current.image.url : "");
-  const actions = (
-    <div className="flex gap-2">
-      <Button variant="secondary" onClick={() => navigate("/admin/categories")}>Cancel</Button>
-      <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Add category"}</Button>
-    </div>
-  );
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-3xl">
-      <Link to="/admin/categories" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900"><ArrowLeft className="size-3.5" aria-hidden="true" /> Back to categories</Link>
-      <div className="mt-3 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-4xl leading-tight tracking-tight text-stone-900 sm:text-5xl">{isEdit ? "Edit category" : "Add a category"}</h1>
-          <p className="mt-1 text-sm text-stone-500">{isEdit ? `Update ${current?.name || "this category"}.` : "Group your cars by type. Fields with * are required."}</p>
+    <FormPage back="/admin/categories" backLabel="All car types" title={isEdit ? "Edit car type" : "Add a car type"}
+      text="Car types help customers find a car, for example SUV or Sedan." onSubmit={submit} saving={saving} saveLabel={isEdit ? "Save changes" : "Add car type"}>
+      <Section title="Name and photo">
+        <div className="space-y-5">
+          <Input label="Name *" value={form.name} onChange={set("name")} error={errors.name} placeholder="SUV" />
+          <Textarea label="Short description" rows={3} value={form.description} onChange={set("description")} placeholder="Big cars for families and rough roads" />
+          <div>
+            <FieldLabel as="p" className="mb-1.5">Photo</FieldLabel>
+            {shownImage && <img src={preview ? shownImage : imageUrl(shownImage, 900)} alt="The photo of this car type" className="mb-3 aspect-[16/9] w-full max-w-md rounded-xl object-cover" />}
+            <UploadBox className="max-w-md" label={file ? file.name : shownImage ? "Change the photo" : "Choose a photo"} error={imageError} onChange={pickImage} />
+            {current?.image?.url && !file && <div className="mt-3"><Switch label="Remove this photo" checked={removeImage} onChange={setRemoveImage} /></div>}
+          </div>
         </div>
-        {actions}
-      </div>
+      </Section>
 
-      <div className="mt-6 space-y-6">
-        <Section title="About the category">
-          <div className="space-y-4">
-            <Input label="Name *" value={form.name} onChange={set("name")} error={errors.name} placeholder="SUV" />
-            <Input label="Slug" value={form.slug} onChange={set("slug")} hint="Made from the name if left empty" />
-            <Textarea label="Description" rows={3} value={form.description} onChange={set("description")} />
-            <Select label="Parent category" value={form.parentId} onChange={set("parentId")} placeholder="No parent"
-              options={parents.filter((p) => p._id !== id).map((p) => ({ value: p._id, label: p.name }))} />
-          </div>
-        </Section>
+      <Section title="On the website">
+        <Switch label="Show this car type to customers" text="Turn it off to hide it without deleting it." checked={form.active} onChange={(active) => setForm((f) => ({ ...f, active }))} />
+      </Section>
 
-        <Section title="Image and status">
-          <div className="space-y-4">
-            {shownImage && <img src={preview ? shownImage : imageUrl(shownImage, 900)} alt="Category preview" className="aspect-[16/9] w-full max-w-lg rounded-xl border border-stone-200 object-cover" />}
-            <label className="flex min-h-11 max-w-lg cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-sm font-medium text-stone-700 hover:border-stone-400 hover:bg-stone-100">
-              <ImagePlus className="size-4" aria-hidden="true" />
-              {file ? file.name : shownImage ? "Choose a different image" : "Upload category image"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickImage} className="sr-only" />
-            </label>
-            <p className="text-xs text-stone-500">JPG, PNG or WEBP · up to 5 MB</p>
-            {imageError && <p className="text-xs text-red-700">{imageError}</p>}
-            {current?.image?.url && !file && (
-              <label className="flex min-h-11 items-center gap-2 text-sm text-stone-700"><input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} className="size-4 accent-stone-900" /> Remove current image</label>
-            )}
-            <label className="flex min-h-11 items-center gap-2 text-sm text-stone-700"><input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} className="size-4 accent-stone-900" /> Active</label>
-          </div>
-        </Section>
-      </div>
-
-      <div className="mt-6 flex justify-end border-t border-stone-200 pt-6">{actions}</div>
-    </form>
+      <More text="Most car types do not need this.">
+        <Select label="Belongs inside another car type" value={form.parentId} onChange={set("parentId")} placeholder="No, it stands alone"
+          options={parents.filter((p) => p._id !== id).map((p) => ({ value: p._id, label: p.name }))} />
+        <Input label="Name in the web address" value={form.slug} onChange={set("slug")} placeholder="suv" hint="Leave empty and it is made from the name." />
+      </More>
+    </FormPage>
   );
 }

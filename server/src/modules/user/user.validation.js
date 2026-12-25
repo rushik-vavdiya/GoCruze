@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { nameField, phoneField } from "../auth/auth.validation.js";
 
-// Fields a user may change on their own profile (not email, role or password)
 export const updateProfileSchema = z
   .object({
     name: nameField.optional(),

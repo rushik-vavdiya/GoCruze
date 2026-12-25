@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import * as agreementApi from "../../api/agreement.api.js";
 import * as bookingApi from "../../api/booking.api.js";
-import * as documentApi from "../../api/document.api.js";
+import TermsDialog from "../agreement/TermsDialog.jsx";
 import { useAuth } from "../../context/AuthContext.js";
 import useAuthModal from "../../hooks/useAuthModal.js";
 import { plural, showDay, timeText, today } from "../../storefront/fleet.js";
-import { Field } from "../../storefront/forms.jsx";
+import { Field, FileDrop } from "../../storefront/forms.jsx";
 import { Sum } from "../../storefront/ui.jsx";
 import { getErrorMessage } from "../../utils/errors.js";
 import { formatRupees } from "../../utils/format.js";
+import { PAPERS, smallPaper } from "../../utils/papers.js";
+import { TIMES, tripPrice } from "../../utils/tripPrice.js";
 import DatePicker from "../ui/DatePicker.jsx";
+import { useLive } from "../../live/live.js";
 
-const day = (text) => new Date(`${text}T00:00:00Z`).getTime();
 const key = (value) => String(value).slice(0, 10);
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || "");
-const TIMES = Array.from({ length: 33 }, (_, i) => `${String(6 + (i >> 1)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`); // 6 am to 10 pm
 
 function DateField({ label, value, error, ...rest }) {
   return (
@@ -42,65 +44,64 @@ export default function BookingCard({ car, search = "", onPrice }) {
   const [to, setTo] = useState(from && isDate(asked.get("to")) && asked.get("to") >= from ? asked.get("to") : "");
   const [time, setTime] = useState("10:00");
   const [address, setAddress] = useState("");
+  const [share, setShare] = useState(false);
   const [km, setKm] = useState("");
   const [note, setNote] = useState("");
   const [booked, setBooked] = useState([]);
-  const [kinds, setKinds] = useState(null); // documents this customer has sent
+  const [papers, setPapers] = useState({}); // licence and ID, only for this booking
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [terms, setTerms] = useState(null); // the rental rules of both kinds
+  const [accepted, setAccepted] = useState(""); // "self-2": kind and version the customer accepted
+  const [reading, setReading] = useState(false);
 
   const plans = active.filter((p) => p.drivingOption === by).sort((a) => (a.pricingType === "daily" ? -1 : 1));
   const plan = plans.find((p) => p.pricingType === type) || plans[0], daily = plan?.pricingType === "daily";
   const open = !car.availability || car.availability === "available";
   useEffect(() => { onPrice?.(plan); }, [plan, onPrice]);
 
-  // A rejected document does not count
-  useEffect(() => {
-    if (!user) return setKinds(null);
-    let live = true;
-    documentApi.getMyDocuments()
-      .then((r) => live && setKinds(r.items.filter((d) => d.ownerType === "user" && d.reviewStatus !== "rejected").map((d) => d.kind)))
-      .catch(() => live && setKinds(null)); // the server checks again when booking
-    return () => { live = false; };
-  }, [user]);
-  const needDocs = by === "self" && !!user && !!kinds && !(kinds.includes("licence") && kinds.includes("idProof"));
-
   const loadBooked = useCallback(() => bookingApi.getBookedDates(car._id).then((r) => setBooked(r.items)).catch(() => {}), [car._id]);
   useEffect(() => { loadBooked(); }, [loadBooked]);
+  useLive([`dates-${car._id}`], loadBooked); // somebody else just took some days
   const isTaken = (d) => booked.some((b) => d >= key(b.startDate) && d <= key(b.endDate));
   const clash = !!from && !!to && booked.some((b) => key(b.startDate) <= to && key(b.endDate) >= from);
 
-  // Same sums as the server
-  const days = from && to ? Math.round((day(to) - day(from)) / 864e5) + 1 : 0, dist = Math.max(0, Number(km) || 0);
-  const least = plan ? plan.minimumBlockPaise || plan.ratePaise : 0, allowance = (plan?.allowancePaise || 0) * days;
-  const total = plan && days ? (daily ? days * plan.ratePaise : Math.max(least, Math.round(dist * plan.ratePaise))) + allowance : 0;
+  const dist = Math.max(0, Number(km) || 0);
+  const { days, least, allowance, total } = tripPrice(plan, from, to, dist);
+
+  const loadTerms = useCallback(() => agreementApi.getTerms().then((r) => setTerms(r.terms)).catch(() => {}), []);
+  useEffect(() => { loadTerms(); }, [loadTerms]);
+  const rules = terms?.[by], agreed = !!rules && accepted === `${by}-${rules.version}`;
 
   const clear = (name) => setErrors((e) => ({ ...e, [name]: "", all: "" }));
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    const found = { from: from ? "" : "Choose a pickup date", to: to ? "" : "Choose a return date", address: by === "driver" && address.trim().length < 2 ? "Enter where the driver should pick you up" : "" };
+    const found = { from: from ? "" : "Choose a pickup date", to: to ? "" : "Choose a return date", address: address.trim().length > 1 ? "" : by === "driver" ? "Enter where the driver should pick you up" : "Enter where we should bring the car" };
+    if (by === "self" && user) for (const [kind, title] of PAPERS) found[kind] = papers[kind] ? "" : `Add your ${title === "Photo ID" ? "photo ID" : title.toLowerCase()}`;
+    if (user) found.agreed = agreed ? "" : "Read and accept the rental agreement";
     setErrors(found);
-    if (found.from || found.to || found.address || clash) {
+    if (Object.values(found).some(Boolean) || clash) {
       requestAnimationFrame(() => form.current?.querySelector("[aria-invalid=true]")?.focus());
       return;
     }
     // Come back to this car with the same choices
     if (!user) return openAuth("login", { from: `/cars/${car._id}?${new URLSearchParams({ from, to, drive: by })}` });
-    if (needDocs) return form.current.querySelector("#papers a").focus();
 
     setBusy(true);
     try {
+      const files = by === "self" ? { licence: await smallPaper(papers.licence), idProof: await smallPaper(papers.idProof) } : {};
       const { booking } = await bookingApi.createBooking({
         carId: car._id, startDate: from, endDate: to, drivingOption: by, pricingType: plan.pricingType, pickupTime: time, note,
-        ...(by === "driver" ? { pickupAddress: address } : {}),
+        pickupAddress: address, shareLocation: share, ...files, agreed: true, termsVersion: rules.version,
         ...(!daily && dist > 0 ? { estimatedKm: dist } : {}),
       });
       navigate("/bookings/success", { replace: true, state: { booking, car: { _id: car._id, displayName: car.displayName, image: car.images?.[0]?.url || "", location: car.locationId?.name || "", address: car.locationId?.address || null } } });
     } catch (err) {
-      setErrors({ all: getErrorMessage(err) });
+      setErrors({ all: err.response || err.isAxiosError ? getErrorMessage(err) : err.message });
       setBusy(false);
       loadBooked();
+      loadTerms(); // the rules may have changed
     }
   };
 
@@ -121,10 +122,16 @@ export default function BookingCard({ car, search = "", onPrice }) {
       </div>
       <p className="err" id="clash" role="alert">{clash && "Some of these days are already booked. Please choose other dates."}</p>
       <label className="field"><span>Pickup time</span><select name="time" value={time} onChange={(e) => setTime(e.target.value)}>{TIMES.map((t) => <option key={t} value={t}>{timeText(t)}</option>)}</select></label>
-      {by === "driver" && <Field as="textarea" label="Where should the driver pick you up?" name="address" rows={2} maxLength={200} placeholder="House, area or landmark, and city" value={address} error={errors.address} onChange={(e) => { setAddress(e.target.value); clear("address"); }} />}
+      <Field as="textarea" label={by === "driver" ? "Where should the driver pick you up?" : "Where should we bring the car?"} name="address" rows={2} maxLength={200} placeholder="House, area or landmark, and city" value={address} error={errors.address} onChange={(e) => { setAddress(e.target.value); clear("address"); }} />
+      <label className="tick"><input type="checkbox" name="share" checked={share} onChange={(e) => setShare(e.target.checked)} /> <span>{by === "driver" ? "Share my live location with the driver on the trip day" : "Share my live location on the first day, so you find me"}</span></label>
       {plan && !daily && <label className="field"><span>Estimated distance in km (optional)</span><input type="number" name="km" min="0" max="100000" inputMode="numeric" placeholder="250" value={km} onChange={(e) => setKm(e.target.value)} /></label>}
       <label className="field"><span>Note for us (optional)</span><textarea name="note" rows={2} maxLength={500} style={{ minHeight: 76 }} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      {needDocs && <p className="demo" id="papers">Self drive needs your driving licence and ID proof. <Link to="/documents">Add your documents</Link>, then come back to book.</p>}
+      {by === "self" && (user ? (
+        <fieldset className="paper-pick"><legend>Your licence and ID</legend>
+          <p className="hint">You drive yourself, so we check both before we confirm. Only our office sees them. We do not save them for the next booking.</p>
+          {PAPERS.map(([kind, title, hint]) => <FileDrop key={kind} name={kind} file={papers[kind] && `${title} added`} text={title} hint={papers[kind] ? "Tap to choose another one" : hint} error={errors[kind]} disabled={busy} onPick={(file, problem) => { setPapers((p) => ({ ...p, [kind]: file })); setErrors((x) => ({ ...x, [kind]: problem, all: "" })); }} />)}
+        </fieldset>
+      ) : <p className="hint">You drive yourself, so you add a photo of your driving licence and your ID after you sign in.</p>)}
       <Sum id="sum" aria-live="polite" rows={!plan || !days ? [] : [
         daily ? [`${formatRupees(plan.ratePaise)} ${each}`, formatRupees(plan.ratePaise * days)] : null,
         !daily && dist > 0 && [`${dist} km × ${formatRupees(plan.ratePaise)}`, formatRupees(Math.round(dist * plan.ratePaise))],
@@ -133,7 +140,13 @@ export default function BookingCard({ car, search = "", onPrice }) {
         [daily ? "Total" : "Estimate", formatRupees(total), true],
       ]} />
       {plan && !daily && days > 0 && <p className="hint">The final bill depends on the kilometres driven.</p>}
-      <button className="btn big wide" id="go" type="submit" disabled={busy || !open || !plan}>{busy ? "Please wait…" : user ? "Book now" : "Sign in to book"}</button>
+      <div className="agree-row">
+        <button type="button" className="btn line wide" disabled={!rules} aria-invalid={!!errors.agreed} onClick={() => setReading(true)}>{agreed ? "✓ Rental agreement accepted" : `Read the ${by === "driver" ? "driver ride" : "self drive"} agreement`}</button>
+        <p className="hint">{by === "self" ? "Damage to the car while you drive is your cost." : "Our driver is responsible for driving damage. Damage by passengers is your cost."}</p>
+        <p className="err" role="alert">{errors.agreed}</p>
+      </div>
+      <TermsDialog open={reading} onClose={() => setReading(false)} terms={rules} onAccept={() => { setAccepted(`${by}-${rules.version}`); setReading(false); clear("agreed"); }} />
+      <button className="btn big wide" id="go" type="submit" disabled={busy || !open || !plan}>{busy ? (by === "self" ? "Sending your photos…" : "Please wait…") : user ? "Book now" : "Sign in to book"}</button>
       <p className="err" role="alert">{errors.all}</p>
     </form>
   );

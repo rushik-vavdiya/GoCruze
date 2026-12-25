@@ -1,5 +1,3 @@
-// 10 cars from the Shopify store (Aurelis), with their AI-generated photos.
-// Prices are per day, in rupees. Pickup branch: Ahmedabad SG Highway.
 const cdn = "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/";
 
 function selfDaily(rupees) {
@@ -19,7 +17,8 @@ export const shopifyCars = [
     seats: 5,
     colour: "Blue",
     features: ["AC", "5-star safety", "Touchscreen", "Rear camera"],
-    description: "A safe, feature-packed compact SUV that is perfect for city drives and weekend trips.",
+    description:
+      "A safe, feature-packed compact SUV that is perfect for city drives and weekend trips.",
     plans: [selfDaily(2800)],
     images: [
       cdn + "blue-tata-nexon-front-left-three-quarter-view.png?v=1797847293",

@@ -1,13 +1,17 @@
 import { env } from "../../config/env.js";
 
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const nl2br = (text) => escapeHtml(text).replace(/\r?\n/g, "<br>");
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+function nl2br(text) {
+  return escapeHtml(text).replace(/\r?\n/g, "<br>");
+}
 
-// Email an admin sends back to a visitor, with their original message quoted below.
-export const replyMail = ({ name, body, subject, original }) => ({
-  subject,
-  text: `Hi ${name},\n\n${body}\n\n— ${env.MAIL_FROM_NAME}\n\n----\nYour message:\n${original}`,
-  html: `
+export function replyMail({ name, body, subject, original }) {
+  return {
+    subject,
+    text: `Hi ${name},\n\n${body}\n\n— ${env.MAIL_FROM_NAME}\n\n----\nYour message:\n${original}`,
+    html: `
 <div style="font-family:Arial,sans-serif;background:#f5f5f4;padding:32px 0">
   <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:32px">
     <p style="margin:0 0 16px;color:#1c1917">Hi ${escapeHtml(name)},</p>
@@ -19,4 +23,5 @@ export const replyMail = ({ name, body, subject, original }) => ({
     </div>
   </div>
 </div>`,
-});
+  };
+}

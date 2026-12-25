@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, CarFront } from "lucide-react";
 import toast from "react-hot-toast";
 import * as carApi from "../../../api/car.api.js";
+import CarPhoto from "../../../components/admin/CarPhoto.jsx";
 import PageHeader from "../../../components/admin/PageHeader.jsx";
 import StatusBadge from "../../../components/admin/StatusBadge.jsx";
 import NumberPlate from "../../../components/admin/NumberPlate.jsx";
 import DataTable from "../../../components/ui/DataTable.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
+import Button from "../../../components/ui/Button.jsx";
+import Filter from "../../../components/ui/Filter.jsx";
 import SearchInput from "../../../components/ui/SearchInput.jsx";
 import useListParams from "../../../hooks/useListParams.js";
-import { imageUrl } from "../../../utils/image.js";
 import { getErrorMessage } from "../../../utils/errors.js";
 import { lowestPlan, planLabel } from "../../../utils/format.js";
 
-const control =
-  "h-11 rounded-full border border-stone-300 bg-white px-3 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
+const statuses = [["", "Any status"], ["available", "Ready"], ["maintenance", "In service"], ["unavailable", "Not available"], ["retired", "Retired"]];
+const fuels = [["", "Any fuel"], ["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["electric", "Electric"], ["hybrid", "Hybrid"]];
 
 // Admin list of cars with search, filters, sorting and pages kept in the address.
 export default function CarList() {
@@ -67,61 +69,48 @@ export default function CarList() {
       key: "displayName",
       label: "Car",
       sortable: true,
-      className: "min-w-[230px]",
+      className: "min-w-[250px]",
       render: (car) => (
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-[72px] shrink-0 overflow-hidden rounded-lg bg-stone-100">
-            {car.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 160)} alt="" className="h-full w-full object-cover" />}
-          </div>
+        <div className="flex items-center gap-4">
+          <CarPhoto src={car.images?.[0]?.url} />
           <div className="min-w-0">
-            <p className="font-medium text-stone-900">{car.displayName}</p>
-            <p className="text-xs text-stone-500 capitalize">{car.year} · {car.fuel} · {car.seats} seats{car.categoryId?.name ? ` · ${car.categoryId.name}` : ""}</p>
-            <div className="mt-1"><StatusBadge status={car.status} /></div>
+            <p className="font-bold text-stone-900">{car.displayName}</p>
+            <p className="text-xs text-stone-600">{[car.categoryId?.name, `${car.seats} seats`, car.year].filter(Boolean).join(", ")}</p>
           </div>
         </div>
       ),
     },
     { key: "registration", label: "Number plate", sortable: true, className: "whitespace-nowrap", render: (car) => <NumberPlate value={car.registration} /> },
+    { key: "location", label: "Pickup point", render: (car) => car.locationId?.name || "Not chosen" },
     {
       key: "price",
-      label: "From",
+      label: "Price from",
       className: "whitespace-nowrap",
-      render: (car) => {
-        const plan = lowestPlan(car);
-        return <span className="font-medium tabular-nums">{plan ? planLabel(plan) : "—"}</span>;
-      },
+      render: (car) => { const plan = lowestPlan(car); return <span className="font-bold tabular-nums">{plan ? planLabel(plan).replace("/", " a ") : "No price"}</span>; },
+    },
+    {
+      key: "status",
+      label: "Status",
+      sortable: true,
+      render: (car) => (
+        <div className="flex flex-col items-end gap-1 xl:items-start">
+          <StatusBadge status={car.status} />
+          {car.availability && car.availability !== "available" && <StatusBadge status="rejected" label="No booking" />}
+        </div>
+      ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Cars" description="Add, edit and manage every car in your fleet.">
-        <Link
-          to="/admin/cars/new"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-stone-900 px-4 text-sm font-medium text-stone-50 transition hover:bg-stone-700"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Add car
-        </Link>
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader title="Cars" description="Press a car to change its details, price or photos.">
+        <Button to="/admin/cars/new"><Plus className="size-5" aria-hidden="true" /> Add car</Button>
       </PageHeader>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by name, number plate or location" label="Search cars" className="min-w-[260px] flex-1" />
-        <select value={status} onChange={(e) => list.setFilter("status", e.target.value)} className={control} aria-label="Filter by status">
-          <option value="">All statuses</option>
-          <option value="available">Available</option>
-          <option value="maintenance">Maintenance</option>
-          <option value="unavailable">Unavailable</option>
-          <option value="retired">Retired</option>
-        </select>
-        <select value={fuel} onChange={(e) => list.setFilter("fuel", e.target.value)} className={control} aria-label="Filter by fuel">
-          <option value="">All fuels</option>
-          <option value="petrol">Petrol</option>
-          <option value="diesel">Diesel</option>
-          <option value="cng">CNG</option>
-          <option value="electric">Electric</option>
-          <option value="hybrid">Hybrid</option>
-        </select>
+      <div className="flex flex-wrap gap-2.5">
+        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Name, number plate or place" label="Search cars" className="min-w-[min(100%,17rem)] flex-1" />
+        <Filter label="Filter by status" value={status} onChange={(v) => list.setFilter("status", v)} options={statuses} className="max-sm:flex-1" />
+        <Filter label="Filter by fuel" value={fuel} onChange={(v) => list.setFilter("fuel", v)} options={fuels} className="max-sm:flex-1" />
       </div>
 
       <DataTable
@@ -138,7 +127,7 @@ export default function CarList() {
         emptyText={list.get("search") || status || fuel ? "Try a different search or filter." : "Add your first car to get started."}
         onRowClick={(car) => navigate(`/admin/cars/${car._id}/edit`)}
         actions={(car) => [
-          { label: "Edit", icon: Pencil, to: `/admin/cars/${car._id}/edit` },
+          { label: "Edit", icon: Pencil, main: true, to: `/admin/cars/${car._id}/edit` },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(car) },
         ]}
       />

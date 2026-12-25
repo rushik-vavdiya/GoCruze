@@ -29,3 +29,7 @@ const documentUpload = multer({
 export const uploadSingleImage = imageUpload.single("image");
 export const uploadManyImages = imageUpload.array("images", 10);
 export const uploadDocumentFile = documentUpload.single("file");
+export const uploadPapers = documentUpload.fields([
+  { name: "licence", maxCount: 1 },
+  { name: "idProof", maxCount: 1 },
+]);

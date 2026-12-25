@@ -4,10 +4,13 @@ import toast from "react-hot-toast";
 import * as authApi from "../api/auth.api.js";
 import { IMAGE_TYPES, imageError } from "../components/AvatarPicker.jsx";
 import { ROLES, roleLabel } from "../config/roles.js";
+import PushSwitch from "../notifications/PushSwitch.jsx";
+import { useNotifications } from "../notifications/NotificationContext.js";
 import { useAuth } from "../context/AuthContext.js";
 import AccountTop from "../storefront/account.jsx";
 import { useTitle } from "../storefront/fleet.js";
 import { Field, OK, PasswordField, Submit, useForm } from "../storefront/forms.jsx";
+import PhoneField from "../storefront/PhoneField.jsx";
 import { Dialog, Sum } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
 
@@ -52,7 +55,7 @@ function Details() {
     <section className="panel"><h2>Personal details</h2><p>Your email is your login and can’t be changed.</p><Photo />
       <form className="stack" ref={f.form} onSubmit={submit} noValidate>
         <Field label="Full name" autoComplete="name" {...f.bind("name")} />
-        <Field label="Phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" {...f.bind("phone")} />
+        <PhoneField label="Mobile number" {...f.bind("phone")} />
         <Field label="Email" type="email" value={user.email} disabled readOnly />
         <Submit busy={f.busy} failed={f.failed}>Save details</Submit><p className="said-ok" role="status">{said}</p>
       </form></section>
@@ -131,13 +134,18 @@ function Account() {
   );
 }
 
+function Notices() {
+  const { pushKey } = useNotifications();
+  return pushKey ? <section className="panel"><h2>Notifications</h2><p>Booking news, answers to your messages and reminders.</p><PushSwitch /></section> : null;
+}
+
 export default function Profile() {
   useTitle("Profile");
   const { user } = useAuth();
   return (
     <>
       <AccountTop car="bmw" scene="bmw" title={user.name} text={`Member since ${when(user.createdAt)}`} />
-      <section className="wrap end"><div className="prof"><Details /><Password /><Devices /><Account /></div></section>
+      <section className="wrap end"><div className="prof"><Details /><Password /><Devices /><Notices /><Account /></div></section>
     </>
   );
 }

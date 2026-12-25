@@ -8,7 +8,7 @@ import { uploadAvatar } from "../../middlewares/upload.middleware.js";
 
 const router = Router();
 
-router.use(protect); // every route below needs a logged-in user
+router.use(protect);
 
 router.patch("/me", validate(updateProfileSchema), user.updateProfile);
 router.put("/me/avatar", uploadAvatar, user.updateAvatar);

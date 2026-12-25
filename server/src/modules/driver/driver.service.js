@@ -4,6 +4,7 @@ import { User } from "../user/user.model.js";
 import { ROLES } from "../../config/roles.js";
 import { Location } from "../location/location.model.js";
 import { Document } from "../document/document.model.js";
+import { releaseJobs } from "../booking/booking.drivers.js";
 import { saveDocument } from "../document/document.service.js";
 import { pageOfQuery, readSort, searchRegex } from "../../utils/paginate.js";
 
@@ -126,7 +127,14 @@ export async function getDrivers(query) {
     ];
   }
 
-  const sort = readSort(query, ["name", "createdAt", "experienceYears", "licenceExpiry", "verification", "status"]);
+  const sort = readSort(query, [
+    "name",
+    "createdAt",
+    "experienceYears",
+    "licenceExpiry",
+    "verification",
+    "status",
+  ]);
   return pageOfQuery(Driver, filter, query, {
     sort,
     populate: [
@@ -183,6 +191,7 @@ export async function reject(id, reason) {
   await driver.save();
 
   await changeUserRole(driver, ROLES.USER);
+  await releaseJobs(driver);
 
   await Document.updateMany(
     { ownerType: "driver", ownerId: driver._id, reviewStatus: "pending" },

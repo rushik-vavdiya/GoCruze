@@ -5,6 +5,7 @@ import AvatarPicker from "../../components/AvatarPicker.jsx";
 import { ROLES, ROLE_INFO, SIGNUP_ROLES } from "../../config/roles.js";
 import AuthPage from "../../storefront/AuthPage.jsx";
 import { Field, OK, PasswordField, Submit, Tick, useForm } from "../../storefront/forms.jsx";
+import PhoneField from "../../storefront/PhoneField.jsx";
 import { Pick } from "../../storefront/ui.jsx";
 
 export default function Register() {
@@ -31,7 +32,7 @@ export default function Register() {
         {SIGNUP_ROLES.length > 1 && <Pick label="Account type" value={f.values.role} onChange={(r) => f.set("role", r)} options={SIGNUP_ROLES.map((r) => [r, `As a ${ROLE_INFO[r].label.toLowerCase()}`])} />}
         <Field label="Full name" autoComplete="name" {...f.bind("name")} />
         <Field label="Email" type="email" autoComplete="email" placeholder="you@example.com" {...f.bind("email")} />
-        <Field label="Phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" {...f.bind("phone")} />
+        <PhoneField label="Mobile number" {...f.bind("phone")} />
         <PasswordField label="Password (8 or more, with a letter and a number)" autoComplete="new-password" meter {...f.bind("password")} />
         <PasswordField label="Confirm password" autoComplete="new-password" {...f.bind("again")} />
         <AvatarPicker file={avatar} onChange={setAvatar} />

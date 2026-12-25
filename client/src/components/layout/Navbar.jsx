@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { CarFront, CircleHelp, Compass, Gem, Heart, House, IdCard, Info, LayoutDashboard, LayoutGrid, LogOut, MapPin, MessageCircle, Phone, Plane, Route, UserRound } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.js";
 import { ROLES } from "../../config/roles.js";
 import { carPhoto, carsOfType, plural, useFleet } from "../../storefront/fleet.js";
+import Bell from "../../notifications/Bell.jsx";
 import { Logo } from "../../storefront/ui.jsx";
 
-const Chevron = () => <svg viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" /></svg>;
+const Chevron = () => <svg className="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" /></svg>;
 
 // The car that stands for each type in the Cars menu. Other types use their first car.
 const FACE = { suv: "Toyota Fortuner", luxury: "Land Rover Range Rover Velar", sedan: "Honda City", hatchback: "Maruti Suzuki Swift", muv: "Toyota Innova Crysta", electric: "MG ZS EV", traveller: "Force Traveller 17-seater" };
@@ -37,9 +39,24 @@ export default function Navbar() {
   const top = useRef(null), carsBtn = useRef(null), meBtn = useRef(null);
   const [nav, setNav] = useState(false);
   const [menu, setMenu] = useState(""); // "cars", "me" or closed
+  const [acct, setAcct] = useState(false); // the account card in the phone menu
   const admin = user?.role === ROLES.ADMIN;
 
   useEffect(() => { setNav(false); setMenu(""); }, [pathname, search]);
+
+  /* The phone menu starts closed up again, and the page behind it stays still */
+  useEffect(() => {
+    if (!nav) { setAcct(false); return; }
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = ""; };
+  }, [nav]);
+
+  // the opened card is brought into view inside the menu
+  useEffect(() => {
+    if (!acct) return;
+    const t = setTimeout(() => document.getElementById("acctMenu")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
+    return () => clearTimeout(t);
+  }, [acct]);
 
   /* Escape and a tap outside close what is open */
   useEffect(() => {
@@ -51,7 +68,7 @@ export default function Navbar() {
     };
     const tap = (e) => {
       if (!e.target.closest(".has-menu")) setMenu("");
-      if (!top.current.contains(e.target)) setNav(false);
+      if (!top.current.contains(e.target) || e.target.closest(".nt")) setNav(false);
     };
     window.addEventListener("keydown", key);
     document.addEventListener("pointerdown", tap);
@@ -65,7 +82,7 @@ export default function Navbar() {
     const scroll = () => {
       const y = window.scrollY;
       if (Math.abs(y - last) < 8) return;
-      const away = y > last && y > 400 && !bar.querySelector(".nav.open") && !bar.contains(document.activeElement);
+      const away = y > last && y > 400 && !bar.querySelector(".nav.open, .nt-box") && !bar.contains(document.activeElement);
       bar.classList.toggle("away", away);
       if (away) setMenu("");
       last = y;
@@ -86,42 +103,51 @@ export default function Navbar() {
     toast.success("Signed out");
   }
 
-  const mine = [["/bookings", "My trips"], ["/saved", "Saved cars"], ["/documents", "Documents"], ["/profile", "Profile"], ...(admin ? [["/admin", "Admin panel"]] : [])];
+  const mine = [["/account", "Overview", LayoutGrid], ["/bookings", "My trips", Route], ["/messages", "Messages", MessageCircle], ["/saved", "Saved cars", Heart], ["/profile", "Profile", UserRound], ...(admin ? [["/admin", "Admin panel", LayoutDashboard]] : user?.role === ROLES.DRIVER ? [["/driver", "Driver panel", LayoutDashboard]] : [])];
+  const initial = user?.name?.[0]?.toUpperCase();
+  const face = user && (user.avatar?.url ? <img className="face-dot" src={user.avatar.url} alt="" /> : <span className="face-dot" aria-hidden="true">{initial}</span>);
+  const accountLinks = mine.map(([to, name, Icon]) => <NavLink key={to} to={to}><Icon aria-hidden="true" />{name}</NavLink>);
 
   return (
     <header className="top" id="top" ref={top}>
       <div className="bar">
         <Logo />
         <nav className={`nav${nav ? " open" : ""}`} id="nav" aria-label="Main">
-          <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/" end><House className="ni" aria-hidden="true" />Home</NavLink>
           <div className="has-menu">
-            <button type="button" className="menu-btn" ref={carsBtn} aria-expanded={menu === "cars"} aria-controls="carMenu" onClick={() => toggle("cars")}>Cars <Chevron /></button>
+            <button type="button" className="menu-btn" ref={carsBtn} aria-expanded={menu === "cars"} aria-controls="carMenu" onClick={() => toggle("cars")}><CarFront className="ni" aria-hidden="true" />Cars <Chevron /></button>
             <CarMenu open={menu === "cars"} />
           </div>
-          <NavLink to="/locations">Locations</NavLink>
-          <NavLink to="/trips">Trips</NavLink>
-          <NavLink to="/convoy">Convoy</NavLink>
-          <NavLink to="/helicopter">Helicopter</NavLink>
-          {!admin && <NavLink to="/drive">Drive with us</NavLink>}
+          <NavLink to="/locations"><MapPin className="ni" aria-hidden="true" />Locations</NavLink>
+          <NavLink to="/trips"><Compass className="ni" aria-hidden="true" />Trips</NavLink>
+          <NavLink to="/convoy"><Gem className="ni" aria-hidden="true" />Convoy</NavLink>
+          <NavLink to="/helicopter"><Plane className="ni" aria-hidden="true" />Helicopter</NavLink>
+          {!admin && <NavLink to="/drive"><IdCard className="ni" aria-hidden="true" />Drive with us</NavLink>}
+          <div className="nav-more"><NavLink to="/about"><Info aria-hidden="true" />About</NavLink><NavLink to="/faq"><CircleHelp aria-hidden="true" />FAQ</NavLink><NavLink to="/contact"><Phone aria-hidden="true" />Contact</NavLink></div>
           {user ? (
-            <>
-              {mine.map(([to, name]) => <NavLink key={to} className="only-small" to={to}>{name}</NavLink>)}
-              <button type="button" className="only-small nav-out" onClick={signOut}>Sign out</button>
-            </>
-          ) : <NavLink className="only-small" to="/login">Sign in</NavLink>}
+            <div className="acct">
+              <button type="button" className="acct-btn" aria-expanded={acct} aria-controls="acctMenu" onClick={() => setAcct(!acct)}>{face}<span><b>{user.name}</b><small>{user.email}</small></span><Chevron /></button>
+              <div className={`acct-menu${acct ? " open" : ""}`} id="acctMenu">
+                <div>{accountLinks}<button type="button" onClick={signOut}><LogOut aria-hidden="true" />Sign out</button></div>
+              </div>
+            </div>
+          ) : <div className="nav-auth"><Link className="btn line" to="/login">Sign in</Link><Link className="btn" to="/register">Create account</Link></div>}
         </nav>
         {user ? (
           <div className="has-menu me">
-            <button type="button" className="menu-btn" ref={meBtn} aria-expanded={menu === "me"} aria-controls="meMenu" onClick={() => toggle("me")}>{user.name.split(" ")[0]} <Chevron /></button>
+            <button type="button" className="menu-btn" ref={meBtn} aria-expanded={menu === "me"} aria-controls="meMenu" onClick={() => toggle("me")}>{face}{user.name.split(" ")[0]} <Chevron /></button>
             <div className={`me-menu${menu === "me" ? " open" : ""}`} id="meMenu">
-              {mine.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
-              <button type="button" onClick={signOut}>Sign out</button>
+              <p className="me-who"><b>{user.name}</b><small>{user.email}</small></p>
+              {accountLinks}
+              <button type="button" onClick={signOut}><LogOut aria-hidden="true" />Sign out</button>
             </div>
           </div>
         ) : <Link className="signin" to="/login" style={loading ? { visibility: "hidden" } : undefined}>Sign in</Link>}
-        <Link className="btn" to="/cars">Book a car</Link>
-        <button type="button" className="burger" aria-expanded={nav} aria-controls="nav" aria-label="Menu" onClick={() => setNav(!nav)}><i /><i /></button>
+        {user && <Bell />}
+        <Link className="btn" to="/cars">Book{user ? <span className="wide-only"> a car</span> : " a car"}</Link>
+        <button type="button" className="burger" aria-expanded={nav} aria-controls="nav" aria-label="Menu" onClick={() => { setMenu(""); setNav(!nav); }}><i /><i /></button>
       </div>
+      {nav && <div className="nav-shade" onClick={() => setNav(false)} />}
     </header>
   );
 }

@@ -2,9 +2,12 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
+import RatePrompt from "../components/bookings/RatePrompt.jsx";
 import ScrollToTop from "../components/layout/ScrollToTop.jsx";
 import { AUTH_PATHS } from "../hooks/useAuthModal.js";
+import AskPush from "../notifications/AskPush.jsx";
 import Intro from "../storefront/Intro.jsx";
+import Chatbot from "../chatbot/Chatbot.jsx";
 import "../styles/storefront.css";
 import "../styles/storefront-extra.css";
 
@@ -22,7 +25,7 @@ function Floating({ pathname }) {
     window.addEventListener("scroll", look, { passive: true });
     return () => window.removeEventListener("scroll", look);
   }, [home]);
-  if (home ? !past : /^\/(cars\/|login|register|forgot|verify|bookings|convoy|helicopter|contact|drive|documents|profile|trips\/)/.test(pathname)) return null;
+  if (home ? !past : /^\/(cars\/|login|register|forgot|verify|bookings|convoy|helicopter|contact|drive|messages|profile|trips\/)/.test(pathname)) return null;
   return <Suspense fallback={null}><GameWidget /></Suspense>;
 }
 
@@ -51,7 +54,10 @@ export default function SiteLayout() {
         </main>
         {!auth && <Footer />}
         {!auth && <Intro />}
+        {!auth && <RatePrompt />}
       </div>
+      <AskPush />
+      <Chatbot />
       <Floating pathname={pathname} />
     </>
   );

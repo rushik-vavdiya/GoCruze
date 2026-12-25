@@ -1,14 +1,11 @@
 import { ApiError } from "../utils/ApiError.js";
 import { isProduction } from "../config/env.js";
 
-// 404 for unknown API routes
-export const notFound = (req, res, next) => {
+export function notFound(req, res, next) {
   next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
-};
+}
 
-// Last middleware: every error becomes { success: false, message, code?, errors? }
-// eslint-disable-next-line no-unused-vars
-export const errorHandler = (err, req, res, next) => {
+export function errorHandler(err, req, res, next) {
   let statusCode = 500;
   let message = "Something went wrong. Please try again.";
   let code;
@@ -21,9 +18,11 @@ export const errorHandler = (err, req, res, next) => {
     errors = err.errors;
   } else if (err.name === "MulterError") {
     statusCode = 400;
-    message = err.code === "LIMIT_FILE_SIZE" ? "Image is too large" : err.message;
+    message = err.message;
+    if (err.code === "LIMIT_FILE_SIZE") {
+      message = "Image is too large";
+    }
   } else if (err.code === 11000) {
-    // Unique index hit, e.g. two sign-ups with the same email at once
     const field = Object.keys(err.keyValue || {})[0] || "value";
     statusCode = 409;
     message = `This ${field} is already registered`;
@@ -40,13 +39,20 @@ export const errorHandler = (err, req, res, next) => {
     message = "Invalid JSON body";
   }
 
-  if (statusCode >= 500) console.error(err);
+  if (statusCode >= 500) {
+    console.error(err);
+  }
 
-  res.status(statusCode).json({
-    success: false,
-    message,
-    ...(typeof code === "string" && { code }),
-    ...(Array.isArray(errors) && errors.length && { errors }),
-    ...(!isProduction && statusCode >= 500 && { stack: err.stack }),
-  });
-};
+  const body = { success: false, message };
+  if (typeof code === "string") {
+    body.code = code;
+  }
+  if (Array.isArray(errors) && errors.length) {
+    body.errors = errors;
+  }
+  if (!isProduction && statusCode >= 500) {
+    body.stack = err.stack;
+  }
+
+  res.status(statusCode).json(body);
+}

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { env } from "./env.js";
+import { isSampleEmail } from "./sampleAccounts.js";
 
 const transporter = nodemailer.createTransport({
   host: env.MAIL_HOST,
@@ -8,9 +9,12 @@ const transporter = nodemailer.createTransport({
   auth: { user: env.MAIL_FROM_EMAIL, pass: env.MAIL_PASSWORD },
 });
 
-export const sendMail = async ({ to, subject, html, text }) => {
+export async function sendMail({ to, subject, html, text }) {
   if (env.MAIL_LOG_ONLY) {
     console.log(`\n[MAIL_LOG_ONLY] To: ${to}\nSubject: ${subject}\n${text}\n`);
+    return;
+  }
+  if (isSampleEmail(to)) {
     return;
   }
   await transporter.sendMail({
@@ -20,4 +24,4 @@ export const sendMail = async ({ to, subject, html, text }) => {
     html,
     text,
   });
-};
+}

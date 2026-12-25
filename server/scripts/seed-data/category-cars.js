@@ -1,16 +1,23 @@
-// New cars for every category, with real photos from Wikimedia Commons (5-6 each).
-// Prices are per day, in rupees. Pickup branch: Ahmedabad SG Highway.
-// Added to the database by "npm run import-cars" (a car whose number plate exists is skipped).
 function selfDaily(rupees) {
   return { drivingOption: "self", pricingType: "daily", ratePaise: rupees * 100 };
 }
 
 function selfPerKm(rupees, minimum) {
-  return { drivingOption: "self", pricingType: "perKm", ratePaise: rupees * 100, minimumBlockPaise: minimum * 100 };
+  return {
+    drivingOption: "self",
+    pricingType: "perKm",
+    ratePaise: rupees * 100,
+    minimumBlockPaise: minimum * 100,
+  };
 }
 
 function driverDaily(rupees, allowance) {
-  return { drivingOption: "driver", pricingType: "daily", ratePaise: rupees * 100, allowancePaise: allowance * 100 };
+  return {
+    drivingOption: "driver",
+    pricingType: "daily",
+    ratePaise: rupees * 100,
+    allowancePaise: allowance * 100,
+  };
 }
 
 export const categoryCars = [
@@ -26,7 +33,8 @@ export const categoryCars = [
     seats: 5,
     colour: "Atlas White",
     features: ["AC", "Sunroof", "Wireless charger", "Touchscreen", "Reverse camera"],
-    description: "A stylish premium hatchback with a smooth automatic gearbox. Great for city drives and easy weekend trips.",
+    description:
+      "A stylish premium hatchback with a smooth automatic gearbox. Great for city drives and easy weekend trips.",
     plans: [selfDaily(2400), selfPerKm(12, 2000)],
     images: [
       "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/2020_Hyundai_i20_1.2_MPI_%28BC3%29.jpg/1280px-2020_Hyundai_i20_1.2_MPI_%28BC3%29.jpg",
@@ -70,7 +78,8 @@ export const categoryCars = [
     seats: 5,
     colour: "Polar White",
     features: ["AC", "Ventilated seats", "Sunroof", "Cruise control", "Wireless charger"],
-    description: "A sharp, comfortable sedan with a long boot. Relaxed on the highway and easy in the city.",
+    description:
+      "A sharp, comfortable sedan with a long boot. Relaxed on the highway and easy in the city.",
     plans: [selfDaily(3200), selfPerKm(14, 2400), driverDaily(3900, 700)],
     images: [
       "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/2016_Hyundai_Verna_YC_1.4_MPi_White_China_Longyan_Fujian_2026-11-09.jpg/1280px-2016_Hyundai_Verna_YC_1.4_MPi_White_China_Longyan_Fujian_2026-11-09.jpg",
@@ -92,7 +101,8 @@ export const categoryCars = [
     seats: 7,
     colour: "Pearl White",
     features: ["AC", "7 seats", "Rear AC vents", "Touchscreen", "Large boot"],
-    description: "Seven comfortable seats with very low running cost on CNG. Made for family holidays.",
+    description:
+      "Seven comfortable seats with very low running cost on CNG. Made for family holidays.",
     plans: [selfDaily(3000), selfPerKm(13, 2200), driverDaily(3700, 700)],
     images: [
       "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/2020_Suzuki_Ertiga_1.5_Auto_with_Kenstyle_bodykit_interior_view_in_Brunei.jpg/1280px-2020_Suzuki_Ertiga_1.5_Auto_with_Kenstyle_bodykit_interior_view_in_Brunei.jpg",
@@ -138,7 +148,8 @@ export const categoryCars = [
     seats: 5,
     colour: "Glaze Red",
     features: ["AC", "Zero tailpipe emissions", "Fast charging", "Panoramic sunroof", "360 camera"],
-    description: "A quiet, smooth electric SUV. No fuel cost and strong pickup, with a long range for day trips.",
+    description:
+      "A quiet, smooth electric SUV. No fuel cost and strong pickup, with a long range for day trips.",
     plans: [selfDaily(4500), selfPerKm(14, 3000)],
     images: [
       "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/2019_MG_ZS_EV.jpg/1280px-2019_MG_ZS_EV.jpg",
@@ -160,8 +171,16 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 5,
     colour: "Alpine White",
-    features: ["AC", "Leather seats", "Sunroof", "Premium sound", "Cruise control", "Heads-up display"],
-    description: "A refined executive sedan for weddings, business travel and special days. Best with a driver.",
+    features: [
+      "AC",
+      "Leather seats",
+      "Sunroof",
+      "Premium sound",
+      "Cruise control",
+      "Heads-up display",
+    ],
+    description:
+      "A refined executive sedan for weddings, business travel and special days. Best with a driver.",
     plans: [selfDaily(9500), selfPerKm(32, 7000), driverDaily(11500, 1200)],
     images: [
       "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/0_BMW_G30_1.jpg/1280px-0_BMW_G30_1.jpg",
@@ -182,10 +201,18 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 5,
     colour: "Glacier White",
-    features: ["AC", "Leather seats", "Panoramic sunroof", "Bang & Olufsen sound", "Virtual cockpit", "Cruise control"],
-    description: "A sharp, comfortable executive sedan with a quiet cabin. Perfect for business trips, weddings and special days.",
+    features: [
+      "AC",
+      "Leather seats",
+      "Panoramic sunroof",
+      "Bang & Olufsen sound",
+      "Virtual cockpit",
+      "Cruise control",
+    ],
+    description:
+      "A sharp, comfortable executive sedan with a quiet cabin. Perfect for business trips, weddings and special days.",
     plans: [selfDaily(10500), selfPerKm(34, 8000), driverDaily(12500, 1200)],
-    images: [], // add photos in Admin > Cars > Edit car
+    images: [],
   },
   {
     registration: "GJ01ME2409",
@@ -198,10 +225,18 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 5,
     colour: "Obsidian Black",
-    features: ["AC", "Leather seats", "Sunroof", "Burmester sound", "Ambient lighting", "Cruise control"],
-    description: "The classic luxury sedan: smooth ride, rich interior and a presence that suits every big occasion. Best with a driver.",
+    features: [
+      "AC",
+      "Leather seats",
+      "Sunroof",
+      "Burmester sound",
+      "Ambient lighting",
+      "Cruise control",
+    ],
+    description:
+      "The classic luxury sedan: smooth ride, rich interior and a presence that suits every big occasion. Best with a driver.",
     plans: [selfDaily(11500), selfPerKm(36, 9000), driverDaily(13500, 1300)],
-    images: [], // add photos in Admin > Cars > Edit car
+    images: [],
   },
   {
     registration: "GJ01TF2410",
@@ -214,10 +249,19 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 7,
     colour: "Platinum White Pearl",
-    features: ["AC", "4x4", "7 seats", "Touchscreen", "Reverse camera", "Cruise control", "Rear AC vents"],
-    description: "A tough, powerful 7-seat SUV for highway trips, family holidays and rough roads. Easy to drive and very dependable.",
+    features: [
+      "AC",
+      "4x4",
+      "7 seats",
+      "Touchscreen",
+      "Reverse camera",
+      "Cruise control",
+      "Rear AC vents",
+    ],
+    description:
+      "A tough, powerful 7-seat SUV for highway trips, family holidays and rough roads. Easy to drive and very dependable.",
     plans: [selfDaily(7500), selfPerKm(26, 5500), driverDaily(9500, 1000)],
-    images: [], // add photos in Admin > Cars > Edit car
+    images: [],
   },
   {
     registration: "GJ01MN2411",
@@ -230,10 +274,18 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 4,
     colour: "British Racing Green",
-    features: ["AC", "Panoramic sunroof", "Touchscreen", "Sport mode", "Harman Kardon sound", "Reverse camera"],
-    description: "A fun, stylish hatchback with go-kart handling. Great for city drives, photo shoots and weekend getaways.",
+    features: [
+      "AC",
+      "Panoramic sunroof",
+      "Touchscreen",
+      "Sport mode",
+      "Harman Kardon sound",
+      "Reverse camera",
+    ],
+    description:
+      "A fun, stylish hatchback with go-kart handling. Great for city drives, photo shoots and weekend getaways.",
     plans: [selfDaily(8500), selfPerKm(30, 6500)],
-    images: [], // add photos in Admin > Cars > Edit car
+    images: [],
   },
   {
     registration: "GJ01RR2412",
@@ -246,12 +298,20 @@ export const categoryCars = [
     transmission: "automatic",
     seats: 5,
     colour: "Santorini Black",
-    features: ["AC", "Leather seats", "Panoramic sunroof", "Meridian sound", "Air suspension", "360 camera", "Cruise control"],
-    description: "A stunning luxury SUV with a bold design and a calm, premium ride. Made for weddings, events and long comfortable trips.",
+    features: [
+      "AC",
+      "Leather seats",
+      "Panoramic sunroof",
+      "Meridian sound",
+      "Air suspension",
+      "360 camera",
+      "Cruise control",
+    ],
+    description:
+      "A stunning luxury SUV with a bold design and a calm, premium ride. Made for weddings, events and long comfortable trips.",
     plans: [selfDaily(15000), selfPerKm(45, 12000), driverDaily(17500, 1500)],
-    images: [], // add photos in Admin > Cars > Edit car
+    images: [],
   },
-  // Group vehicles, with driver only. Photos are added in Admin > Cars > Edit car.
   {
     registration: "GJ01TR1201",
     make: "Force",
@@ -264,7 +324,8 @@ export const categoryCars = [
     seats: 12,
     colour: "White",
     features: ["AC", "Pushback seats", "Music system", "Luggage space"],
-    description: "A roomy 12-seater with a driver. Good for wedding guests, family functions and group trips.",
+    description:
+      "A roomy 12-seater with a driver. Good for wedding guests, family functions and group trips.",
     plans: [driverDaily(9000, 1000)],
     images: [],
   },
@@ -280,7 +341,8 @@ export const categoryCars = [
     seats: 17,
     colour: "White",
     features: ["AC", "Pushback seats", "Music system", "Luggage space"],
-    description: "A comfortable 17-seater with a driver, made for big families, wedding guests and tour groups.",
+    description:
+      "A comfortable 17-seater with a driver, made for big families, wedding guests and tour groups.",
     plans: [driverDaily(11000, 1200)],
     images: [],
   },
@@ -296,7 +358,8 @@ export const categoryCars = [
     seats: 26,
     colour: "White",
     features: ["AC", "Pushback seats", "Music system", "Luggage space"],
-    description: "A 26-seater mini bus with a driver, ideal for baraat guests, large groups and event transport.",
+    description:
+      "A 26-seater mini bus with a driver, ideal for baraat guests, large groups and event transport.",
     plans: [driverDaily(16000, 1500)],
     images: [],
   },

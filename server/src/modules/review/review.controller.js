@@ -1,6 +1,7 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import * as reviewService from "./review.service.js";
+import * as events from "../notification/notification.events.js";
 
 export const list = asyncHandler(async (req, res) => {
   const result = await reviewService.list(req.user, req.query);
@@ -19,6 +20,7 @@ export const getOne = asyncHandler(async (req, res) => {
 
 export const create = asyncHandler(async (req, res) => {
   const review = await reviewService.create(req.user._id, req.body);
+  events.reviewWritten(review, req.user);
   sendResponse(res, 201, "Review created", { review });
 });
 

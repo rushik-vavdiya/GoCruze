@@ -6,6 +6,7 @@ import { seatText, tripBadge } from "../components/trips/TripCard.jsx";
 import { CONTACT } from "../config/app.js";
 import { plural, TEL, useTitle } from "../storefront/fleet.js";
 import { Done, Field, OK, Submit, Tick, useForm, usePrefill } from "../storefront/forms.jsx";
+import PhoneField from "../storefront/PhoneField.jsx";
 import { PageHero } from "../storefront/scenes.jsx";
 import { HelpBox, LoadError, Sum } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
@@ -47,7 +48,7 @@ function BookTrip({ trip, onTrip }) {
               <fieldset><legend>How many people?</legend><Field label={`Seats (${trip.seatsLeft} left)`} type="number" min="1" max={trip.seatsLeft} inputMode="numeric" {...f.bind("members")} /></fieldset>
               <fieldset><legend>Your details</legend><div className="two">
                 <Field label="Full name" autoComplete="name" {...f.bind("name")} />
-                <Field label="Phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" {...f.bind("phone")} />
+                <PhoneField label="Mobile number" {...f.bind("phone")} />
                 <Field all label="Email" type="email" autoComplete="email" {...f.bind("email")} />
                 <Field all as="textarea" label="Anything else? (optional)" rows={4} maxLength={1000} {...f.bind("note")} />
               </div></fieldset>

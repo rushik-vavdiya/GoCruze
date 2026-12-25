@@ -1,3 +1,9 @@
-// Passes errors from async route handlers to error.middleware
-export const asyncHandler = (handler) => (req, res, next) =>
-  Promise.resolve(handler(req, res, next)).catch(next);
+export function asyncHandler(handler) {
+  return async function (req, res, next) {
+    try {
+      await handler(req, res, next);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
