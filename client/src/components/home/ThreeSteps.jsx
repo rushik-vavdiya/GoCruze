@@ -4,8 +4,8 @@ import { useScene } from "../../storefront/scenes.jsx";
 const WORLDS = [["drive-coast", "50% 26%"], ["drive-hills", "50% 70%"], ["india-gate", "50% 88%"]];
 const STEPS = [
   ["Choose your car", "Filter by city, dates, seats and fuel. Prices show up front."],
-  ["Book in minutes", "Verify your documents once and confirm online. No paperwork at pickup."],
-  ["Pick up and go", "Collect the keys at your location or have a driver meet you."],
+  ["Book in minutes", "Send your licence and ID with the booking. We check them and confirm online."],
+  ["Pick up and go", "We bring the car to you, or a driver picks you up."],
 ];
 
 // Scrolling drives a car across the page and through three real places.

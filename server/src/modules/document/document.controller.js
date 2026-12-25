@@ -1,9 +1,14 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import * as documentService from "./document.service.js";
+import * as events from "../notification/notification.events.js";
+import { ROLES } from "../../config/roles.js";
 
 export const createDocument = asyncHandler(async (req, res) => {
   const document = await documentService.createDocument(req.user, req.body, req.file);
+  if (req.user.role !== ROLES.ADMIN) {
+    events.documentUploaded(document, req.user);
+  }
   sendResponse(res, 201, "Document uploaded", { document });
 });
 
@@ -24,11 +29,13 @@ export const getDocument = asyncHandler(async (req, res) => {
 
 export const verifyDocument = asyncHandler(async (req, res) => {
   const document = await documentService.verifyDocument(req.params.id);
+  events.documentChecked(document);
   sendResponse(res, 200, "Document verified", { document });
 });
 
 export const rejectDocument = asyncHandler(async (req, res) => {
   const document = await documentService.rejectDocument(req.params.id, req.body.reason);
+  events.documentChecked(document);
   sendResponse(res, 200, "Document rejected", { document });
 });
 

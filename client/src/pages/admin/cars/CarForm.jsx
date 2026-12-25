@@ -1,18 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, ImagePlus, X, MapPin } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { MapPin, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import * as carApi from "../../../api/car.api.js";
 import Input from "../../../components/ui/Input.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Select from "../../../components/ui/Select.jsx";
+import Textarea from "../../../components/ui/Textarea.jsx";
+import Choice from "../../../components/ui/Choice.jsx";
+import FieldLabel from "../../../components/ui/FieldLabel.jsx";
+import UploadBox from "../../../components/ui/UploadBox.jsx";
+import FormPage from "../../../components/admin/FormPage.jsx";
+import PhotoTile from "../../../components/admin/PhotoTile.jsx";
 import Section from "../../../components/admin/Section.jsx";
 import PlacePicker from "../../../components/admin/PlacePicker.jsx";
 import LocationFormModal from "../../../components/admin/LocationFormModal.jsx";
 import { PageLoader } from "../../../components/Spinner.jsx";
 import { getErrorMessage, getFieldErrors } from "../../../utils/errors.js";
+import { imageUrl } from "../../../utils/image.js";
 import { cleanPlate, isValidPlate, formatPlate } from "../../../utils/plate.js";
 import NumberPlate from "../../../components/admin/NumberPlate.jsx";
+
+const sections = [["car", "The car"], ["price", "Price"], ["photos", "Photos"], ["pickup", "Pickup point"], ["booking", "Can it be booked?"], ["details", "More details"]];
 
 const fuelOptions = [
   { value: "petrol", label: "Petrol" },
@@ -28,16 +37,16 @@ const transmissionOptions = [
 ];
 
 const statusOptions = [
-  { value: "available", label: "Available" },
-  { value: "maintenance", label: "Maintenance" },
-  { value: "unavailable", label: "Unavailable" },
+  { value: "available", label: "Ready" },
+  { value: "maintenance", label: "In service" },
+  { value: "unavailable", label: "Not available" },
   { value: "retired", label: "Retired" },
 ];
 
 const availabilityOptions = [
-  { value: "available", label: "Available" },
-  { value: "not_available", label: "Not available" },
-  { value: "in_service", label: "In service" },
+  { value: "available", label: "Yes, open for booking", text: "Customers can book this car." },
+  { value: "not_available", label: "No, not available", text: "Customers cannot book this car." },
+  { value: "in_service", label: "No, it is in service", text: "Customers cannot book it until you change this." },
 ];
 
 const drivingOptions = [
@@ -92,23 +101,23 @@ function checkForm(form, plans) {
   const errors = {};
 
   if (!form.registration.trim()) {
-    errors.registration = "Number plate is required";
+    errors.registration = "Please write the number plate";
   } else if (!isValidPlate(form.registration)) {
     errors.registration = "Enter a valid number plate, for example KA 01 AB 1234";
   }
-  if (!form.make.trim()) errors.make = "Make is required";
-  if (!form.model.trim()) errors.model = "Model is required";
-  if (!form.year || Number(form.year) < 1990) errors.year = "Enter a valid year";
-  if (!form.seats || Number(form.seats) < 1) errors.seats = "Enter number of seats";
+  if (!form.make.trim()) errors.make = "Please write the company";
+  if (!form.model.trim()) errors.model = "Please write the model";
+  if (!form.year || Number(form.year) < 1990) errors.year = "Write the year, for example 2025";
+  if (!form.seats || Number(form.seats) < 1) errors.seats = "Write how many seats";
 
   const pairs = [];
   plans.forEach((plan, index) => {
     if (!plan.rate || Number(plan.rate) <= 0) {
-      errors[`plan${index}`] = "Enter a price above 0";
+      errors[`plan${index}`] = "Write a price above 0";
     }
     const pair = plan.drivingOption + plan.pricingType;
     if (pairs.includes(pair)) {
-      errors[`plan${index}`] = "This plan is already added";
+      errors[`plan${index}`] = "You already have a price for this. Change who drives or how it is charged.";
     }
     pairs.push(pair);
   });
@@ -199,6 +208,11 @@ export default function CarForm() {
     if (name === "registration") {
       value = value.toUpperCase();
     }
+    setForm({ ...form, [name]: value });
+    setErrors({ ...errors, [name]: "" });
+  }
+
+  function pick(name, value) {
     setForm({ ...form, [name]: value });
     setErrors({ ...errors, [name]: "" });
   }
@@ -317,299 +331,97 @@ export default function CarForm() {
   const placeLocations = locations.filter((item) => matchesPlace(item, place));
   const locationOptions = placeLocations.map((item) => ({ value: item._id, label: item.name }));
 
+  const planErrors = (index) => errors[`plan${index}`];
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-3xl">
-      <Link to="/admin/cars" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-stone-500 hover:text-stone-900">
-        <ArrowLeft className="size-3.5" />
-        Back to cars
-      </Link>
+    <>
+      <FormPage back="/admin/cars" backLabel="All cars" title={isEdit ? form.displayName || "Edit car" : "Add a car"}
+        text={isEdit ? "Change what you need, then press Save." : "Fields with a red star must be filled. You can add the rest later."}
+        sections={sections} onSubmit={handleSubmit} saving={saving} saveLabel={isEdit ? "Save changes" : "Add car"}>
+        <Section id="car" title="The car">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input label="Number plate *" name="registration" value={form.registration} onChange={handleChange} error={errors.registration} placeholder="KA 01 AB 1234" maxLength={16} autoComplete="off" />
+            <div className="flex items-end pb-1"><NumberPlate value={form.registration} size="lg" /></div>
+            <Input label="Company *" name="make" value={form.make} onChange={handleChange} error={errors.make} placeholder="Maruti Suzuki" />
+            <Input label="Model *" name="model" value={form.model} onChange={handleChange} error={errors.model} placeholder="Dzire" />
+            <Input label="Year *" name="year" type="number" value={form.year} onChange={handleChange} error={errors.year} placeholder="2025" />
+            <Input label="Seats *" name="seats" type="number" min="1" value={form.seats} onChange={handleChange} error={errors.seats} />
+            <Choice label="Fuel *" value={form.fuel} onChange={(value) => pick("fuel", value)} options={fuelOptions} error={errors.fuel} className="sm:col-span-2" />
+            <Choice label="Gears *" value={form.transmission} onChange={(value) => pick("transmission", value)} options={transmissionOptions} error={errors.transmission} className="sm:col-span-2" />
+          </div>
+        </Section>
 
-      <div className="mt-3 flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-4xl leading-tight tracking-tight text-stone-900 sm:text-5xl">{isEdit ? "Edit car" : "Add a new car"}</h1>
-          <p className="mt-1 text-sm text-stone-500">
-            {isEdit ? `Update the details of ${form.displayName}.` : "Fill in the details below. Fields with * are required."}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => navigate("/admin/cars")}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={saving}>
-            {isEdit ? "Save changes" : "Add car"}
-          </Button>
-        </div>
-      </div>
-
-      <div className="mt-6 space-y-6">
-          <Section title="Basic details" description="How this car is identified.">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <div className="grid items-start gap-4 sm:grid-cols-[1fr_auto]">
-                  <Input
-                    label="Number plate *"
-                    name="registration"
-                    value={form.registration}
-                    onChange={handleChange}
-                    error={errors.registration}
-                    placeholder="KA 01 AB 1234"
-                    hint="The registration number on the car's plate. Spaces and dashes are fine."
-                    maxLength={16}
-                    autoComplete="off"
-                  />
-                  <div className="sm:pt-7">
-                    <NumberPlate value={form.registration} size="lg" />
+        <Section id="price" title="Price" description="Add a price for each way a customer can rent this car.">
+          <div className="space-y-4">
+            {plans.map((plan, index) => {
+              const daily = plan.pricingType === "daily", driver = plan.drivingOption === "driver";
+              return (
+                <div key={index} className="rounded-2xl border-2 border-stone-200 p-4 sm:p-5">
+                  <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
+                    <h3 className="text-lg text-stone-900">{driver ? "With driver" : "Self drive"}, {daily ? "per day" : "per km"}</h3>
+                    {plans.length > 1 && <Button variant="danger" size="sm" onClick={() => removePlan(index)}><Trash2 className="size-4" aria-hidden="true" /> Remove</Button>}
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Choice label="Who drives?" value={plan.drivingOption} onChange={(value) => changePlan(index, "drivingOption", value)} options={drivingOptions} />
+                    <Choice label="Charged by" value={plan.pricingType} onChange={(value) => changePlan(index, "pricingType", value)} options={pricingOptions} />
+                    <Input label={daily ? "Price for one day (₹) *" : "Price for one km (₹) *"} type="number" min="0" value={plan.rate} onChange={(e) => changePlan(index, "rate", e.target.value)} placeholder={daily ? "3500" : "15"} error={planErrors(index)} />
+                    {!daily && <Input label="Lowest charge for a day (₹)" type="number" min="0" value={plan.minimum} onChange={(e) => changePlan(index, "minimum", e.target.value)} placeholder="2000" hint="Charged even if the car is driven very little." />}
+                    {driver && <Input label="Driver allowance for a day (₹)" type="number" min="0" value={plan.allowance} onChange={(e) => changePlan(index, "allowance", e.target.value)} placeholder="700" hint="For the driver's food and stay." />}
                   </div>
                 </div>
-              </div>
-              <Input label="Make *" name="make" value={form.make} onChange={handleChange} error={errors.make} placeholder="Maruti Suzuki" />
-              <Input label="Model *" name="model" value={form.model} onChange={handleChange} error={errors.model} placeholder="Dzire" />
-              <Input
-                label="Display name"
-                name="displayName"
-                value={form.displayName}
-                onChange={handleChange}
-                error={errors.displayName}
-                placeholder={`${form.make || "Maruti Suzuki"} ${form.model || "Dzire"}`}
-                hint="Leave empty to use make and model"
-                className="sm:col-span-2"
-              />
+              );
+            })}
+            {plans.length < 4 && <Button variant="secondary" onClick={addPlan}><Plus className="size-5" aria-hidden="true" /> Add another price</Button>}
+          </div>
+        </Section>
+
+        <Section id="photos" title="Photos" description="Up to 10 photos. The first one is shown in the list of cars.">
+          {isEdit && oldImages.length > 0 && (
+            <div className={`mb-5 ${newImages.length ? "opacity-50" : ""}`}>
+              <FieldLabel as="p" className="mb-2">Photos on the website now</FieldLabel>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{oldImages.map((image) => <PhotoTile key={image.url} src={imageUrl(image.url, 400)} />)}</div>
             </div>
-          </Section>
-
-          <Section title="Photos" description="JPG, PNG or WEBP. Up to 10 photos, 5 MB each.">
-            {isEdit && oldImages.length > 0 && (
-              <div className="mb-4">
-                <p className="mb-2 text-xs font-medium text-stone-500">Current photos</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {oldImages.map((image) => (
-                    <img key={image.url} src={image.url} alt="" className="aspect-[4/3] w-full rounded object-cover" />
-                  ))}
-                </div>
-                {newImages.length > 0 && (
-                  <p className="mt-2 text-xs text-amber-800">The new photos below will replace these when you save.</p>
-                )}
-              </div>
-            )}
-
-            {newImages.length > 0 && (
-              <div className="mb-3 grid grid-cols-3 gap-2">
-                {newImages.map((image, index) => (
-                  <div key={image.preview} className="relative">
-                    <img src={image.preview} alt="" className="aspect-[4/3] w-full rounded object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => removeNewImage(index)}
-                      className="absolute top-1 right-1 rounded bg-stone-900/80 p-0.5 text-white hover:bg-stone-900"
-                      aria-label="Remove photo"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-stone-300 px-4 py-6 text-center transition hover:border-stone-400 hover:bg-stone-50">
-              <ImagePlus className="size-6 text-stone-400" />
-              <span className="mt-2 text-sm font-medium text-stone-700">Choose photos</span>
-              <span className="text-xs text-stone-500">Click to select files</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleImages} className="sr-only" />
-            </label>
-          </Section>
-
-          <Section title="Specifications">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Input label="Year *" name="year" type="number" value={form.year} onChange={handleChange} error={errors.year} placeholder="2025" />
-              <Input label="Seats *" name="seats" type="number" min="1" value={form.seats} onChange={handleChange} error={errors.seats} />
-              <Input label="Colour" name="colour" value={form.colour} onChange={handleChange} placeholder="White" />
-              <Select label="Fuel *" name="fuel" value={form.fuel} onChange={handleChange} options={fuelOptions} error={errors.fuel} />
-              <Select
-                label="Transmission *"
-                name="transmission"
-                value={form.transmission}
-                onChange={handleChange}
-                options={transmissionOptions}
-                error={errors.transmission}
-              />
+          )}
+          {newImages.length > 0 && (
+            <div className="mb-5">
+              <FieldLabel as="p" className="mb-2">New photos</FieldLabel>
+              {isEdit && oldImages.length > 0 && <p className="mb-3 rounded-xl bg-amber-100 px-4 py-3 text-sm text-stone-900">When you save, these take the place of all the photos above.</p>}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{newImages.map((image, index) => <PhotoTile key={image.preview} src={image.preview} onRemove={() => removeNewImage(index)} />)}</div>
             </div>
-          </Section>
+          )}
+          <UploadBox label="Choose photos" hint="JPG, PNG or WEBP, up to 5 MB each" multiple onChange={handleImages} />
+        </Section>
 
-          <Section title="Pricing plans" description="Add one row for each way this car can be rented. Add both a per day plan and a per km plan so the customer can choose between them. Prices are in rupees.">
-            <div className="space-y-3">
-              {plans.map((plan, index) => (
-                <div key={index} className="rounded-md border border-stone-200 bg-stone-50/60 p-4">
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <Select
-                      label="Driving"
-                      value={plan.drivingOption}
-                      onChange={(e) => changePlan(index, "drivingOption", e.target.value)}
-                      options={drivingOptions}
-                    />
-                    <Select
-                      label="Billing"
-                      value={plan.pricingType}
-                      onChange={(e) => changePlan(index, "pricingType", e.target.value)}
-                      options={pricingOptions}
-                    />
-                    <Input
-                      label={plan.pricingType === "daily" ? "Price per day (₹)" : "Price per km (₹)"}
-                      type="number"
-                      min="0"
-                      value={plan.rate}
-                      onChange={(e) => changePlan(index, "rate", e.target.value)}
-                      placeholder={plan.pricingType === "daily" ? "3500" : "15"}
-                    />
-                    {plan.pricingType === "perKm" ? (
-                      <Input
-                        label="Minimum per day (₹)"
-                        type="number"
-                        min="0"
-                        value={plan.minimum}
-                        onChange={(e) => changePlan(index, "minimum", e.target.value)}
-                        placeholder="2000"
-                      />
-                    ) : (
-                      <div className="hidden sm:block" />
-                    )}
-                    {plan.drivingOption === "driver" && (
-                      <Input
-                        label="Driver allowance per day (₹)"
-                        type="number"
-                        min="0"
-                        value={plan.allowance}
-                        onChange={(e) => changePlan(index, "allowance", e.target.value)}
-                        placeholder="700"
-                        className="sm:col-span-2"
-                      />
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <p className="text-xs text-red-700">{errors[`plan${index}`]}</p>
-                    {plans.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removePlan(index)}
-                        className="inline-flex min-h-11 items-center gap-1 text-xs text-stone-500 hover:text-red-700"
-                      >
-                        <Trash2 className="size-3.5" />
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {plans.length < 4 && (
-              <button
-                type="button"
-                onClick={addPlan}
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
-              >
-                <Plus className="size-4" />
-                Add another plan
-              </button>
-            )}
-          </Section>
+        <Section id="pickup" title="Pickup point" description="Where the customer collects this car.">
+          <div className="space-y-5">
+            <PlacePicker value={place} onChange={handlePlace} />
+            <Select label="Pickup point" name="locationId" value={form.locationId} onChange={handleChange} options={locationOptions}
+              placeholder={placeLocations.length === 0 ? "No pickup point in this place yet" : "Choose a pickup point"} error={errors.locationId} />
+            <Button variant="secondary" onClick={() => setLocationModalOpen(true)}><MapPin className="size-5" aria-hidden="true" /> Add a new pickup point</Button>
+          </div>
+        </Section>
 
-          <Section title="Description and features">
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="description" className="mb-1.5 block text-[13px] font-medium text-stone-700">
-                  Description
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  rows={4}
-                  value={form.description}
-                  onChange={handleChange}
-                  placeholder="A comfortable sedan for city and highway trips."
-                  className="block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10"
-                />
-              </div>
-              <Input
-                label="Features"
-                name="features"
-                value={form.features}
-                onChange={handleChange}
-                placeholder="AC, Bluetooth, GPS, Rear camera"
-                hint="Separate each feature with a comma"
-              />
-            </div>
-          </Section>
-          <Section title="Status and category">
-            <div className="space-y-4">
-              <Select label="Status" name="status" value={form.status} onChange={handleChange} options={statusOptions} />
-              <Select
-                label="Booking availability"
-                name="availability"
-                value={form.availability}
-                onChange={handleChange}
-                options={availabilityOptions}
-                hint="Only “Available” cars can be booked."
-              />
-              <Select
-                label="Category"
-                name="categoryId"
-                value={form.categoryId}
-                onChange={handleChange}
-                options={categoryOptions}
-                placeholder="No category"
-                hint={categories.length === 0 ? "No categories added yet" : ""}
-              />
-            </div>
-          </Section>
+        <Section id="booking" title="Can customers book it?">
+          <div className="space-y-6">
+            <Choice label="Booking" value={form.availability} onChange={(value) => pick("availability", value)} options={availabilityOptions} />
+            <Choice label="For your own records" value={form.status} onChange={(value) => pick("status", value)} options={statusOptions} hint="Helps you sort your list of cars. It does not stop bookings." />
+          </div>
+        </Section>
 
-          <Section title="Pickup location" description="Choose the place first, then the branch.">
-            <div className="space-y-4">
-              <PlacePicker value={place} onChange={handlePlace} columns="grid-cols-1" />
-              <Select
-                label="Branch"
-                name="locationId"
-                value={form.locationId}
-                onChange={handleChange}
-                options={locationOptions}
-                placeholder={placeLocations.length === 0 ? "No branch in this place" : "Choose branch"}
-                error={errors.locationId}
-              />
-              <button
-                type="button"
-                onClick={() => setLocationModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-stone-900"
-              >
-                <MapPin className="size-4" />
-                Add a new branch here
-              </button>
-            </div>
-          </Section>
+        <Section id="details" title="More details" description="You can leave these empty.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Select label="Car type" name="categoryId" value={form.categoryId} onChange={handleChange} options={categoryOptions} placeholder="No car type" hint={categories.length === 0 ? "No car types added yet." : ""} />
+            <Input label="Colour" name="colour" value={form.colour} onChange={handleChange} placeholder="White" />
+            <Input label="Name shown to customers" name="displayName" value={form.displayName} onChange={handleChange} error={errors.displayName} placeholder={`${form.make || "Maruti Suzuki"} ${form.model || "Dzire"}`} hint="Leave empty to use company and model." className="sm:col-span-2" />
+            <Textarea label="Description" name="description" rows={4} value={form.description} onChange={handleChange} placeholder="A comfortable sedan for city and highway trips." className="sm:col-span-2" />
+            <Input label="Features" name="features" value={form.features} onChange={handleChange} placeholder="AC, Bluetooth, GPS, Rear camera" hint="Put a comma between them." className="sm:col-span-2" />
+            <Input label="Insurance ends on" name="insuranceExpiry" type="date" value={form.insuranceExpiry} onChange={handleChange} />
+            <Input label="Registration (RC) ends on" name="registrationExpiry" type="date" value={form.registrationExpiry} onChange={handleChange} />
+          </div>
+        </Section>
+      </FormPage>
 
-
-          <Section title="Papers">
-            <div className="space-y-4">
-              <Input label="Insurance expiry" name="insuranceExpiry" type="date" value={form.insuranceExpiry} onChange={handleChange} />
-              <Input
-                label="Registration expiry"
-                name="registrationExpiry"
-                type="date"
-                value={form.registrationExpiry}
-                onChange={handleChange}
-              />
-            </div>
-          </Section>
-      </div>
-
-      <div className="mt-6 flex justify-end gap-2 border-t border-stone-200 pt-6">
-        <Button variant="secondary" onClick={() => navigate("/admin/cars")}>Cancel</Button>
-        <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Add car"}</Button>
-      </div>
-
-      <LocationFormModal
-        open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
-        defaults={place}
-        onSaved={handleLocationSaved}
-      />
-    </form>
+      <LocationFormModal open={locationModalOpen} onClose={() => setLocationModalOpen(false)} defaults={place} onSaved={handleLocationSaved} />
+    </>
   );
 }

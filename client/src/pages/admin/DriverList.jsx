@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Eye, UserRound, X, Briefcase } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Check, Eye, UserRound, X } from "lucide-react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as adminApi from "../../api/admin.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
+import { Initials } from "../../components/admin/Detail.jsx";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import Button from "../../components/ui/Button.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { useLive } from "../../live/live.js";
 
 const tabs = [
   { value: "", label: "All" },
@@ -21,9 +22,7 @@ const tabs = [
 ];
 
 const statuses = ["active", "unavailable", "retired"];
-
-const control =
-  "h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
+const statusWords = { active: "Available", unavailable: "Not available", retired: "Retired" };
 
 function showDate(value) {
   if (!value) return "—";
@@ -33,6 +32,7 @@ function showDate(value) {
 // Admin list of drivers with verification tabs, search, sorting and pages.
 export default function DriverList() {
   const list = useListParams();
+  const { badges } = useOutletContext();
   const verification = list.get("verification");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,8 +40,8 @@ export default function DriverList() {
   const navigate = useNavigate();
   const queryKey = list.params.toString();
 
-  const loadDrivers = useCallback(() => {
-    setLoading(true);
+  const loadDrivers = useCallback((quiet) => {
+    if (quiet !== true) setLoading(true);
     setError("");
     const params = { page: list.page, limit: list.limit };
     if (verification) params.verification = verification;
@@ -58,6 +58,7 @@ export default function DriverList() {
   useEffect(() => {
     loadDrivers();
   }, [loadDrivers]);
+  useLive(["drivers"], () => loadDrivers(true));
 
   async function handleApprove(driver) {
     if (!window.confirm(`Approve ${driver.name} as a driver?`)) return;
@@ -74,7 +75,7 @@ export default function DriverList() {
     if (status === driver.status) return;
     try {
       await adminApi.changeDriverStatus(driver._id, status);
-      toast.success("Driver status changed");
+      toast.success("Driver updated");
       loadDrivers();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -86,12 +87,13 @@ export default function DriverList() {
       key: "name",
       label: "Driver",
       sortable: true,
-      className: "min-w-[200px]",
+      className: "min-w-[220px]",
       render: (driver) => (
-        <div className="flex items-center gap-3">
-          <div>
-            <Link to={`/admin/drivers/${driver._id}`} className="font-medium text-stone-900 hover:underline">{driver.name}</Link>
-            <p className="text-xs text-stone-500">{driver.phone}</p>
+        <div className="flex items-center gap-4">
+          <Initials name={driver.name} />
+          <div className="min-w-0">
+            <p className="font-bold text-stone-900">{driver.name}</p>
+            <p className="text-xs text-stone-600">{driver.phone}</p>
           </div>
         </div>
       ),
@@ -100,53 +102,33 @@ export default function DriverList() {
       key: "licenceNumber",
       label: "Licence",
       className: "whitespace-nowrap",
-      render: (driver) => (
-        <div>
-          <p className="font-mono text-[13px] text-stone-800">{driver.licenceNumber}</p>
-          <p className="text-xs text-stone-500">Expires {showDate(driver.licenceExpiry)}</p>
-        </div>
-      ),
+      render: (driver) => {
+        const old = driver.licenceExpiry && new Date(driver.licenceExpiry) < new Date();
+        return <div><p>{driver.licenceNumber}</p><p className={`text-xs ${old ? "font-bold text-red-700" : "text-stone-600"}`}>{old ? "Ended" : "Valid until"} {showDate(driver.licenceExpiry)}</p></div>;
+      },
     },
-    {
-      key: "experienceYears",
-      label: "Base",
-      sortable: true,
-      className: "min-w-[130px]",
-      render: (driver) => (
-        <div>
-          <p className="text-stone-800">{driver.locationId?.name || "—"}</p>
-          <p className="inline-flex items-center gap-1 text-xs text-stone-500"><Briefcase className="size-3" aria-hidden="true" />{driver.experienceYears} years</p>
-        </div>
-      ),
-    },
+    { key: "location", label: "Works from", render: (driver) => driver.locationId?.name || "Not chosen" },
+    { key: "experienceYears", label: "Experience", sortable: true, className: "whitespace-nowrap", render: (driver) => `${driver.experienceYears} ${driver.experienceYears === 1 ? "year" : "years"}` },
     {
       key: "verification",
-      label: "Verification",
+      label: "Status",
       sortable: true,
       render: (driver) => (
         <div>
-          <StatusBadge status={driver.verification} />
-          {driver.verification === "rejected" && driver.rejectReason && <p className="mt-1 max-w-[180px] text-xs text-stone-500">{driver.rejectReason}</p>}
-          {driver.verification === "pending" && (
-            <div className="mt-2 flex gap-1.5">
-              <button type="button" onClick={() => handleApprove(driver)} className="inline-flex h-8 items-center gap-1 rounded-full bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-700"><Check className="size-3" aria-hidden="true" /> Approve</button>
-              <button type="button" onClick={() => navigate(`/admin/drivers/${driver._id}/reject`)} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
-            </div>
-          )}
+          {/* An approved driver is available or not. Before that, only the decision matters. */}
+          {driver.verification === "verified" ? <StatusBadge status={driver.status} label={statusWords[driver.status]} /> : <StatusBadge status={driver.verification} />}
+          {driver.verification === "rejected" && driver.rejectReason && <p className="mt-1 max-w-[200px] text-xs text-stone-600">{driver.rejectReason}</p>}
         </div>
       ),
     },
-    { key: "status", label: "Availability", sortable: true, className: "whitespace-nowrap", render: (driver) => <StatusBadge status={driver.status} /> },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Drivers" description="Review driver applications. Use the ⋮ menu to change a driver's availability." />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader title="Drivers" description="Check new drivers here. Press a driver to see the licence and documents." />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs label="Driver verification" tabs={tabs} value={verification} onChange={(value) => list.setFilter("verification", value)} />
-        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by name, phone or licence" label="Search drivers" className="lg:w-80" />
-      </div>
+      <Tabs label="Driver status" tabs={tabs.map((t) => (t.value === "pending" ? { ...t, waits: badges.drivers } : t))} value={verification} onChange={(value) => list.setFilter("verification", value)} />
+      <SearchInput value={list.search} onChange={list.setSearch} placeholder="Name, phone or licence number" label="Search drivers" />
 
       <DataTable
         label="Drivers"
@@ -162,8 +144,8 @@ export default function DriverList() {
         emptyText={list.get("search") || verification ? "Try a different search or filter." : "Driver applications will appear here."}
         onRowClick={(driver) => navigate(`/admin/drivers/${driver._id}`)}
         actions={(driver) => [
-          { label: "View details", icon: Eye, onClick: () => navigate(`/admin/drivers/${driver._id}`) },
-          ...statuses.filter((x) => x !== driver.status).map((x) => ({ label: `Set ${x}`, icon: UserRound, onClick: () => handleStatus(driver, x) })),
+          { label: driver.verification === "pending" ? "Check" : "Open", icon: Eye, main: true, to: `/admin/drivers/${driver._id}` },
+          ...(driver.verification === "verified" ? statuses : []).filter((x) => x !== driver.status).map((x) => ({ label: `Set to ${statusWords[x].toLowerCase()}`, icon: UserRound, onClick: () => handleStatus(driver, x) })),
           { label: "Approve", icon: Check, hidden: driver.verification === "verified", onClick: () => handleApprove(driver) },
           { label: "Reject", icon: X, danger: true, hidden: driver.verification === "rejected", onClick: () => navigate(`/admin/drivers/${driver._id}/reject`) },
         ]}

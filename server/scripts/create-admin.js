@@ -1,6 +1,3 @@
-// Creates the first admin (admins cannot sign up from the website).
-// Usage:
-//   npm run create-admin -- "Admin Name" admin@example.com +919876543210 "StrongPass123"
 import mongoose from "mongoose";
 import { connectDatabase } from "../src/config/database.js";
 import { User } from "../src/modules/user/user.model.js";
@@ -11,7 +8,7 @@ const [name, email, phone, password] = process.argv.slice(2);
 
 const parsed = registerSchema.safeParse({ name, email, phone, password, role: ROLES.USER });
 if (!parsed.success) {
-  console.error("Usage: npm run create-admin -- \"Name\" email phone password");
+  console.error('Usage: npm run create-admin -- "Name" email phone password');
   console.error(parsed.error.issues.map((i) => `- ${i.path.join(".")}: ${i.message}`).join("\n"));
   process.exit(1);
 }

@@ -25,9 +25,24 @@ export function Heart({ car }) {
 
 const STATUS = { not_available: "Not available", in_service: "In service" };
 
+// The price box of a car: a day and a km in two halves, and below it who drives
+function Prices({ car, drive }) {
+  const plan = shownPlan(car, drive);
+  if (!plan) return <div className="rates"><p className="rate-none">Price on request</p></div>;
+  const of = (option, type) => (car.plans || []).find((p) => p.isActive !== false && p.drivingOption === option && p.pricingType === type);
+  const rows = [[of(plan.drivingOption, "daily"), "day"], [of(plan.drivingOption, "perKm"), "km"]].filter(([p]) => p);
+  const driver = plan.drivingOption === "self" && !drive ? of("driver", "daily") || of("driver", "perKm") : null;
+  return (
+    <div className="rates">
+      <div className="rate-row">{rows.map(([p, unit]) => <p key={unit}><b>{formatRupees(p.ratePaise)}</b><span> / {unit}</span></p>)}</div>
+      <p className="rate-note">{driver ? <><span>With driver</span> <b>{formatRupees(driver.ratePaise)} / {driver.pricingType === "daily" ? "day" : "km"}</b></> : plan.drivingOption === "driver" ? "With driver" : "Self drive"}</p>
+    </div>
+  );
+}
+
 // One car in a list. `drive` picks which price is shown, `query` carries the chosen dates to the car page.
 export function CarItem({ car, drive = "", query = "" }) {
-  const plan = shownPlan(car, drive), driver = plan?.drivingOption === "driver", away = car.availability && car.availability !== "available";
+  const away = car.availability && car.availability !== "available";
   return (
     <Link className="item" to={`/cars/${car._id}${query ? `?${query}` : ""}`}>
       <div className="ph-pic">
@@ -35,9 +50,9 @@ export function CarItem({ car, drive = "", query = "" }) {
         {away && <span className="state off on-pic">{STATUS[car.availability] || STATUS.not_available}</span>}
       </div>
       <h3>{car.displayName}</h3>
-      {car.locationId?.name && <p>{car.locationId.name}</p>}
-      <p>{car.seats} seats, {capitalize(car.fuel)}, {capitalize(car.transmission)}</p>
-      <p className="price">{plan ? <><b>{formatRupees(plan.ratePaise)}</b> {plan.pricingType === "daily" ? "a day" : "per km"}{driver ? " with driver" : ""}</> : "Price on request"}</p>
+      {car.locationId?.name && <p className="at">{car.locationId.name}</p>}
+      <ul className="specs" aria-label="Details">{[`${car.seats} seats`, capitalize(car.fuel), capitalize(car.transmission)].map((x) => <li key={x}>{x}</li>)}</ul>
+      <Prices car={car} drive={drive} />
     </Link>
   );
 }
@@ -90,7 +105,7 @@ export function Flow({ steps, auto, style }) {
   );
 }
 
-const ACCOUNT = [["/bookings", "My trips"], ["/saved", "Saved cars"], ["/documents", "Documents"], ["/profile", "Profile"]];
+const ACCOUNT = [["/bookings", "My trips"], ["/messages", "Messages"], ["/saved", "Saved cars"], ["/profile", "Profile"]];
 export const AccountNav = () => (
   <nav className="acc wrap" aria-label="Your account"><div className="pick">{ACCOUNT.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}</div></nav>
 );

@@ -4,6 +4,9 @@ function data(request) {
   return request.then((res) => res.data.data);
 }
 
+// What waits for the office: { bookings, steps, need, fuel, proof, drivers, documents, help }
+export const getWaiting = () => data(api.get("/admin/waiting"));
+
 // Drivers
 export const getDrivers = (params) => data(api.get("/drivers", { params }));
 export const getDriver = (id) => data(api.get(`/drivers/${id}`));

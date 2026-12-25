@@ -1,30 +1,30 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
 const addressSchema = new mongoose.Schema(
   {
     country: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     state: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     city: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     pincode: {
       type: String,
-      default: '',
-      trim: true
-    }
+      default: "",
+      trim: true,
+    },
   },
   { _id: false }
-)
+);
 
 const locationSchema = new mongoose.Schema(
   {
@@ -32,27 +32,27 @@ const locationSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      trim: true
+      trim: true,
     },
     address: {
       type: addressSchema,
-      required: true
+      required: true,
     },
     timezone: {
       type: String,
-      default: 'Asia/Kolkata',
-      trim: true
+      default: "Asia/Kolkata",
+      trim: true,
     },
     coordinates: {
       type: [Number],
-      default: undefined
+      default: undefined,
     },
     active: {
       type: Boolean,
-      default: true
-    }
+      default: true,
+    },
   },
   { timestamps: true }
-)
+);
 
-export const Location = mongoose.model('Location', locationSchema)
+export const Location = mongoose.model("Location", locationSchema);

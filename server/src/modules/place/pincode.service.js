@@ -51,12 +51,16 @@ function findCity(state, districtName) {
   const cities = City.getCitiesOfState("IN", state.isoCode);
 
   let city = cities.find((item) => sameText(item.name, districtName));
-  if (city) return city;
+  if (city) {
+    return city;
+  }
 
   for (const newName of Object.keys(oldCityNames)) {
     if (sameText(oldCityNames[newName], districtName)) {
       city = cities.find((item) => sameText(item.name, newName));
-      if (city) return city;
+      if (city) {
+        return city;
+      }
     }
   }
   return null;
@@ -104,14 +108,17 @@ export async function findPincodesByCity(stateName, cityName) {
 
   const matching = offices.filter((office) => {
     const sameState = sameText(office.State, stateName);
-    const sameDistrict = sameText(office.District, searchName) || sameText(office.District, cityName);
+    const sameDistrict =
+      sameText(office.District, searchName) || sameText(office.District, cityName);
     return sameState && sameDistrict;
   });
 
   const items = [];
   const seen = new Set();
   for (const office of matching) {
-    if (seen.has(office.Pincode)) continue;
+    if (seen.has(office.Pincode)) {
+      continue;
+    }
     seen.add(office.Pincode);
     items.push({ pincode: office.Pincode, area: office.Name.trim(), type: office.BranchType });
   }

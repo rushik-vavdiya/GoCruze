@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import SiteLayout from "./layouts/SiteLayout.jsx";
 import Home from "./pages/Home.jsx";
@@ -13,9 +13,9 @@ const CarDetail = lazy(() => import("./pages/CarDetail.jsx"));
 const MyBookings = lazy(() => import("./pages/MyBookings.jsx"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess.jsx"));
 const Locations = lazy(() => import("./pages/Locations.jsx"));
+const MyMessages = lazy(() => import("./pages/MyMessages.jsx"));
 const SavedCars = lazy(() => import("./pages/SavedCars.jsx"));
 const Invoice = lazy(() => import("./pages/Invoice.jsx"));
-const MyDocuments = lazy(() => import("./pages/MyDocuments.jsx"));
 const About = lazy(() => import("./pages/About.jsx"));
 const Contact = lazy(() => import("./pages/Contact.jsx"));
 const Helicopter = lazy(() => import("./pages/Helicopter.jsx"));
@@ -24,6 +24,9 @@ const Trips = lazy(() => import("./pages/Trips.jsx"));
 const TripDetail = lazy(() => import("./pages/TripDetail.jsx"));
 const TripForm = lazy(() => import("./pages/admin/TripForm.jsx"));
 const AdminTrips = lazy(() => import("./pages/admin/AdminTrips.jsx"));
+const TripBookings = lazy(() => import("./pages/admin/TripBookings.jsx"));
+const WeddingList = lazy(() => import("./pages/admin/WeddingList.jsx"));
+const WeddingDetail = lazy(() => import("./pages/admin/WeddingDetail.jsx"));
 const Faq = lazy(() => import("./pages/Faq.jsx"));
 const DriverApply = lazy(() => import("./pages/DriverApply.jsx"));
 const BrowseCars = lazy(() => import("./pages/BrowseCars.jsx"));
@@ -44,13 +47,29 @@ const RejectForm = lazy(() => import("./pages/admin/RejectForm.jsx"));
 const BookingDetail = lazy(() => import("./pages/admin/BookingDetail.jsx"));
 const ServicePages = lazy(() => import("./pages/admin/ServicePages.jsx"));
 const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
+const SendNotification = lazy(() => import("./pages/admin/SendNotification.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 const Login = lazy(() => import("./pages/auth/Login.jsx"));
 const Register = lazy(() => import("./pages/auth/Register.jsx"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword.jsx"));
 const VerifyEmail = lazy(() => import("./pages/auth/VerifyEmail.jsx"));
+const DriverLayout = lazy(() => import("./layouts/DriverLayout.jsx"));
+const DriverToday = lazy(() => import("./pages/driver/Today.jsx"));
+const DriverJobs = lazy(() => import("./pages/driver/Jobs.jsx"));
+const DriverMyWork = lazy(() => import("./pages/driver/Work.jsx"));
+const DriverMe = lazy(() => import("./pages/driver/Me.jsx"));
+const DriverWork = lazy(() => import("./pages/admin/DriverWork.jsx"));
+const DriverWorkDetail = lazy(() => import("./pages/admin/DriverWorkDetail.jsx"));
+const AgreementList = lazy(() => import("./pages/admin/AgreementList.jsx"));
+const AgreementDetail = lazy(() => import("./pages/admin/AgreementDetail.jsx"));
+const AgreementRules = lazy(() => import("./pages/admin/AgreementRules.jsx"));
+const MyAgreement = lazy(() => import("./pages/MyAgreement.jsx"));
+const Overview = lazy(() => import("./pages/Overview.jsx"));
 // new-page: imports (npm run new-page adds lines above this)
+
+// Room around an account page that has no banner of its own
+const Plain = () => <section className="wrap end plain-page"><Outlet /></section>;
 
 // Sign-in, sign-up, verify and reset are pages. Old links with ?auth=login (register, verify, forgot, reset) are sent to them by SiteLayout.
 export default function App() {
@@ -91,12 +110,18 @@ export default function App() {
 
           {/* Any logged-in user */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/bookings" element={<MyBookings />} />
-            <Route path="/documents" element={<MyDocuments />} />
-            <Route path="/saved" element={<SavedCars />} />
+            {/* The saved documents page is gone, old notifications still point to it */}
+            <Route path="/documents" element={<Navigate to="/bookings" replace />} />
             <Route path="/bookings/:id/invoice" element={<Invoice />} />
             <Route path="/bookings/success" element={<BookingSuccess />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/bookings" element={<MyBookings />} />
+            <Route path="/messages" element={<MyMessages />} />
+            <Route path="/saved" element={<SavedCars />} />
+            <Route element={<Plain />}>
+              <Route path="/account" element={<Overview />} />
+              <Route path="/bookings/:id/agreement" element={<MyAgreement />} />
+            </Route>
           </Route>
 
           {/* Customers and drivers only */}
@@ -105,6 +130,16 @@ export default function App() {
           </Route>
 
           <Route path="*" element={<NotFound />} />
+        </Route>
+
+        {/* Driver panel: jobs, clock in and out, attendance and salary */}
+        <Route element={<ProtectedRoute roles={[ROLES.DRIVER]} />}>
+          <Route path="/driver" element={<DriverLayout />}>
+            <Route index element={<DriverToday />} />
+            <Route path="jobs" element={<DriverJobs />} />
+            <Route path="work" element={<DriverMyWork />} />
+            <Route path="me" element={<DriverMe />} />
+          </Route>
         </Route>
 
         {/* Admin dashboard: its own layout with a sidebar */}
@@ -120,8 +155,13 @@ export default function App() {
             <Route path="bookings" element={<BookingList />} />
             <Route path="bookings/:id" element={<BookingDetail />} />
             <Route path="bookings/:id/meter/:mode" element={<TripMeterForm />} />
+            <Route path="agreements" element={<AgreementList />} />
+            <Route path="agreements/rules" element={<AgreementRules />} />
+            <Route path="agreements/:id" element={<AgreementDetail />} />
             <Route path="drivers" element={<DriverList />} />
             <Route path="drivers/:id" element={<DriverDetail />} />
+            <Route path="driver-work" element={<DriverWork />} />
+            <Route path="driver-work/:id" element={<DriverWorkDetail />} />
             <Route path="drivers/:id/reject" element={<RejectForm kind="driver" />} />
             <Route path="categories" element={<CategoryList />} />
             <Route path="categories/new" element={<CategoryForm />} />
@@ -129,8 +169,12 @@ export default function App() {
             <Route path="documents" element={<DocumentList />} />
             <Route path="documents/:id/reject" element={<RejectForm kind="document" />} />
             <Route path="reviews" element={<ReviewList />} />
+            <Route path="send-notification" element={<SendNotification />} />
             <Route path="messages" element={<MessageList />} />
             <Route path="services" element={<ServicePages />} />
+            <Route path="trip-bookings" element={<TripBookings />} />
+            <Route path="weddings" element={<WeddingList />} />
+            <Route path="weddings/:id" element={<WeddingDetail />} />
             <Route path="trips" element={<AdminTrips />} />
             <Route path="trips/new" element={<TripForm />} />
             <Route path="trips/:id/edit" element={<TripForm />} />

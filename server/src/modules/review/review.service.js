@@ -6,23 +6,32 @@ import { readSort, searchRegex } from "../../utils/paginate.js";
 
 const userFields = { path: "userId", select: "name avatar" };
 
-const isAdmin = (user) => user?.role === ROLES.ADMIN;
-const isOwner = (review, user) => String(review.userId) === String(user?._id);
+function isAdmin(user) {
+  return user?.role === ROLES.ADMIN;
+}
+function isOwner(review, user) {
+  return String(review.userId) === String(user?._id);
+}
 
-const findReview = async (id) => {
+async function findReview(id) {
   const review = await Review.findById(id);
-  if (!review) throw new ApiError(404, "Review not found");
+  if (!review) {
+    throw new ApiError(404, "Review not found");
+  }
   return review;
-};
+}
 
-export const list = async (user, query) => {
+export async function list(user, query) {
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
 
   const filter = { status: "published" };
   if (isAdmin(user)) {
-    if (query.status === "hidden" || query.status === "published") filter.status = query.status;
-    else delete filter.status;
+    if (query.status === "hidden" || query.status === "published") {
+      filter.status = query.status;
+    } else {
+      delete filter.status;
+    }
   }
 
   const search = searchRegex(query.search);
@@ -56,31 +65,30 @@ export const list = async (user, query) => {
     averageRating: summary ? Math.round(summary.average * 10) / 10 : 0,
     publishedCount: summary ? summary.count : 0,
   };
-};
+}
 
-// The logged-in user's own review, even if an admin has hidden it
-export const getMine = async (userId) => {
+export async function getMine(userId) {
   return Review.findOne({ userId }).populate(userFields);
-};
+}
 
-export const getOne = async (user, id) => {
+export async function getOne(user, id) {
   const review = await findReview(id);
   if (review.status !== "published" && !isOwner(review, user) && !isAdmin(user)) {
     throw new ApiError(404, "Review not found");
   }
   return review.populate(userFields);
-};
+}
 
-export const create = async (userId, data) => {
+export async function create(userId, data) {
   if (await Review.exists({ userId })) {
     throw new ApiError(409, "You have already reviewed the site");
   }
 
   const review = await Review.create({ ...data, userId });
   return review.populate(userFields);
-};
+}
 
-export const update = async (user, id, data) => {
+export async function update(user, id, data) {
   const review = await findReview(id);
 
   if (!isOwner(review, user) && !isAdmin(user)) {
@@ -93,9 +101,9 @@ export const update = async (user, id, data) => {
   Object.assign(review, data);
   await review.save();
   return review.populate(userFields);
-};
+}
 
-export const remove = async (user, id) => {
+export async function remove(user, id) {
   const review = await findReview(id);
 
   if (!isOwner(review, user) && !isAdmin(user)) {
@@ -103,4 +111,4 @@ export const remove = async (user, id) => {
   }
 
   await review.deleteOne();
-};
+}

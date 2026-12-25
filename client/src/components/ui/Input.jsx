@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import FieldLabel, { FieldNote } from "./FieldLabel.jsx";
 
 // Text input with label, hint and error message.
 // `right` puts something inside the input on the right (e.g. the show-password button).
@@ -9,34 +10,15 @@ export default function Input({ label, error, hint, right, labelAside, className
     <div className={className}>
       {label && (
         <div className="mb-1.5 flex items-baseline justify-between">
-          <label htmlFor={id} className="text-[13px] font-medium text-stone-700">
-            {label}
-          </label>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           {labelAside}
         </div>
       )}
       <div className="relative">
-        <input
-          id={id}
-          aria-invalid={!!error}
-          aria-describedby={error || hint ? `${id}-note` : undefined}
-          className={`block h-11 w-full rounded-xl border bg-white px-3 text-sm text-stone-900 outline-none
-            transition placeholder:text-stone-400 focus:ring-[3px] disabled:bg-stone-100 disabled:text-stone-500
-            ${right ? "pr-10" : ""}
-            ${
-              error
-                ? "border-red-600 focus:ring-red-600/15"
-                : "border-stone-300 hover:border-stone-400 focus:border-stone-900 focus:ring-stone-900/10"
-            }`}
-          {...props}
-        />
+        <input id={id} aria-invalid={!!error} aria-describedby={error || hint ? `${id}-note` : undefined} className={`field ${right ? "pr-12" : ""} ${error ? "wrong" : ""}`} {...props} />
         {right && <div className="absolute inset-y-0 right-0 flex items-center pr-2">{right}</div>}
       </div>
-      {(error || hint) && (
-        <p id={`${id}-note`} className={`mt-1.5 text-xs ${error ? "text-red-700" : "text-stone-500"}`}>
-          {error || hint}
-        </p>
-      )}
+      <FieldNote id={`${id}-note`} error={error} hint={hint} />
     </div>
   );
 }

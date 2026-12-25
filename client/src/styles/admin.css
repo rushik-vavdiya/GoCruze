@@ -1,0 +1,98 @@
+/* The look of the admin panel: the same yellow, ink and white as the storefront.
+   AdminLayout puts the class "adm" on <html>, so popups are styled too and the storefront is never affected.
+   Tailwind reads its colours, fonts and corners from these variables, so changing one here changes every admin page. */
+html.adm {
+  --font-sans: "Overpass", "Segoe UI", sans-serif;
+  --font-display: "Anybody", "Arial Black", sans-serif;
+
+  --color-stone-50: #f7f8f9;
+  --color-stone-100: #f1f2f4;
+  --color-stone-200: #dfe1e6;
+  --color-stone-300: #c3c7cf;
+  --color-stone-400: #747984;
+  --color-stone-500: #5a5e68;
+  --color-stone-600: #4b4f59;
+  --color-stone-700: #33363e;
+  --color-stone-800: #23252b;
+  --color-stone-900: #16171b;
+  --color-stone-950: #16171b;
+  --color-amber-50: #fff8e2;
+  --color-amber-100: #ffeebb;
+  --color-amber-200: #ffdf85;
+  --color-amber-300: #ffcd45;
+  --color-amber-400: #ffb900;
+  --color-amber-500: #f0a500;
+
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+}
+html.adm body {
+  background: var(--color-stone-100);
+  font-feature-settings: normal;
+}
+html.adm :is(h1, h2, h3),
+html.adm .font-display {
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 96%;
+  letter-spacing: -0.02em;
+}
+html.adm :is(a, button, summary, [role="button"], tr, li):focus-visible {
+  outline: 3px solid #1b6cff;
+  outline-offset: 2px;
+}
+/* Fields: one clear border, ink when in use */
+html.adm .field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.85rem 0.35rem;
+  border: 2px solid var(--color-stone-300);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-stone-900);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+html.adm .field:hover { border-color: var(--color-stone-500); }
+html.adm .field:focus { border-color: var(--color-stone-900); }
+html.adm .field::placeholder { color: var(--color-stone-400); }
+html.adm .field:disabled { background: var(--color-stone-100); color: var(--color-stone-500); cursor: not-allowed; }
+html.adm .field.wrong { border-color: #c4161c; background: #fff7f6; }
+html.adm select.field {
+  appearance: none;
+  padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2316171b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+}
+/* The animated storefront logo on the dark menu: yellow road, white car */
+html.adm .gc.adm-logo { min-height: 0; background: none; overflow: visible; }
+html.adm .adm-logo .logo { font-size: 2.2rem; }
+html.adm aside .adm-logo .lg { --road: #ffb900; --body: #fff; --lane: #16171b; --word: #fff; --glint: #ffb900; }
+@media print {
+  html.adm aside, html.adm .no-print { display: none !important; }
+}
+
+/* The header on phones and tablets: a white bar, the same as on the website */
+html.adm .adm-top { box-shadow: 0 1px 0 rgb(0 0 0 / 0.08), 0 14px 34px -14px rgb(10 12 20 / 0.4); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html.adm .adm-top.away { transform: translateY(-110px); }
+@media (prefers-reduced-motion: reduce) { html.adm .adm-top { transition: none; } }
+
+/* Phones and tablets: a page with nothing in it yet fills the screen down to the bottom bar, not a small box above a blank half */
+@media (max-width: 1023px) {
+  html.adm .has-tabbar { display: flex; flex-direction: column; }
+  html.adm .has-tabbar > main,
+  html.adm .has-tabbar > main > div,
+  html.adm .has-tabbar > main > div > div:has(> .empty-state:last-child) { flex: 1; display: flex; flex-direction: column; }
+  html.adm .has-tabbar > main > div { width: 100%; }
+  html.adm .has-tabbar > main > div > div > .empty-state:last-child { flex: 1; justify-content: center; }
+}

@@ -11,7 +11,7 @@ let played = false;
 const CAR = "thar";
 const LEAVE = 4.35;
 const HOP = 0.56; // time in the air when stepping out of the car's way
-const WHEEL = `/design/cars/${CAR}-w1.webp`; // the trailer runs on the same real wheels
+const WHEEL = `/design/cars/${CAR}-w1.webp?v=2`; // the trailer runs on the same real wheels
 
 const mix = (a, b, p) => a + (b - a) * p;
 const part = (t, from, to) => clamp((t - from) / (to - from));
@@ -110,7 +110,7 @@ export default function Intro() {
       px(trailer, { left: 0, top: 0, width: bar.width, height: H });
       trailer.innerHTML = trailerArt({ x: deckX, top: deckTop, w: deckW, H, wheel, ground, hook: carX + H * 0.16 });
       wheels.forEach((w, i) => px(w, { left: deckX + deckW * (i ? 0.72 : 0.27) - wheel / 2, top: ground - wheel, width: wheel, height: wheel }));
-      px(holder, { left: carX, top: ground - carW * (470 / 947), width: carW });
+      px(holder, { left: carX, top: ground - carW * (471 / 952), width: carW });
       car.el.style.setProperty("--w", `${carW}px`);
       car.measure();
       px(man, { left: manX - manH * (50 / 164), top: ground - manH * (160 / 164), width: manH * (100 / 164), height: manH });
@@ -121,9 +121,9 @@ export default function Intro() {
       // the moment the nose or tail reaches a place on the bar
       const when = (distance) => LEAVE + (distance < speed * 0.15 ? Math.sqrt(Math.max(0, distance) * 0.6 / speed) : distance / speed + 0.15);
       items.forEach((it) => Object.assign(it.el.style, { translate: "", scale: "", rotate: "" }));
-      const list = [...host.querySelectorAll(":scope > .nav > *, :scope > .signin, :scope > .me, :scope > .btn, :scope > .burger")]
+      const list = [...host.querySelectorAll(":scope > .nav > *, :scope > .signin, :scope > .me, :scope > .nt, :scope > .btn, :scope > .burger")]
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
-        .filter(({ el, r }) => r.width > 0 && getComputedStyle(el).visibility !== "hidden")
+        .filter(({ r }) => r.width > 0) // "Sign in" is still invisible while the sign-in check runs, it jumps all the same
         .map(({ el, r }) => ({ el, left: r.left - bar.left, right: r.right - bar.left, mid: r.top + r.height / 2 - bar.top }))
         .sort((p, q) => p.left - q.left);
       // While the car is parked, everyone in its way stands a little to the right, closing up the gaps between them
@@ -136,12 +136,12 @@ export default function Intro() {
       });
       // no room to stand aside (phones): they wait just under the bar instead
       const tight = edge + 9 > bar.width - 4;
+      page.classList.toggle("in-tight", tight); // phones: the buttons fade away and come back, they never leave the bar
       // when the nose reaches a place while arriving (the arrival eases out)
       const arrive = (place) => 1.35 * (1 - Math.cbrt(clamp((nose - place) / (carX + carW + 12))));
       let inAt = 0, outAt = LEAVE - 0.2;
-      items = list.map((it, i) => {
-        const under = it.left < nose + 6;
-        const dx = tight ? 0 : moved[i], dy = tight && under ? H * 0.98 : 0;
+      items = (tight ? [] : list).map((it, i) => {
+        const dx = moved[i], dy = 0;
         const goes = dx > 1 || dy > 0;
         if (goes) inAt = Math.max(arrive(it.left - 40), inAt + 0.09);
         // leaving: the car is beside some of them already, so they hop one after another
@@ -158,9 +158,13 @@ export default function Intro() {
     const done = () => {
       if (gone) return;
       gone = true; played = true;
+      late.disconnect();
       cancelAnimationFrame(frame);
       rest();
-      page.classList.remove("gc-intro");
+      // phones: the buttons hop as they come back
+      if (page.classList.contains("in-tight")) host.querySelectorAll(":scope > :is(.signin, .nt, .btn, .burger)").forEach((el, i) =>
+        el.animate({ translate: ["0 0", "0 -11px", "0 0", "0 -4px", "0 0"] }, { duration: 620, delay: 120 + i * 100, easing: "ease-out" }));
+      page.classList.remove("gc-intro", "in-tight");
       setHost(null);
     };
 
@@ -270,11 +274,15 @@ export default function Intro() {
     const key = (e) => e.key === "Escape" && done();
     const resize = () => { fit(); rigX = null; };
 
+    // the bell and the account name only appear once the sign-in check is back: measure again so they jump too
+    const late = new MutationObserver(resize);
+    late.observe(host, { childList: true });
+
     page.classList.add("gc-intro");
     fit();
     draw(0);
     // start once the car's photos and the fonts are here, so nothing shows half drawn
-    const files = [carImg(CAR), ...CARS[CAR].w.map((_, i) => `/design/cars/${CAR}-w${i}.webp`)];
+    const files = [carImg(CAR), ...CARS[CAR].w.map((_, i) => `/design/cars/${CAR}-w${i}.webp?v=2`)];
     const ready = Promise.all([document.fonts.ready, ...files.map((src) => new Promise((ok) => { const img = new Image(); img.onload = img.onerror = ok; img.src = src; }))]);
     Promise.race([ready, new Promise((ok) => setTimeout(ok, 1500))]).then(() => { if (!gone) { fit(); frame = requestAnimationFrame(tick); } });
 
@@ -283,13 +291,14 @@ export default function Intro() {
     root.addEventListener("click", done);
     return () => {
       gone = true;
+      late.disconnect();
       cancelAnimationFrame(frame);
       removeEventListener("resize", resize);
       removeEventListener("keydown", key);
       root.removeEventListener("click", done);
       car.remove();
       rest();
-      page.classList.remove("gc-intro");
+      page.classList.remove("gc-intro", "in-tight");
     };
   }, [host]);
 

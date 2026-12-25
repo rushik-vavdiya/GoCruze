@@ -15,3 +15,8 @@ export const setMessageStatus = (id, status) => data(api.patch(`/messages/${id}`
 export const replyToMessage = (id, body) => data(api.post(`/messages/${id}/reply`, body));
 export const deleteMessage = (id) => data(api.delete(`/messages/${id}`));
 
+
+// Signed-in customers: their own messages
+export const getMyMessages = () => data(api.get("/messages/mine"));
+export const openMyMessage = (id) => data(api.get(`/messages/mine/${id}`));
+export const answerMyMessage = (id, body) => data(api.post(`/messages/mine/${id}/answer`, { body }));

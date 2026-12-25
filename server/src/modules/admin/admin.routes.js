@@ -7,12 +7,17 @@ import { ROLES, ROLE_LIST } from "../../config/roles.js";
 
 const router = Router();
 
-router.use(protect, allowRoles(ROLES.ADMIN)); // admins only
+router.use(protect, allowRoles(ROLES.ADMIN));
 
 router.get("/stats", admin.getStats);
 router.get("/dashboard", admin.getDashboard);
+router.get("/waiting", admin.getWaiting);
 router.get("/users", admin.listUsers);
 router.patch("/users/:id/role", validate(z.object({ role: z.enum(ROLE_LIST) })), admin.updateRole);
-router.patch("/users/:id/status", validate(z.object({ isActive: z.boolean() })), admin.updateStatus);
+router.patch(
+  "/users/:id/status",
+  validate(z.object({ isActive: z.boolean() })),
+  admin.updateStatus
+);
 
 export default router;

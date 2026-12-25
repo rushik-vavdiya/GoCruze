@@ -1,7 +1,8 @@
-// Photos for the cars (hosted on the store CDN). "npm run update-car-images" copies them to Cloudinary.
 const base = "https://cdn.shopify.com/s/files/1/0814/7641/9755/files/";
-const base2 = "https://cdn.shopify.com/s/files/1/0699/7386/8603/files/"; // second store
-const f = (names, root = base) => names.map((name) => root + name);
+const base2 = "https://cdn.shopify.com/s/files/1/0699/7386/8603/files/";
+function f(names, root = base) {
+  return names.map((name) => root + name);
+}
 
 export const carPhotos = {
   GJ01HY2401: f([
@@ -155,20 +156,26 @@ export const carPhotos = {
     "range-rover-velar-dashboard-and-front-seats.png?v=1797932721",
     "santorini-black-range-rover-velar-straight-rear-view.png?v=1797932776",
   ]),
-  GJ06GH4567: f([
-    "mahindra-thar_ai60kd.jpg?v=1797931309",
-    "mahindra-thar_isfixb.jpg?v=1797931343",
-    "mahindra-thar_ts49qw.jpg?v=1797931257",
-    "mahindra-thar_ijk0ku.jpg?v=1797931251",
-    "mahindra-thar_i8xsmm.jpg?v=1797931066",
-  ], base2),
-  GJ01JK5678: f([
-    "mahindra-scorpio-n_c1h2ft.jpg?v=1797931248",
-    "mahindra-scorpio-n_hurkx0.jpg?v=1797931244",
-    "mahindra-scorpio-n_dklnue.jpg?v=1797931242",
-    "mahindra-scorpio-n_rppyzi.jpg?v=1797931336",
-    "mahindra-scorpio-n_p6epot.jpg?v=1797931066",
-  ], base2),
+  GJ06GH4567: f(
+    [
+      "mahindra-thar_ai60kd.jpg?v=1797931309",
+      "mahindra-thar_isfixb.jpg?v=1797931343",
+      "mahindra-thar_ts49qw.jpg?v=1797931257",
+      "mahindra-thar_ijk0ku.jpg?v=1797931251",
+      "mahindra-thar_i8xsmm.jpg?v=1797931066",
+    ],
+    base2
+  ),
+  GJ01JK5678: f(
+    [
+      "mahindra-scorpio-n_c1h2ft.jpg?v=1797931248",
+      "mahindra-scorpio-n_hurkx0.jpg?v=1797931244",
+      "mahindra-scorpio-n_dklnue.jpg?v=1797931242",
+      "mahindra-scorpio-n_rppyzi.jpg?v=1797931336",
+      "mahindra-scorpio-n_p6epot.jpg?v=1797931066",
+    ],
+    base2
+  ),
   GJ01TR1201: f([
     "white-force-traveller-rental-van-in-golden-hour-sunlight.png?v=1797940344",
     "right-side-profile.png?v=1797940419",
@@ -195,7 +202,6 @@ export const carPhotos = {
   ]),
 };
 
-// Created date (in the past) for cars that should show an older "added" date. Applied by update-car-images.
 export const carCreatedAt = {
   GJ01TR1201: "2026-08-14T10:30:00.000Z",
   GJ01TR1702: "2026-09-27T14:15:00.000Z",

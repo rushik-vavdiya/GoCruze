@@ -61,7 +61,7 @@ export default function About() {
       </PageHero>
       <section className="wrap gap story">
         <div className="pic2"><img src="/design/photos/ask-book.webp" alt="A customer booking a car on a phone" loading="lazy" /><img src="/design/photos/ask-deposit.webp" alt="Car keys being handed over" loading="lazy" /></div>
-        <div><h2>Built by drivers, for people who love the road</h2><p>We run a growing fleet across several cities, with self-drive cars and verified drivers. Everything is online: book, verify your documents once, and pick up your keys.</p>
+        <div><h2>Built by drivers, for people who love the road</h2><p>We run a growing fleet across several cities, with self-drive cars and verified drivers. Everything is online: book, send your licence and ID, and we bring the car to you.</p>
           <ul className="ticks"><li>Comprehensive insurance in every rental</li><li>Free cancellation before the window on your booking</li><li>24/7 roadside help and replacement cars</li><li>Refundable deposits, returned within days</li></ul><Link className="btn big" to="/cars">Find your car</Link></div>
       </section>
       {numbers.length > 0 && <section className="wrap gap"><dl className="numbers">{numbers.map(([k, n]) => <div key={k}><dt>{k}</dt><Num n={n} /></div>)}</dl></section>}

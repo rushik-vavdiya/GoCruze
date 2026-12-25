@@ -13,6 +13,10 @@ export const replyMessageSchema = z.object({
   body: z.string().trim().min(2, "Write a reply").max(5000),
 });
 
+export const answerMessageSchema = z.object({
+  body: z.string().trim().min(2, "Write your message").max(3000),
+});
+
 export const updateMessageSchema = z.object({
   status: z.enum(["new", "read", "replied"]),
 });

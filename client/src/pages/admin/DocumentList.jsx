@@ -1,44 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileText, ExternalLink, Check, X, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import * as documentApi from "../../api/document.api.js";
 import PageHeader from "../../components/admin/PageHeader.jsx";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
-import Button from "../../components/ui/Button.jsx";
 import Tabs from "../../components/ui/Tabs.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
+import Filter from "../../components/ui/Filter.jsx";
 import SearchInput from "../../components/ui/SearchInput.jsx";
 import useListParams from "../../hooks/useListParams.js";
+import { documentKinds } from "../../config/documents.js";
 import { getErrorMessage } from "../../utils/errors.js";
+import { useLive } from "../../live/live.js";
 import { imageUrl } from "../../utils/image.js";
 
 
 const tabs = [
   { value: "", label: "All" },
   { value: "pending", label: "Waiting" },
-  { value: "verified", label: "Verified" },
+  { value: "verified", label: "Approved" },
   { value: "rejected", label: "Rejected" },
 ];
-
-const kindLabels = {
-  licence: "Driving licence",
-  idProof: "ID proof",
-  insurance: "Insurance",
-  registration: "Registration (RC)",
-  pollution: "Pollution (PUC)",
-  other: "Other",
-};
 
 const ownerLabels = {
   user: "Customer",
   driver: "Driver",
   car: "Car",
 };
-
-const control =
-  "h-11 rounded-full border border-stone-200 bg-white px-4 text-sm text-stone-800 outline-none transition hover:border-stone-400 focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10";
 
 function isPdf(url = "") {
   return url.toLowerCase().endsWith(".pdf");
@@ -49,14 +39,15 @@ function formatDate(value) {
 }
 
 function ExpiryText({ date }) {
-  if (!date) return <span className="text-stone-500">—</span>;
+  if (!date) return <span className="text-stone-500">No end date</span>;
   const expired = new Date(date) < new Date();
-  return <span className={expired ? "font-medium text-red-700" : "text-stone-700"}>{expired ? "Expired " : ""}{formatDate(date)}</span>;
+  return <span className={expired ? "font-bold text-red-700" : ""}>{expired ? "Ended " : ""}{formatDate(date)}</span>;
 }
 
 // Admin list of uploaded documents with filters, search, sorting and pages.
 export default function DocumentList() {
   const list = useListParams();
+  const { badges } = useOutletContext();
   const navigate = useNavigate();
   const status = list.get("status");
   const ownerType = list.get("ownerType");
@@ -66,8 +57,8 @@ export default function DocumentList() {
   const [error, setError] = useState("");
   const queryKey = list.params.toString();
 
-  const loadDocuments = useCallback(() => {
-    setLoading(true);
+  const loadDocuments = useCallback((quiet) => {
+    if (quiet !== true) setLoading(true);
     setError("");
     const params = { page: list.page, limit: list.limit };
     if (status) params.reviewStatus = status;
@@ -86,11 +77,12 @@ export default function DocumentList() {
   useEffect(() => {
     loadDocuments();
   }, [loadDocuments]);
+  useLive(["documents"], () => loadDocuments(true));
 
   async function handleVerify(document) {
     try {
       await documentApi.verifyDocument(document._id);
-      toast.success("Document verified");
+      toast.success("Document approved");
       loadDocuments();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -98,7 +90,7 @@ export default function DocumentList() {
   }
 
   async function handleDelete(document) {
-    if (!window.confirm(`Delete this ${kindLabels[document.kind]?.toLowerCase() || "document"} of ${document.ownerName}? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete this ${documentKinds[document.kind]?.toLowerCase() || "document"} of ${document.ownerName}? This cannot be undone.`)) return;
     try {
       await documentApi.deleteDocument(document._id);
       toast.success("Document deleted");
@@ -114,46 +106,22 @@ export default function DocumentList() {
       key: "kind",
       label: "Document",
       sortable: true,
+      className: "min-w-[200px]",
       render: (document) => (
-        <a href={document.file?.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3">
-          <div className="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded border border-stone-200 bg-stone-50">
-            {isPdf(document.file?.url) ? (
-              <span className="text-xs font-bold text-red-700">PDF</span>
-            ) : (
-              <img loading="lazy" decoding="async" src={imageUrl(document.file?.url, 160)} alt="" className="h-full w-full object-cover" />
-            )}
+        <a href={document.file?.url} target="_blank" rel="noreferrer" className="group flex items-center gap-4">
+          <div className="relative grid h-[60px] w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-stone-100">
+            {isPdf(document.file?.url) ? <span className="font-bold text-red-700">PDF</span> : <img loading="lazy" decoding="async" src={imageUrl(document.file?.url, 200)} alt="" className="absolute inset-0 size-full object-cover" />}
           </div>
           <div>
-            <p className="font-medium text-stone-900 group-hover:underline">{kindLabels[document.kind] || document.kind}</p>
-            <p className="inline-flex items-center gap-1 text-xs text-stone-500">Open file <ExternalLink className="size-3" aria-hidden="true" /></p>
+            <p className="font-bold text-stone-900">{documentKinds[document.kind] || document.kind}</p>
+            <p className="inline-flex items-center gap-1 text-xs text-stone-600 underline underline-offset-4 group-hover:text-stone-900">Open <ExternalLink className="size-3.5" aria-hidden="true" /></p>
           </div>
         </a>
       ),
     },
-    {
-      key: "ownerName",
-      label: "Belongs to",
-      sortable: true,
-      render: (document) => (
-        <div>
-          <p className="text-stone-900">{document.ownerName}</p>
-          <p className="text-xs text-stone-500">{ownerLabels[document.ownerType]}</p>
-        </div>
-      ),
-    },
-    {
-      key: "createdAt",
-      label: "Dates",
-      sortable: true,
-      className: "whitespace-nowrap",
-      render: (document) => (
-        <div>
-          <p>Uploaded {formatDate(document.createdAt)}</p>
-          <p className="text-xs text-stone-500">by {document.uploadedBy?.name || "Unknown"}</p>
-          <div className="mt-0.5 text-xs"><ExpiryText date={document.expiresAt} /></div>
-        </div>
-      ),
-    },
+    { key: "ownerName", label: "Belongs to", sortable: true, render: (document) => <div><p className="font-bold text-stone-900">{document.ownerName}</p><p className="text-xs text-stone-600">{ownerLabels[document.ownerType]}</p></div> },
+    { key: "createdAt", label: "Sent on", sortable: true, className: "whitespace-nowrap", render: (document) => formatDate(document.createdAt) },
+    { key: "expiresAt", label: "Valid until", className: "whitespace-nowrap", render: (document) => <ExpiryText date={document.expiresAt} /> },
     {
       key: "reviewStatus",
       label: "Status",
@@ -161,41 +129,22 @@ export default function DocumentList() {
       render: (document) => (
         <div>
           <StatusBadge status={document.reviewStatus} />
-          {document.reviewStatus === "rejected" && document.rejectReason && <p className="mt-1 max-w-[180px] text-xs text-stone-500">{document.rejectReason}</p>}
-          {document.reviewStatus === "pending" && (
-            <div className="mt-2 flex gap-1.5">
-              <button type="button" onClick={() => handleVerify(document)} className="inline-flex h-8 items-center gap-1 rounded-full bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-700"><Check className="size-3" aria-hidden="true" /> Verify</button>
-              <button type="button" onClick={() => navigate(`/admin/documents/${document._id}/reject`)} className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-red-700 hover:bg-red-50"><X className="size-3" aria-hidden="true" /> Reject</button>
-            </div>
-          )}
+          {document.reviewStatus === "rejected" && document.rejectReason && <p className="mt-1 max-w-[200px] text-xs text-stone-600">{document.rejectReason}</p>}
         </div>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Documents" description="Check licences, ID proofs and car papers uploaded by customers, drivers and admins." />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader title="Documents" description="Open a document, check that it is clear and valid, then approve or reject it." />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs label="Document status" tabs={tabs} value={status} onChange={(value) => list.setFilter("status", value)} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <select value={ownerType} onChange={(e) => list.setFilter("ownerType", e.target.value)} className={control} aria-label="Filter by owner">
-            <option value="">All owners</option>
-            <option value="user">Customers</option>
-            <option value="driver">Drivers</option>
-            <option value="car">Cars</option>
-          </select>
-          <select value={kind} onChange={(e) => list.setFilter("kind", e.target.value)} className={control} aria-label="Filter by type">
-            <option value="">All types</option>
-            {Object.keys(kindLabels).map((key) => (
-              <option key={key} value={key}>{kindLabels[key]}</option>
-            ))}
-          </select>
-        </div>
+      <Tabs label="Document status" tabs={tabs.map((t) => (t.value === "pending" ? { ...t, waits: badges.documents } : t))} value={status} onChange={(value) => list.setFilter("status", value)} />
+      <div className="flex flex-wrap gap-2.5">
+        <SearchInput value={list.search} onChange={list.setSearch} placeholder="Name of the person or car" label="Search documents" className="min-w-[min(100%,17rem)] flex-1" />
+        <Filter label="Filter by owner" value={ownerType} onChange={(v) => list.setFilter("ownerType", v)} options={[["", "Everyone"], ["user", "Customers (old)"], ["driver", "Drivers"], ["car", "Cars"]]} className="max-sm:flex-1" />
+        <Filter label="Filter by kind" value={kind} onChange={(v) => list.setFilter("kind", v)} options={[["", "All types"], ...Object.entries(documentKinds)]} className="max-sm:flex-1" />
       </div>
-
-      <SearchInput value={list.search} onChange={list.setSearch} placeholder="Search by owner, type or uploader" label="Search documents" className="sm:max-w-md" />
 
       <DataTable
         label="Documents"
@@ -210,7 +159,7 @@ export default function DocumentList() {
         emptyTitle="No documents here"
         emptyText="Documents appear when customers, drivers or admins upload them."
         actions={(document) => [
-          { label: "Verify", icon: Check, hidden: document.reviewStatus === "verified", onClick: () => handleVerify(document) },
+          { label: "Approve", icon: Check, main: document.reviewStatus === "pending", hidden: document.reviewStatus === "verified", onClick: () => handleVerify(document) },
           { label: "Reject", icon: X, hidden: document.reviewStatus === "rejected", onClick: () => navigate(`/admin/documents/${document._id}/reject`) },
           { label: "Delete", icon: Trash2, danger: true, onClick: () => handleDelete(document) },
         ]}

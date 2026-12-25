@@ -15,48 +15,58 @@ import {
   hashToken,
 } from "./token.service.js";
 
-// Login result used by login, verify email and refresh
-const issueTokens = async (user, req) => ({
-  user,
-  accessToken: signAccessToken(user),
-  refreshToken: await createSession(user._id, req),
-});
+async function issueTokens(user, req) {
+  return {
+    user,
+    accessToken: signAccessToken(user),
+    refreshToken: await createSession(user._id, req),
+  };
+}
 
-const sendVerificationCode = async (user) => {
+async function sendVerificationCode(user) {
   const code = await createOtp(user._id, OTP_PURPOSE.VERIFY_EMAIL);
   await sendMail({ to: user.email, ...verifyEmailMail(user.name, code) });
-};
+}
 
-// ---------------- Register ----------------
-export const register = async (data, file) => {
+export async function register(data, file) {
   const taken = await User.findOne({ $or: [{ email: data.email }, { phone: data.phone }] });
   if (taken) {
-    const field = taken.email === data.email ? "email" : "phone";
+    let field = "phone";
+    if (taken.email === data.email) {
+      field = "email";
+    }
     throw new ApiError(409, `This ${field} is already registered`, {
       errors: [{ field, message: `This ${field} is already registered` }],
     });
   }
 
-  const avatar = file ? await uploadImage(file.buffer) : undefined;
+  let avatar;
+  if (file) {
+    avatar = await uploadImage(file.buffer);
+  }
 
   const user = await User.create({ ...data, avatar });
 
   await sendVerificationCode(user);
   return { email: user.email };
-};
+}
 
-// ---------------- Email verification ----------------
-export const resendVerification = async (email) => {
+export async function resendVerification(email) {
   const user = await User.findOne({ email });
-  // Same answer whether or not the email exists, so emails cannot be guessed
-  if (!user || user.isEmailVerified) return;
+  if (!user || user.isEmailVerified) {
+    return;
+  }
   await sendVerificationCode(user);
-};
+}
 
-export const verifyEmail = async ({ email, otp }, req) => {
+export async function verifyEmail({ email, otp }, req) {
   const user = await User.findOne({ email });
-  if (!user) throw new ApiError(400, "Code expired. Please request a new one.");
-  if (user.isEmailVerified) throw new ApiError(400, "Email is already verified. Please log in.");
+  if (!user) {
+    throw new ApiError(400, "Code expired. Please request a new one.");
+  }
+  if (user.isEmailVerified) {
+    throw new ApiError(400, "Email is already verified. Please log in.");
+  }
 
   await verifyOtp(user._id, OTP_PURPOSE.VERIFY_EMAIL, otp);
 
@@ -64,11 +74,10 @@ export const verifyEmail = async ({ email, otp }, req) => {
   user.lastLoginAt = new Date();
   await user.save();
 
-  return issueTokens(user, req); // logs the user in straight away
-};
+  return issueTokens(user, req);
+}
 
-// ---------------- Login / refresh / logout ----------------
-export const login = async ({ email, password }, req) => {
+export async function login({ email, password }, req) {
   const user = await User.findOne({ email }).select("+password");
   if (!user || !(await user.checkPassword(password))) {
     throw new ApiError(401, "Invalid email or password");
@@ -79,10 +88,13 @@ export const login = async ({ email, password }, req) => {
     });
   }
   if (!user.isEmailVerified) {
-    // Send a fresh code; ignore "please wait" if one was sent a moment ago
-    await sendVerificationCode(user).catch((error) => {
-      if (error.code !== "OTP_COOLDOWN") throw error;
-    });
+    try {
+      await sendVerificationCode(user);
+    } catch (error) {
+      if (error.code !== "OTP_COOLDOWN") {
+        throw error;
+      }
+    }
     throw new ApiError(403, "Please verify your email. We sent you a code.", {
       code: "EMAIL_NOT_VERIFIED",
     });
@@ -91,13 +103,17 @@ export const login = async ({ email, password }, req) => {
   user.lastLoginAt = new Date();
   await user.save();
   return issueTokens(user, req);
-};
+}
 
-export const refresh = async (refreshToken, req) => {
-  if (!refreshToken) throw new ApiError(401, "Please log in", { code: "NO_SESSION" });
+export async function refresh(refreshToken, req) {
+  if (!refreshToken) {
+    throw new ApiError(401, "Please log in", { code: "NO_SESSION" });
+  }
 
   const result = await rotateSession(refreshToken, req);
-  if (!result) throw new ApiError(401, "Session expired. Please log in again.", { code: "NO_SESSION" });
+  if (!result) {
+    throw new ApiError(401, "Session expired. Please log in again.", { code: "NO_SESSION" });
+  }
 
   const user = await User.findById(result.session.user);
   if (!user || !user.isActive) {
@@ -106,41 +122,50 @@ export const refresh = async (refreshToken, req) => {
   }
 
   return { user, accessToken: signAccessToken(user), refreshToken: result.token };
-};
+}
 
-export const logout = async (refreshToken) => {
-  if (refreshToken) await deleteSession(refreshToken);
-};
+export async function logout(refreshToken) {
+  if (refreshToken) {
+    await deleteSession(refreshToken);
+  }
+}
 
-export const logoutAll = (userId) => deleteAllSessions(userId);
+export function logoutAll(userId) {
+  return deleteAllSessions(userId);
+}
 
-// ---------------- Forgot / reset password ----------------
-export const forgotPassword = async (email) => {
+export async function forgotPassword(email) {
   const user = await User.findOne({ email });
-  if (!user || !user.isActive) return; // same answer either way
+  if (!user || !user.isActive) {
+    return;
+  }
 
   try {
     const code = await createOtp(user._id, OTP_PURPOSE.RESET_PASSWORD);
     await sendMail({ to: user.email, ...resetPasswordMail(user.name, code) });
   } catch (error) {
-    if (error.code !== "OTP_COOLDOWN") throw error;
+    if (error.code !== "OTP_COOLDOWN") {
+      throw error;
+    }
   }
-};
+}
 
-export const resetPassword = async ({ email, otp, password }) => {
+export async function resetPassword({ email, otp, password }) {
   const user = await User.findOne({ email });
-  if (!user) throw new ApiError(400, "Code expired. Please request a new one.");
+  if (!user) {
+    throw new ApiError(400, "Code expired. Please request a new one.");
+  }
 
   await verifyOtp(user._id, OTP_PURPOSE.RESET_PASSWORD, otp);
 
   user.password = password;
-  user.isEmailVerified = true; // the code proved they own the inbox
+  user.isEmailVerified = true;
   await user.save();
 
-  await deleteAllSessions(user._id); // log out every device
-};
+  await deleteAllSessions(user._id);
+}
 
-export const changePassword = async (userId, { currentPassword, newPassword }, currentToken) => {
+export async function changePassword(userId, { currentPassword, newPassword }, currentToken) {
   const user = await User.findById(userId).select("+password");
   if (!(await user.checkPassword(currentPassword))) {
     throw new ApiError(400, "Current password is wrong", {
@@ -150,16 +175,17 @@ export const changePassword = async (userId, { currentPassword, newPassword }, c
   user.password = newPassword;
   await user.save();
 
-  // Keep this device logged in, log out the others
   await deleteAllSessions(user._id, currentToken);
 
-  // Old access tokens stop working after a password change, so send a new one
   return { user, accessToken: signAccessToken(user) };
-};
+}
 
-// ---------------- Devices (sessions) ----------------
-export const listSessions = async (userId, currentToken) => {
-  const currentHash = currentToken ? hashToken(currentToken) : null;
+export async function listSessions(userId, currentToken) {
+  let currentHash = null;
+  if (currentToken) {
+    currentHash = hashToken(currentToken);
+  }
+
   const sessions = await Session.find({ user: userId }).sort({ lastUsedAt: -1 }).lean();
   return sessions.map((s) => ({
     id: s._id,
@@ -169,9 +195,11 @@ export const listSessions = async (userId, currentToken) => {
     lastUsedAt: s.lastUsedAt,
     isCurrent: s.tokenHash === currentHash,
   }));
-};
+}
 
-export const revokeSession = async (userId, sessionId) => {
+export async function revokeSession(userId, sessionId) {
   const result = await Session.deleteOne({ _id: sessionId, user: userId });
-  if (!result.deletedCount) throw new ApiError(404, "Session not found");
-};
+  if (!result.deletedCount) {
+    throw new ApiError(404, "Session not found");
+  }
+}

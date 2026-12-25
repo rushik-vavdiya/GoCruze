@@ -3,13 +3,14 @@ import { sendResponse } from "../../utils/sendResponse.js";
 import * as authService from "./auth.service.js";
 import { REFRESH_COOKIE, setRefreshCookie, clearRefreshCookie } from "./auth.cookie.js";
 
-// Puts the refresh token in the cookie and returns the rest as JSON
-const sendLogin = (res, message, { user, accessToken, refreshToken }) => {
+function sendLogin(res, message, { user, accessToken, refreshToken }) {
   setRefreshCookie(res, refreshToken);
   return sendResponse(res, 200, message, { user, accessToken });
-};
+}
 
-const getRefreshToken = (req) => req.cookies?.[REFRESH_COOKIE];
+function getRefreshToken(req) {
+  return req.cookies?.[REFRESH_COOKIE];
+}
 
 export const register = asyncHandler(async (req, res) => {
   const data = await authService.register(req.body, req.file);

@@ -1,9 +1,14 @@
 import { z } from "zod";
 
 export const applyDriverSchema = z.object({
-  licenceNumber: z.string({ error: "Licence number is required" }).trim().min(5, "Licence number is required"),
+  licenceNumber: z
+    .string({ error: "Licence number is required" })
+    .trim()
+    .min(5, "Licence number is required"),
   licenceExpiry: z.coerce.date({ error: "Licence expiry date is required" }),
-  locationId: z.string({ error: "Please choose a location" }).regex(/^[a-f\d]{24}$/i, "Please choose a location"),
+  locationId: z
+    .string({ error: "Please choose a location" })
+    .regex(/^[a-f\d]{24}$/i, "Please choose a location"),
   experienceYears: z.coerce.number().min(0).optional(),
 });
 

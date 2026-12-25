@@ -31,7 +31,8 @@ export default function Invoice() {
   const back = admin ? <Link className="btn line" to={`/admin/bookings/${id}`}>Back to the booking</Link> : <Link className="btn line" to="/bookings">Back to my trips</Link>;
   if (!b) return <section className="bill-page" style={{ minHeight: "80svh" }}><div className="row">{back}</div><div className="bill" role={error ? "alert" : "status"}><p>{error || "Loading your receipt…"}</p></div></section>;
 
-  const { base, total, paid, balance, status } = paymentSummary(b), who = b.userId?.name ? b.userId : user, final = b.finalPaise ?? null, gone = b.status === "cancelled";
+  const { base, total, paid, fuel, balance, back: over, status } = paymentSummary(b), who = b.userId?.name ? b.userId : user, final = b.finalPaise ?? null, gone = b.status === "cancelled";
+  const given = (b.fuel || []).filter((f) => f.by === "customer" && ["cash", "online"].includes(f.settle)).reduce((n, f) => n + f.amountPaise, 0);
   const allowance = (b.allowancePaise || 0) * b.days, ride = base - allowance; // the base price already includes the allowance
   return (
     <section className="bill-page">
@@ -40,7 +41,7 @@ export default function Invoice() {
         <p className="logo" role="img" aria-label="GoCruze"><LogoArt /></p><p>{CONTACT.address}</p><p>{CONTACT.phone}</p>
         <h1>Rental receipt</h1>
         <Lines rows={[["Receipt no", String(b._id).slice(-8).toUpperCase()], ["Date", showDay(b.createdAt)], ["Customer", who.name], who.phone && ["Phone", who.phone]]} />
-        <Lines rows={[["Car", b.carId?.displayName || "Car removed"], b.carId?.registration && ["Number plate", b.carId.registration], ["Travel", b.drivingOption === "driver" ? "With driver" : "Self drive"], ["Pickup", showDay(b.startDate)], ["Return due", showDay(b.endDate)], b.returnedOn && ["Returned", showDay(b.returnedOn)]]} />
+        <Lines rows={[["Car", b.carId?.displayName || "Car removed"], b.carId?.registration && ["Number plate", b.carId.registration], ["Travel", b.drivingOption === "driver" ? ["With driver", b.driverId?.name].filter(Boolean).join(" ") : "Self drive"], ["Pickup", showDay(b.startDate)], ["Return due", showDay(b.endDate)], b.returnedOn && ["Returned", showDay(b.returnedOn)], (b.actualKm ?? null) !== null && ["Car meter", `${b.startOdometer} to ${b.endOdometer} km`], b.status === "completed" && b.keyAt && ["Ride finished, key back", showDay(b.keyAt)]]} />
         <Lines rows={[
           b.pricingType === "perKm" ? [final !== null ? `${b.actualKm} km × ${formatRupees(b.ratePaise)}` : "Trip (minimum)", formatRupees(ride)] : [`${plural(b.days, "day")} × ${formatRupees(b.ratePaise)}`, formatRupees(ride)],
           allowance > 0 && ["Driver allowance", formatRupees(allowance)],
@@ -48,7 +49,9 @@ export default function Invoice() {
           b.penaltyPaise > 0 && [`Late penalty, ${plural(b.extraDays, "day")}`, formatRupees(b.penaltyPaise)],
         ]} />
         {b.payments?.length > 0 && <Lines rows={b.payments.map((p) => [`${showDay(p.paidAt)}, ${p.method === "cash" ? "cash" : "online"}`, formatRupees(p.amountPaise)])} />}
-        <Lines rows={[[b.pricingType === "perKm" && final === null ? "Estimate" : "Total", formatRupees(total), true], ["Paid", formatRupees(paid)], ["Balance due", formatRupees(gone ? 0 : balance)]]} />
+        <Lines rows={[[b.pricingType === "perKm" && final === null ? "Estimate" : "Total", formatRupees(total), true], ["Paid", formatRupees(paid)], fuel > 0 && ["Fuel you paid, cut from the rent", `−\u00a0${formatRupees(fuel)}`], over > 0 ? ["You get back", formatRupees(over)] : ["Balance due", formatRupees(balance)]]} />
+        {given > 0 && <Lines rows={[["Fuel money given back to you", formatRupees(given)]]} />}
+        {b.drivingOption === "driver" && <p>Food, hotel, toll and other costs on the way are not part of this bill.</p>}
         <p className="stamp">{gone ? "Cancelled" : status === "paid" ? "Paid" : status === "partial" ? "Part paid" : "Unpaid"}</p>
         <p style={{ marginTop: ".8rem" }}>Late return: extra day rent plus a penalty per day.</p>
         <p><b>Thank you, drive safe!</b></p>

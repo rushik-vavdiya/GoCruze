@@ -16,7 +16,13 @@ router.get("/me", userOrDriver, driver.getMyApplication);
 
 router.get("/", adminOnly, driver.getDrivers);
 router.get("/:id", adminOnly, validateId, driver.getDriver);
-router.patch("/:id/status", adminOnly, validateId, validate(driverStatusSchema), driver.changeStatus);
+router.patch(
+  "/:id/status",
+  adminOnly,
+  validateId,
+  validate(driverStatusSchema),
+  driver.changeStatus
+);
 router.patch("/:id/approve", adminOnly, validateId, driver.approve);
 router.patch("/:id/reject", adminOnly, validateId, validate(rejectDriverSchema), driver.reject);
 

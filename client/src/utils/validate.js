@@ -1,6 +1,8 @@
 // Same rules as the server, so users see mistakes before submitting
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 export const isPhone = (v) => /^\+?[1-9]\d{9,14}$/.test(v.replace(/[\s()-]/g, ""));
+// The same check, and an Indian number must have exactly 10 digits after +91
+export const isMobile = (v) => isPhone(v) && (!v.startsWith("+91") || /^\+91\d{10}$/.test(v));
 
 export const passwordError = (v) => {
   if (v.length < 8) return "Password must be at least 8 characters";

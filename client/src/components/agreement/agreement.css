@@ -1,0 +1,33 @@
+/* The rental agreement: a paper sheet on screen, and the only thing on the page when printed */
+.agr-doc{background:#fff;color:#16171b;border:1px solid #dfe1e6;border-radius:12px;padding:clamp(1.1rem,4vw,3rem);font:400 15px/1.55 Overpass,"Segoe UI",sans-serif;max-width:850px;margin-inline:auto;width:100%;overflow-wrap:anywhere}
+.agr-doc h1,.agr-doc h2,.agr-doc h3{font-family:Overpass,"Segoe UI",sans-serif;letter-spacing:0;font-stretch:normal}
+.agr-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;border-bottom:3px solid #16171b;padding-bottom:1rem}
+.agr-brand{font:800 1.9rem/1 Anybody,"Arial Black",sans-serif}
+.agr-brand i{font-style:normal;color:#c98f00}
+.agr-head small{display:block;color:#4b4f59;font-size:.82rem}
+.agr-meta{text-align:right}
+.agr-doc h1{font-size:1.35rem;font-weight:800;margin:1.4rem 0 .3rem}
+.agr-doc h2{font-size:1rem;font-weight:800;margin:1.4rem 0 .5rem;break-after:avoid}
+.agr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 2rem;margin:0}
+.agr-facts>div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #e6e8ec;padding:.4rem 0}
+.agr-facts dt{color:#5a5e68}
+.agr-facts dd{margin:0;font-weight:700;text-align:right;min-width:0}
+.agr-doc ol{margin:0;padding-left:1.4rem;list-style:decimal}
+.agr-doc li{margin-bottom:.3rem}
+.agr-sign{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2rem;margin-top:2rem;break-inside:avoid}
+.agr-box{break-inside:avoid}
+.agr-ink{display:flex;align-items:flex-end;height:90px;border-bottom:2px solid #16171b}
+.agr-ink img{max-height:88px;max-width:100%}
+.agr-box p{margin:.35rem 0 0}
+.agr-box small{color:#5a5e68}
+@media(max-width:600px){.agr-meta{text-align:left}}
+
+@media print{
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff!important}
+  .no-print,.pnl-fixed,.pnl-top,.pnl-here,.tabbar,html.adm aside,header.adm-top{display:none!important}
+  main,.pnl-main{margin:0!important;padding:0!important}
+  main>div{max-width:none!important;padding:0!important}
+  .pnl,.min-h-screen{min-height:0!important;background:#fff!important}
+  .agr-doc{border:0;border-radius:0;padding:0;max-width:none;font-size:11.5pt}
+}

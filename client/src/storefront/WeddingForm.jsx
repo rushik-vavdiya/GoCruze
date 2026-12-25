@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
-import { sendMessage } from "../api/message.api.js";
+import { requestWedding } from "../api/wedding.api.js";
 import { CONTACT } from "../config/app.js";
 import { TEL, today } from "./fleet.js";
 import { Done, Field, OK, Submit, Tick, useForm, usePrefill } from "./forms.jsx";
+import PhoneField from "./PhoneField.jsx";
 import { HelpBox, Sum } from "./ui.jsx";
 import { useState } from "react";
 
-/* The booking request for a convoy or a helicopter. It reaches the admin under Messages.
+/* The booking request for a convoy or a helicopter. It reaches the admin under Wedding bookings.
    packs: [{ id, name, lines }]   count / place: { label, ... } the two fields that differ
-   side(values): { title, line, price, rows }   message(values): the text the admin reads */
-export default function WeddingForm({ packs, pack, onPick, count, place, noteLabel, topic, side, message, doneText }) {
+   side(values): { title, line, price, rows }   booking(values): { kind, package, details, shownPrice } what was chosen */
+export default function WeddingForm({ packs, pack, onPick, count, place, noteLabel, side, booking, doneText }) {
   const [sent, setSent] = useState(false);
   const f = useForm(
     { count: count.start, name: "", phone: "", email: "", date: "", city: "", place: "", note: "", agree: false },
@@ -23,7 +24,7 @@ export default function WeddingForm({ packs, pack, onPick, count, place, noteLab
   usePrefill(f);
   const box = side(f.values);
   const submit = f.submit(async (v) => {
-    await sendMessage({ name: v.name.trim(), email: v.email.trim(), phone: v.phone, topic, message: message(v).filter(Boolean).join("\n") });
+    await requestWedding({ ...booking(v), count: +v.count, date: v.date, city: v.city.trim(), place: v.place.trim(), name: v.name.trim(), email: v.email.trim(), phone: v.phone, note: v.note.trim() });
     setSent(true);
   });
 
@@ -40,7 +41,7 @@ export default function WeddingForm({ packs, pack, onPick, count, place, noteLab
               </fieldset>
               <fieldset><legend>Your details</legend><div className="two">
                 <Field label="Full name" autoComplete="name" {...f.bind("name")} />
-                <Field label="Phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" {...f.bind("phone")} />
+                <PhoneField label="Mobile number" {...f.bind("phone")} />
                 <Field all label="Email" type="email" autoComplete="email" {...f.bind("email")} />
               </div></fieldset>
               <fieldset><legend>Wedding details</legend><div className="two">

@@ -7,7 +7,7 @@ import AccountTop from "../storefront/account.jsx";
 import { showDay, today, useTitle } from "../storefront/fleet.js";
 import { Dialog, LoadError, Notice, Pick } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
-import { formatRupees } from "../utils/format.js";
+import { formatRupees, isStepped } from "../utils/format.js";
 
 const EMPTY = {
   upcoming: ["No upcoming trips", "Find a car and book it in a few minutes."],
@@ -28,11 +28,13 @@ export default function MyBookings() {
 
   const load = useCallback(() => { setError(""); return bookingApi.getMyBookings().then((r) => setItems(r.items)).catch((err) => setError(getErrorMessage(err))); }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { window.addEventListener("notified", load); return () => window.removeEventListener("notified", load); }, [load]); // news about a booking
 
-  const ended = (b) => String(b.endDate).slice(0, 10) < today(), all = items || [];
+  const ended = (b) => String(b.endDate).slice(0, 10) < today() && !(isStepped(b) && b.tripStartedAt), // a self drive car that is still out
+    all = items || [];
   const groups = {
-    upcoming: all.filter((b) => b.status === "confirmed" && !ended(b)),
-    past: all.filter((b) => b.status !== "cancelled" && (b.status === "completed" || ended(b))),
+    upcoming: all.filter((b) => b.status === "confirmed" && (b.finishAskedAt || !ended(b))),
+    past: all.filter((b) => b.status !== "cancelled" && (b.status === "completed" || (ended(b) && !b.finishAskedAt))),
     cancelled: all.filter((b) => b.status === "cancelled"),
   };
   const close = () => { setDrop(null); setFailed(""); };
@@ -57,7 +59,7 @@ export default function MyBookings() {
       <section className="wrap end">
         <Pick label="Booking groups" style={{ marginBottom: "1.4rem" }} value={tab} onChange={(t) => setParams(t === "upcoming" ? {} : { tab: t }, { replace: true })} options={Object.keys(EMPTY).map((t) => [t, items ? `${name(t)} (${groups[t].length})` : name(t)])} />
         {error ? <LoadError title="Could not load your trips" text={error} retry={load} /> : !items ? <div className="wait" role="status" aria-label="Loading your trips" /> : groups[tab].length ? (
-          <ul className="trips">{groups[tab].map((b) => <BookingItem key={b._id} booking={b} onCancel={setDrop} />)}</ul>
+          <ul className="trips">{groups[tab].map((b) => <BookingItem key={b._id} booking={b} onCancel={setDrop} onChange={load} />)}</ul>
         ) : <Notice title={EMPTY[tab][0]} text={EMPTY[tab][1]}>{tab === "upcoming" && <Link className="btn big" to="/cars">Browse cars</Link>}</Notice>}
       </section>
       <Dialog open={!!drop} onClose={close} aria-labelledby="sureT">

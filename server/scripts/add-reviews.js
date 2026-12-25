@@ -1,14 +1,3 @@
-// Adds 200 sample customers, each with one review (the site allows one review per user).
-//
-// Names, cities, trips and comments are mixed so no two reviews read the same.
-// Review dates are spread over the last 12 months. About 70% are 5 stars, 22% are 4 stars,
-// the rest are 3 stars, so the average stays believable (about 4.6).
-//
-// Sample customers use emails like name.123@reviews.example.com. Safe to run again:
-// it stops if sample reviewers already exist (use --force to add another 200).
-//
-//   npm run add-reviews
-//   npm run add-reviews -- --dry-run
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -22,30 +11,145 @@ const dryRun = process.argv.includes("--dry-run");
 const force = process.argv.includes("--force");
 const replace = process.argv.includes("--replace");
 
-// Small seeded random generator, so a dry run and a real run look the same
 let seed = 20261222;
-const rand = () => {
+function rand() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-};
-const pick = (list) => list[Math.floor(rand() * list.length)];
+}
+function pick(list) {
+  return list[Math.floor(rand() * list.length)];
+}
 
-const first = ["Aarav", "Vivaan", "Aditya", "Arjun", "Rohan", "Karan", "Rahul", "Amit", "Nikhil", "Siddharth", "Harsh", "Jay", "Dhruv", "Manav", "Yash", "Kunal", "Varun", "Tushar", "Parth", "Raj", "Priya", "Ananya", "Sneha", "Meera", "Kavya", "Isha", "Neha", "Pooja", "Riya", "Diya", "Aditi", "Shreya", "Nisha", "Tanvi", "Komal", "Hetal", "Krupa", "Mansi", "Bhavna", "Divya"];
-const last = ["Sharma", "Patel", "Mehta", "Shah", "Desai", "Joshi", "Nair", "Iyer", "Reddy", "Singh", "Gupta", "Verma", "Kapoor", "Malhotra", "Bhatt", "Trivedi", "Parekh", "Modi", "Thakkar", "Chauhan", "Rao", "Menon", "Pillai", "Kulkarni", "Deshmukh", "Jain", "Agarwal", "Saxena", "Bansal", "Vyas"];
+const first = [
+  "Aarav",
+  "Vivaan",
+  "Aditya",
+  "Arjun",
+  "Rohan",
+  "Karan",
+  "Rahul",
+  "Amit",
+  "Nikhil",
+  "Siddharth",
+  "Harsh",
+  "Jay",
+  "Dhruv",
+  "Manav",
+  "Yash",
+  "Kunal",
+  "Varun",
+  "Tushar",
+  "Parth",
+  "Raj",
+  "Priya",
+  "Ananya",
+  "Sneha",
+  "Meera",
+  "Kavya",
+  "Isha",
+  "Neha",
+  "Pooja",
+  "Riya",
+  "Diya",
+  "Aditi",
+  "Shreya",
+  "Nisha",
+  "Tanvi",
+  "Komal",
+  "Hetal",
+  "Krupa",
+  "Mansi",
+  "Bhavna",
+  "Divya",
+];
+const last = [
+  "Sharma",
+  "Patel",
+  "Mehta",
+  "Shah",
+  "Desai",
+  "Joshi",
+  "Nair",
+  "Iyer",
+  "Reddy",
+  "Singh",
+  "Gupta",
+  "Verma",
+  "Kapoor",
+  "Malhotra",
+  "Bhatt",
+  "Trivedi",
+  "Parekh",
+  "Modi",
+  "Thakkar",
+  "Chauhan",
+  "Rao",
+  "Menon",
+  "Pillai",
+  "Kulkarni",
+  "Deshmukh",
+  "Jain",
+  "Agarwal",
+  "Saxena",
+  "Bansal",
+  "Vyas",
+];
 
-// Trips that fit each kind of car, so a Thar review talks about hills and a BMW review about a wedding or meeting
 const tripsByCategory = {
-  SUV: ["a weekend trip to Saputara", "a drive to Mount Abu", "a trip to Gir National Park", "a hill station drive", "a long highway drive", "a trip to the Rann of Kutch", "a family trip to Lonavala", "a ghat road drive during the monsoon"],
-  Hatchback: ["daily office commute", "a quick city rental", "a day of errands around {city}", "a college reunion trip", "an airport run", "a short getaway", "shopping and a movie night"],
-  Sedan: ["a business visit", "an airport pickup", "a weekend drive to Daman", "a trip with my parents", "a client meeting day", "a drive to Udaipur", "a wedding function in {city}"],
-  MUV: ["a family trip with 6 people", "a pilgrimage to Dwarka and Somnath", "a wedding in the family", "a group trip with friends", "a drive to Goa with kids", "a festival trip back home"],
-  Luxury: ["a wedding in {city}", "an important client meeting", "our anniversary weekend", "a corporate event", "a special birthday drive", "a pre-wedding shoot"],
-  Electric: ["a city commute", "a trip to the airport", "a weekend drive", "testing an electric car before buying one"],
+  SUV: [
+    "a weekend trip to Saputara",
+    "a drive to Mount Abu",
+    "a trip to Gir National Park",
+    "a hill station drive",
+    "a long highway drive",
+    "a trip to the Rann of Kutch",
+    "a family trip to Lonavala",
+    "a ghat road drive during the monsoon",
+  ],
+  Hatchback: [
+    "daily office commute",
+    "a quick city rental",
+    "a day of errands around {city}",
+    "a college reunion trip",
+    "an airport run",
+    "a short getaway",
+    "shopping and a movie night",
+  ],
+  Sedan: [
+    "a business visit",
+    "an airport pickup",
+    "a weekend drive to Daman",
+    "a trip with my parents",
+    "a client meeting day",
+    "a drive to Udaipur",
+    "a wedding function in {city}",
+  ],
+  MUV: [
+    "a family trip with 6 people",
+    "a pilgrimage to Dwarka and Somnath",
+    "a wedding in the family",
+    "a group trip with friends",
+    "a drive to Goa with kids",
+    "a festival trip back home",
+  ],
+  Luxury: [
+    "a wedding in {city}",
+    "an important client meeting",
+    "our anniversary weekend",
+    "a corporate event",
+    "a special birthday drive",
+    "a pre-wedding shoot",
+  ],
+  Electric: [
+    "a city commute",
+    "a trip to the airport",
+    "a weekend drive",
+    "testing an electric car before buying one",
+  ],
 };
 const days = ["1 day", "2 days", "3 days", "a weekend", "4 days", "a week", "5 days"];
 const fuels = { petrol: "petrol", diesel: "diesel", cng: "CNG", electric: "battery" };
 
-// Each template is a different style of review. {car}, {trip}, {city}, {days}, {mode} are filled per review.
 const styles = {
   5: [
     "Booked the {car} in {city} for {trip}. Pickup was quick and the car was spotless. Will book again!",
@@ -79,29 +183,57 @@ const styles = {
   ],
 };
 
-// Optional extra sentence, so reviews differ in length and detail
 const extras = {
   5: [
-    "The staff explained everything clearly at handover.", "Fuel was full and the interior smelled fresh.",
-    "Even the tyres and wipers were in great shape.", "Booking on my phone took about two minutes.", "The Google Maps pin for pickup was exact.",
-    "Return was smooth, no arguments about scratches.", "My parents loved the comfort.", "Kids were happy, so I was happy.", "Already booked it again for next month.",
-    "Best part: no surprise charges at the end.", "The rate per km was clearly shown before I paid.", "They even reminded me about the return time.",
-    "A friend recommended GoCruze and now I see why.", "Wish more rental companies were this honest.",
+    "The staff explained everything clearly at handover.",
+    "Fuel was full and the interior smelled fresh.",
+    "Even the tyres and wipers were in great shape.",
+    "Booking on my phone took about two minutes.",
+    "The Google Maps pin for pickup was exact.",
+    "Return was smooth, no arguments about scratches.",
+    "My parents loved the comfort.",
+    "Kids were happy, so I was happy.",
+    "Already booked it again for next month.",
+    "Best part: no surprise charges at the end.",
+    "The rate per km was clearly shown before I paid.",
+    "They even reminded me about the return time.",
+    "A friend recommended GoCruze and now I see why.",
+    "Wish more rental companies were this honest.",
   ],
   4: [
-    "The app could be a little faster to load.", "Parking at the pickup point was a bit tight.", "Would love an option for early morning pickup.",
-    "Overall a good value for the price.", "Support was friendly when I called.", "I will definitely use it again.",
+    "The app could be a little faster to load.",
+    "Parking at the pickup point was a bit tight.",
+    "Would love an option for early morning pickup.",
+    "Overall a good value for the price.",
+    "Support was friendly when I called.",
+    "I will definitely use it again.",
   ],
-  3: ["I hope they improve the pickup process.", "The car deserved a better experience around it.", "Will give them one more try."],
+  3: [
+    "I hope they improve the pickup process.",
+    "The car deserved a better experience around it.",
+    "Will give them one more try.",
+  ],
 };
 
 const modeText = { self: "self-drive", driver: "with a driver" };
-const fillIn = (text, v) =>
-  text.replaceAll("{car}", v.car).replaceAll("{trip}", v.trip).replaceAll("{city}", v.city).replaceAll("{days}", v.days).replaceAll("{mode}", v.mode);
-const makeRating = () => {
+function fillIn(text, v) {
+  return text
+    .replaceAll("{car}", v.car)
+    .replaceAll("{trip}", v.trip)
+    .replaceAll("{city}", v.city)
+    .replaceAll("{days}", v.days)
+    .replaceAll("{mode}", v.mode);
+}
+function makeRating() {
   const x = rand();
-  return x < 0.68 ? 5 : x < 0.92 ? 4 : 3;
-};
+  if (x < 0.68) {
+    return 5;
+  }
+  if (x < 0.92) {
+    return 4;
+  }
+  return 3;
+}
 
 async function run() {
   await connectDatabase();
@@ -120,18 +252,25 @@ async function run() {
       console.log(`Removed ${existing.length} old sample customers and ${r.deletedCount} reviews.`);
     }
   } else if (existing.length && !force) {
-    console.log(`${existing.length} sample reviewers already exist. Nothing added (use --replace to redo them, or --force to add ${COUNT} more).`);
+    console.log(
+      `${existing.length} sample reviewers already exist. Nothing added (use --replace to redo them, or --force to add ${COUNT} more).`
+    );
     return;
   }
 
-  // Real cars from the fleet: every review is about a different car, in that car's own city
-  const fleet = (await Car.find({}, "displayName year fuel categoryId locationId plans").populate("categoryId", "name").populate("locationId", "name address").lean())
-    .sort(() => rand() - 0.5);
-  if (!fleet.length) throw new Error("No cars found. Add cars first.");
+  const fleet = (
+    await Car.find({}, "displayName year fuel categoryId locationId plans")
+      .populate("categoryId", "name")
+      .populate("locationId", "name address")
+      .lean()
+  ).sort(() => rand() - 0.5);
+  if (!fleet.length) {
+    throw new Error("No cars found. Add cars first.");
+  }
 
   const day = 24 * 60 * 60 * 1000;
   const now = Date.now();
-  const password = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 8); // nobody can log in as a sample user
+  const password = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 8);
   const batch = Date.now().toString(36).slice(-4);
   const usedComments = new Set();
   const people = [];
@@ -144,15 +283,26 @@ async function run() {
     const hasDriver = car.plans?.some((plan) => plan.drivingOption === "driver");
     const make = () =>
       fillIn(pick(styles[rating]), {
-        car: car.displayName.replace(/^(Maruti Suzuki|Hyundai|Tata|Mahindra|Toyota|Honda|Kia|MG|Land Rover|Mercedes-Benz) /, "$1 "),
-        trip: fillIn(pick(tripsByCategory[category] || tripsByCategory.SUV), { city, car: "", trip: "", days: "", mode: "" }),
+        car: car.displayName.replace(
+          /^(Maruti Suzuki|Hyundai|Tata|Mahindra|Toyota|Honda|Kia|MG|Land Rover|Mercedes-Benz) /,
+          "$1 "
+        ),
+        trip: fillIn(pick(tripsByCategory[category] || tripsByCategory.SUV), {
+          city,
+          car: "",
+          trip: "",
+          days: "",
+          mode: "",
+        }),
         city,
         days: pick(days),
         mode: hasDriver && rand() < 0.4 ? modeText.driver : modeText.self,
       });
     const withExtra = () => (rand() < 0.65 ? `${make()} ${pick(extras[rating])}` : make());
     let comment = withExtra();
-    for (let tries = 0; usedComments.has(comment) && tries < 30; tries++) comment = withExtra();
+    for (let tries = 0; usedComments.has(comment) && tries < 30; tries++) {
+      comment = withExtra();
+    }
     usedComments.add(comment);
 
     const name = `${pick(first)} ${pick(last)}`;
@@ -166,8 +316,14 @@ async function run() {
     });
   }
 
-  const average = people.reduce((t, p) => t + p.rating, 0) / people.length;
-  console.log(`Prepared ${people.length} reviews, average ${average.toFixed(2)}, ${usedComments.size} different texts`);
+  let totalStars = 0;
+  for (const person of people) {
+    totalStars += person.rating;
+  }
+  const average = totalStars / people.length;
+  console.log(
+    `Prepared ${people.length} reviews, average ${average.toFixed(2)}, ${usedComments.size} different texts`
+  );
   if (dryRun) {
     people.slice(0, 8).forEach((p) => console.log(`- ${p.name} (${p.rating}★): ${p.comment}`));
     return;
@@ -176,7 +332,14 @@ async function run() {
   let added = 0;
   for (const p of people) {
     try {
-      const user = await User.create({ name: p.name, email: p.email, phone: p.phone, password, isEmailVerified: true, isActive: true });
+      const user = await User.create({
+        name: p.name,
+        email: p.email,
+        phone: p.phone,
+        password,
+        isEmailVerified: true,
+        isActive: true,
+      });
       await Review.collection.insertOne({
         userId: user._id,
         rating: p.rating,

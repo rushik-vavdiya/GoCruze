@@ -2,22 +2,31 @@ import { z } from "zod";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
-const parseJson = (value) => {
-  if (typeof value !== "string") return value;
+function parseJson(value) {
+  if (typeof value !== "string") {
+    return value;
+  }
   try {
     return JSON.parse(value);
   } catch {
     return value;
   }
-};
+}
 
-const parseList = (value) => {
-  if (typeof value !== "string" || value.trim().startsWith("[")) return parseJson(value);
-  return value.split(",").map((item) => item.trim()).filter(Boolean);
-};
+function parseList(value) {
+  if (typeof value !== "string" || value.trim().startsWith("[")) {
+    return parseJson(value);
+  }
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 function cleanPlate(value) {
-  if (typeof value !== "string") return value;
+  if (typeof value !== "string") {
+    return value;
+  }
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
@@ -37,9 +46,12 @@ const planSchema = z.object({
 });
 
 export const createCarSchema = z.object({
-  registration: z.preprocess(cleanPlate, z.string({ error: "Number plate is required" }).refine(isValidPlate, {
-    message: "Enter a valid number plate, for example KA 01 AB 1234",
-  })),
+  registration: z.preprocess(
+    cleanPlate,
+    z.string({ error: "Number plate is required" }).refine(isValidPlate, {
+      message: "Enter a valid number plate, for example KA 01 AB 1234",
+    })
+  ),
   make: z.string().trim().min(1, "Make is required"),
   model: z.string().trim().min(1, "Model is required"),
   displayName: z.string().trim().min(1, "Display name is required"),

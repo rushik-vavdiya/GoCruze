@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Search, Check } from "lucide-react";
+import FieldLabel, { FieldNote } from "../ui/FieldLabel.jsx";
 
+// Drop-down with a search box, for long lists such as cities.
 export default function SearchSelect({ label, value, onChange, options, placeholder = "Choose", disabled, error, className = "" }) {
   const id = useId();
   const boxRef = useRef(null);
@@ -9,6 +11,7 @@ export default function SearchSelect({ label, value, onChange, options, placehol
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
+  const [up, setUp] = useState(false);
 
   const text = search.trim().toLowerCase();
   const filtered = options.filter((option) => option.label.toLowerCase().includes(text));
@@ -35,9 +38,21 @@ export default function SearchSelect({ label, value, onChange, options, placehol
   }, [open]);
 
   useEffect(() => {
-    const item = listRef.current?.children[active];
-    item?.scrollIntoView({ block: "nearest" });
+    // Moves only the list, never the page behind it
+    const list = listRef.current, item = list?.children[active];
+    if (!item) return;
+    const top = item.offsetTop - list.offsetTop, bottom = top + item.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }, [active, open]);
+
+  // The list opens upwards when there is no room for it below, for example above the Save bar
+  function toggle(event) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const below = window.innerHeight - box.bottom - 90;
+    setUp(below < 330 && box.top > 330);
+    setOpen(!open);
+  }
 
   function choose(option) {
     onChange(option.value);
@@ -67,33 +82,29 @@ export default function SearchSelect({ label, value, onChange, options, placehol
   return (
     <div className={`relative ${className}`} ref={boxRef}>
       {label && (
-        <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-stone-700">
-          {label}
-        </label>
+        <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
       )}
 
+      <div className="relative">
       <button
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         aria-haspopup="listbox"
+        aria-invalid={!!error}
         aria-expanded={open}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm outline-none transition
-          focus:ring-[3px] disabled:cursor-not-allowed disabled:bg-stone-100 ${
-            error
-              ? "border-red-600 focus:ring-red-600/15"
-              : "border-stone-300 hover:border-stone-400 focus:border-stone-900 focus:ring-stone-900/10"
-          }`}
+        className={`field flex items-center justify-between gap-2 text-left ${error ? "wrong" : ""}`}
+        style={{ display: "flex" }}
       >
         <span className={`truncate ${selected ? "text-stone-900" : "text-stone-400"}`}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className={`size-4 shrink-0 text-stone-400 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`size-5 shrink-0 text-stone-900 transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full min-w-[220px] animate-fade-in overflow-hidden rounded-md border border-stone-200 bg-white shadow-[0_12px_32px_-12px_rgba(28,25,23,0.25)]">
+        <div className={`absolute z-40 ${up ? "bottom-full mb-1" : "top-full mt-1"} w-full min-w-[220px] animate-fade-in overflow-hidden rounded-xl border-2 border-stone-900 bg-white shadow-[0_14px_34px_-14px_rgb(10_12_20/0.5)]`}>
           <div className="relative border-b border-stone-100">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
             <input
@@ -121,8 +132,8 @@ export default function SearchSelect({ label, value, onChange, options, placehol
                   e.preventDefault();
                   choose(option);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${
-                  index === active ? "bg-stone-100 text-stone-900" : "text-stone-700"
+                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-sm ${
+                  index === active ? "bg-amber-100 text-stone-900" : "text-stone-700"
                 }`}
               >
                 <span className="truncate">{option.label}</span>
@@ -136,8 +147,9 @@ export default function SearchSelect({ label, value, onChange, options, placehol
           )}
         </div>
       )}
+      </div>
 
-      {error && <p className="mt-1.5 text-xs text-red-700">{error}</p>}
+      <FieldNote error={error} />
     </div>
   );
 }

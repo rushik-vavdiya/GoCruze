@@ -7,4 +7,4 @@ export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 // Where each role lands after logging in
-export const homeForRole = (role) => ROLE_INFO[role]?.home || "/profile";
+export const homeForRole = (role) => ROLE_INFO[role]?.home || "/";

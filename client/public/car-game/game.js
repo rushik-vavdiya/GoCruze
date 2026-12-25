@@ -1,763 +1,347 @@
 (() => {
   'use strict';
+  const { WORLD, CAR, LEVELS, moverAt, hit, drive, parkState, startCar } = window.Parking;
   const byId = id => document.getElementById(id);
-  const canvas = byId('road');
-  const ctx = canvas.getContext('2d');
-  const ui = Object.fromEntries(['statusText','pauseButton','restartButton','overlay','overlayTitle','overlayText','startButton','notice','speed','gaugeFill','score','distance','stops','misses','approach','health','healthFill','rewards'].map(id => [id, byId(id)]));
-  const keys = new Set();
-  const MAX_SPEED = 230, FIRST_STOP = 630, STOP_SPACING = 920;
-  // Higher score raises the top speed, up to TOP_SPEED_LIMIT.
-  const TOP_SPEED_LIMIT = 460;
-  const MAX_HEALTH = 100;
-  const CONTAINER_TIME = 6;
-  const LANES = [-132, 0, 132];
-  const scoreOf = () => Math.max(0, Math.floor(state.pos / 7.5) + state.stops * 100 - state.misses * 50 + state.rewards * 25 + state.knocked * 20);
-  const speedLimit = () => Math.min(TOP_SPEED_LIMIT, MAX_SPEED + scoreOf() / 4);
-  const speedBoost = () => 1 + (speedLimit() - MAX_SPEED) / MAX_SPEED;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const noise = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  let state, lastTime = 0, noticeTimer, edgeTimer = 0, clock = 0, fireHeld = false;
-  let view = {w: 1, h: 1, scale: 1, half: 350, playerY: 530};
+  const canvas = byId('lot'), ctx = canvas.getContext('2d');
+  const ui = Object.fromEntries(['stage', 'hint', 'clock', 'levelName', 'levelNumber', 'menuButton', 'restartButton', 'overlay', 'cardEyebrow', 'cardTitle', 'cardStars', 'cardText', 'levelGrid', 'mainButton', 'otherButton'].map(id => [id, byId(id)]));
 
-  function reset() {
-    state = {
-      mode:'ready', pos:0, x:0, speed:0, lean:0, nextStop:0, held:0, stopDone:false, stops:0, misses:0,
-      traffic:[], spawn:0, health:MAX_HEALTH, rewards:0, knocked:0, hitCooldown:0,
-      pickups:[], pickupAt:450, containers:[], containerAt:1100,
-      police:[], policeAt:7, enemies:[], enemyAt:8,
-      bullets:[], enemyBullets:[], fx:[], fireCooldown:0,
-      containerTime:0, endReason:''
-    };
-    keys.clear();
-    for (let i = 0; i < 9; i++) addTraffic(245 + i * 180);
-    hideNotice();
-    updateDashboard();
-  }
-  function addTraffic(pos) {
-    const n = state.spawn++;
-    const lane = Math.floor(noise(n + 15) * 3);
-    const x = LANES[lane];
-    // Keep a new car away from cars already near this spot.
-    const blocked = state.traffic.some(car => Math.abs(car.x - x) < 55 && Math.abs(car.pos - pos) < 130);
-    if (blocked) pos += 140;
-    state.traffic.push({kind:'traffic', pos, x, lane, targetX:x, speed:62 + noise(n + 44) * 53, color:n % 5, avoidCooldown:0, pushed:0});
-  }
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    const scale = Math.min(canvas.width / 560, canvas.height / 700);
-    view = {w:canvas.width, h:canvas.height, scale, half:canvas.width / scale / 2, playerY:canvas.height / scale * .66};
-    draw();
-  }
-  function showNotice(message, kind = '') {
-    clearTimeout(noticeTimer);
-    ui.notice.textContent = message;
-    ui.notice.className = 'notice show ' + kind;
-    noticeTimer = setTimeout(hideNotice, 2700);
-  }
-  function hideNotice() { clearTimeout(noticeTimer); ui.notice.className = 'notice'; }
-  function setMode(mode) {
-    state.mode = mode;
-    keys.clear();
-    fireHeld = false;
-    document.body.dataset.mode = mode;
-    ui.statusText.textContent = {ready:'Ready', running:'On trip', paused:'Paused', crashed:'Trip ended'}[mode];
-    ui.pauseButton.disabled = mode === 'ready' || mode === 'crashed';
-    ui.pauseButton.textContent = mode === 'paused' ? 'Resume' : 'Pause';
-    ui.overlay.hidden = mode === 'running';
-    if (mode === 'ready') {
-      ui.overlayTitle.textContent = 'Ready for your ride?';
-      ui.overlayText.textContent = 'Dodge traffic and wrong-way police, shoot the enemies chasing you, and hit a container truck to restore health. Aim with the mouse and click to fire, or hold F to shoot forward and back.';
-      ui.startButton.innerHTML = 'Start your trip <span aria-hidden="true">→</span>';
-    } else if (mode === 'paused') {
-      ui.overlayTitle.textContent = 'Trip paused';
-      ui.overlayText.textContent = 'Your GoCruze trip is on hold.';
-      ui.startButton.innerHTML = 'Continue trip <span aria-hidden="true">→</span>';
-    } else if (mode === 'crashed') {
-      ui.overlayTitle.textContent = 'Trip ended';
-      ui.overlayText.textContent = `${state.endReason || 'Your formula car ran out of health.'} Trip score ${scoreOf()}. You drove ${Math.floor(state.pos / 7.5)} m and collected ${state.rewards} reward${state.rewards === 1 ? '' : 's'}.`;
-      ui.startButton.innerHTML = 'Start a new trip <span aria-hidden="true">→</span>';
-    }
-  }
-  function start() {
-    if (state.mode === 'crashed') reset();
-    setMode('running');
-    lastTime = 0;
-  }
-  function togglePause() {
-    if (state.mode === 'running') setMode('paused');
-    else if (state.mode === 'paused') start();
-  }
-  function stopPosition() { return FIRST_STOP + state.nextStop * STOP_SPACING; }
+  const STORE = 'gocruze-parking-v2';
+  const STEP = 1 / 120;
+  const TOP = { go: 80, back: 60 }, PICKUP = 110, BRAKE = 300, STEER_RATE = 2.8;
+  const HOLD_TO_PARK = 0.7;
 
-  function damage(amount, reason) {
-    if (state.containerTime > 0 || state.hitCooldown > 0 || state.mode !== 'running') return;
-    state.health = Math.max(0, state.health - amount);
-    state.hitCooldown = 1.1;
-    state.speed *= .65;
-    if (state.health <= 0) {
-      state.endReason = reason;
-      setMode('crashed');
-    } else {
-      showNotice(`${reason} Health −${amount}`, 'bad');
-    }
+  /* ---------- saved progress: best stars per level ---------- */
+  let best = [];
+  try { const saved = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(saved)) best = saved; } catch { /* storage blocked: play without saving */ }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(best)); } catch { /* ignore */ } };
+  const unlocked = i => i === 0 || best[i - 1] > 0;
+  const firstOpen = () => { const i = LEVELS.findIndex((_, n) => !best[n]); return i < 0 ? 0 : i; };
+
+  /* ---------- state ---------- */
+  let index = firstOpen(), level, car, speed, steer, mode, clock, used, started, held, crash, action = null, other = null;
+  const pressed = { left: new Set(), right: new Set(), go: new Set(), back: new Set() };
+  const isDown = name => pressed[name].size > 0;
+
+  function releaseAll() {
+    for (const set of Object.values(pressed)) set.clear();
+    for (const button of document.querySelectorAll('[data-control]')) button.classList.remove('down');
+  }
+  function load(i) {
+    index = i;
+    level = LEVELS[i];
+    car = startCar(level);
+    speed = steer = clock = used = held = 0;
+    started = false;
+    crash = null;
+    releaseAll();
+    ui.levelName.textContent = level.name;
+    ui.levelNumber.textContent = `Level ${i + 1} of ${LEVELS.length}`;
+    updateClock();
   }
 
-  function overlaps(a, b, width, length) {
-    return Math.abs(a.x - b.x) < width && Math.abs(a.pos - b.pos) < length;
+  /* ---------- cards ---------- */
+  function card({ eyebrow, title, text, stars = 0, main, onMain, second = 'All levels', onSecond = menu, grid = false }) {
+    ui.cardEyebrow.textContent = eyebrow;
+    ui.cardTitle.textContent = title;
+    ui.cardText.textContent = text;
+    ui.cardStars.hidden = !stars;
+    ui.cardStars.innerHTML = '★'.repeat(stars) + '<i>' + '★'.repeat(3 - stars) + '</i>';
+    ui.cardStars.setAttribute('aria-label', `${stars} of 3 stars`);
+    ui.levelGrid.hidden = !grid;
+    ui.mainButton.textContent = main;
+    ui.otherButton.textContent = second;
+    ui.otherButton.hidden = !second;
+    action = onMain;
+    other = onSecond;
+    ui.overlay.hidden = false;
+    ui.overlay.scrollTop = 0;
+    ui.hint.textContent = '';
+    releaseAll();
+  }
+  function intro(i) {
+    load(i);
+    mode = 'intro';
+    card({ eyebrow: `Level ${i + 1}`, title: level.name, text: `${level.tip} You have ${level.limit} seconds. Touch a road divider or a car and you are out.${matchMedia('(pointer: fine)').matches ? ' Drive with the arrow keys or W A S D.' : ''}`, main: 'Start', onMain: play });
+  }
+  function play() {
+    mode = 'running';
+    ui.overlay.hidden = true;
+    ui.hint.textContent = started ? '' : level.tip;
+    ui.mainButton.blur();
+    window.focus();
+  }
+  function retry() { load(index); play(); }
+  function pause() {
+    if (mode !== 'running') return;
+    mode = 'paused';
+    card({ eyebrow: `Level ${index + 1}`, title: 'Paused', text: 'Your car is waiting.', main: 'Continue', onMain: play });
+  }
+  function menu() {
+    mode = 'menu';
+    const total = best.reduce((sum, n) => sum + (n || 0), 0);
+    ui.levelGrid.replaceChildren(...LEVELS.map((item, i) => {
+      const button = document.createElement('button');
+      const stars = best[i] || 0;
+      button.type = 'button';
+      button.disabled = !unlocked(i);
+      button.className = i === index ? 'current' : '';
+      button.setAttribute('aria-label', `Level ${i + 1}, ${item.name}${unlocked(i) ? `, ${stars} stars` : ', locked'}`);
+      button.innerHTML = `${i + 1}<small>${unlocked(i) ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '🔒'}</small>`;
+      button.addEventListener('click', () => intro(i));
+      return button;
+    }));
+    card({ eyebrow: 'GoCruze Parking', title: 'Choose a level', text: `${total} of ${LEVELS.length * 3} stars collected.`, grid: true, main: `Play level ${index + 1}`, onMain: () => intro(index), second: '' });
+  }
+  function out(what) {
+    mode = 'out';
+    crash = what;
+    speed = 0;
+    releaseAll();
+    ui.hint.textContent = what === 'time' ? 'Time up!' : `Out! You touched a ${what}.`;
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(120);
+    const at = index;
+    setTimeout(() => {
+      if (mode !== 'out' || index !== at || crash !== what) return;
+      card({ eyebrow: `Level ${index + 1}`, title: 'Out!', text: what === 'time' ? 'The time ran out.' : `You touched a ${what}.`, main: 'Try again', onMain: retry });
+    }, 600);
+  }
+  function parkedCar() {
+    mode = 'won';
+    speed = 0;
+    const stars = used <= level.par ? 3 : used <= level.par * 1.6 ? 2 : 1;
+    best[index] = Math.max(best[index] || 0, stars);
+    save();
+    const last = index === LEVELS.length - 1;
+    card({
+      eyebrow: `Level ${index + 1} complete`, title: last ? 'Valet master!' : 'Parked!', stars,
+      text: `${used.toFixed(1)} seconds. ${stars < 3 ? `Finish in ${level.par} seconds for three stars.` : 'A perfect park.'}`,
+      main: last ? 'Choose a level' : 'Next level', onMain: last ? menu : () => intro(index + 1),
+      second: 'Play again', onSecond: retry
+    });
   }
 
-  function freeLane(car, lane, others) {
-    if (lane < 0 || lane > 2) return false;
-    const x = LANES[lane];
-    return !others.some(other => other !== car && Math.abs(other.x - x) < 50 && Math.abs(other.pos - car.pos) < 125);
-  }
-
-  function moveNpcAside(car, others, dt) {
-    car.avoidCooldown -= dt;
-    const ahead = car.pos - state.pos;
-    const playerComing = ahead > 0 && ahead < 430 && Math.abs(car.x - state.x) < 58 && state.speed > car.speed;
-    if (playerComing && car.avoidCooldown <= 0) {
-      const options = car.lane === 1 ? (state.x >= 0 ? [0, 2] : [2, 0]) : [1];
-      const lane = options.find(option => freeLane(car, option, others));
-      if (lane !== undefined) {
-        car.lane = lane;
-        car.targetX = LANES[lane];
-        car.avoidCooldown = 1.5;
-      }
-    }
-    car.x += (car.targetX - car.x) * Math.min(1, dt * 4);
-  }
-
-  function bodySize(vehicle) {
-    if (vehicle.kind === 'container') return {w: 92, h: 190};
-    if (vehicle.kind === 'player') return state.containerTime > 0 ? {w: 92, h: 190} : {w: 60, h: 100};
-    return {w: 52, h: 88};
-  }
-
-  // Keep every vehicle apart, including cars that are changing lanes.
-  function separateCars(cars) {
-    for (let pass = 0; pass < 6; pass++) {
-      let changed = false;
-      for (let i = 0; i < cars.length; i++) {
-        for (let j = i + 1; j < cars.length; j++) {
-          const a = cars[i], b = cars[j];
-          if (a.dead || b.dead) continue;
-          const sa = bodySize(a), sb = bodySize(b);
-          const needX = (sa.w + sb.w) / 2 + 4;
-          const needY = (sa.h + sb.h) / 2 + 6;
-          const dx = b.x - a.x;
-          const dy = b.pos - a.pos;
-          if (Math.abs(dx) >= needX || Math.abs(dy) >= needY) continue;
-          changed = true;
-
-          const aFixed = a.kind === 'player' || a.kind === 'container';
-          const bFixed = b.kind === 'player' || b.kind === 'container';
-          const gapY = needY - Math.abs(dy);
-          const front = dy >= 0 ? b : a;
-          const back = front === b ? a : b;
-
-          if (front.kind === 'player') back.pos -= gapY;
-          else if (back.kind === 'player') front.pos += gapY;
-          else if (back.kind === 'police' && front.kind !== 'police') front.pos += gapY;
-          else {
-            back.pos -= gapY / 2;
-            front.pos += gapY / 2;
-          }
-
-          if (back.kind === 'traffic' || back.kind === 'enemy') back.speed = Math.min(back.speed, Math.max(30, front.speed || back.speed));
-
-          // A car that is changing lanes returns to a lane that is clear.
-          for (const mover of [a, b]) {
-            if (mover.kind !== 'traffic' && mover.kind !== 'enemy') continue;
-            if (mover.targetX === undefined || Math.abs(mover.targetX - mover.x) < 2) continue;
-            const other = mover === a ? b : a;
-            if (Math.abs(mover.x - other.x) < needX) {
-              const previous = mover.laneX ?? mover.x;
-              if (Math.abs(previous - other.x) >= needX || Math.abs(mover.pos - other.pos) >= needY) {
-                mover.x = previous;
-                mover.targetX = previous;
-              }
-            }
-          }
-          if (aFixed && bFixed) {
-            b.pos = a.pos + (dy >= 0 ? needY : -needY);
-          }
-        }
-      }
-      if (!changed) break;
-    }
-  }
-
-  const aim = {dx: 0, dy: 300, active: false, rightDown: false};
-
-  function aimDirection() {
-    const dx = aim.dx;
-    const dy = aim.dy;
-    const length = Math.hypot(dx, dy);
-    if (length < 8) return {vx: 0, vy: 1};
-    return {vx: dx / length, vy: dy / length};
-  }
-
-  function fire(aimed = false) {
-    if (state.mode !== 'running' || state.fireCooldown > 0) return;
-    state.fireCooldown = .18;
-    const reach = state.containerTime > 0 ? 100 : 55;
-    if (aimed && aim.active) {
-      // Right click shoots toward the mouse, including behind the car.
-      const {vx, vy} = aimDirection();
-      state.bullets.push({pos: state.pos + vy * reach, x: state.x + vx * reach, vx, vy});
-      spark(state.x + vx * reach, state.pos + vy * reach, 'flash');
-      return;
-    }
-    // F and the Fire button shoot forward and backward.
-    state.bullets.push({pos: state.pos + reach, x: state.x, vx: 0, vy: 1});
-    state.bullets.push({pos: state.pos - reach, x: state.x, vx: 0, vy: -1});
-    spark(state.x, state.pos + reach, 'flash');
-    spark(state.x, state.pos - reach, 'flash');
-  }
-  function spark(x, pos, kind) {
-    state.fx.push({x, pos, kind, age: 0, life: kind === 'boom' ? .5 : kind === 'hit' ? .25 : .1});
-  }
-
-  function pointAim(event) {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const px = (event.clientX - rect.left) * (canvas.width / rect.width);
-    const py = (event.clientY - rect.top) * (canvas.height / rect.height);
-    aim.dx = (px - canvas.width / 2) / view.scale - state.x;
-    aim.dy = view.playerY - py / view.scale;
-    aim.active = true;
-  }
-
+  /* ---------- one fixed step of the game ---------- */
   function update(dt) {
     clock += dt;
-    const gas = keys.has('w') || keys.has('arrowup');
-    const brake = keys.has('s') || keys.has('arrowdown');
-    const left = keys.has('a') || keys.has('arrowleft');
-    const right = keys.has('d') || keys.has('arrowright');
-    if (brake) state.speed = Math.max(0, state.speed - 280 * dt);
-    else if (gas) state.speed = Math.min(speedLimit(), state.speed + 155 * speedBoost() * dt);
-    else state.speed = Math.max(0, state.speed - 34 * dt);
-    const steer = Number(right) - Number(left);
-    state.x += steer * 170 * Math.min(1, state.speed / 75) * dt;
-    state.lean += (steer * .12 * Math.min(1, state.speed / 70) - state.lean) * Math.min(1, dt * 9);
-    const roadLimit = state.containerTime > 0 ? 160 : 179;
-    if (Math.abs(state.x) > roadLimit) {
-      state.x = clamp(state.x, -roadLimit, roadLimit);
-      state.speed = Math.max(0, state.speed - 115 * dt);
-      if (edgeTimer <= 0) { showNotice('Road edge · steer back to the center', 'bad'); edgeTimer = 2; }
-    }
-    edgeTimer -= dt;
-    state.hitCooldown -= dt;
-    state.fireCooldown -= dt;
-    state.pos += state.speed * dt;
+    const turn = (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0);
+    const want = turn * CAR.maxSteer, change = STEER_RATE * dt * (turn ? 1 : 1.6);
+    steer += Math.max(-change, Math.min(change, want - steer));
 
-    if (aim.rightDown) fire(true);
-    else if (keys.has('f') || fireHeld) fire();
-    for (const e of state.fx) e.age += dt;
-    state.fx = state.fx.filter(e => e.age < e.life);
+    const gear = isDown('go') === isDown('back') ? 0 : isDown('go') ? 1 : -1;
+    const target = gear > 0 ? TOP.go : gear < 0 ? -TOP.back : 0;
+    const rate = gear === 0 || speed * gear < 0 ? BRAKE : PICKUP;
+    speed += Math.max(-rate * dt, Math.min(rate * dt, target - speed));
 
-    const remaining = stopPosition() - state.pos;
-    if (remaining >= 0 && remaining <= 85 && state.speed < 7 && !state.stopDone) {
-      state.held += dt;
-      if (state.held >= .85) {
-        state.stopDone = true;
-        state.stops++;
-        showNotice('Safe stop completed · +100 trip score', 'good');
-      }
-    } else state.held = 0;
-    if (remaining < -8) {
-      if (!state.stopDone) { state.misses++; showNotice('Stop sign missed · brake before the line next time', 'bad'); }
-      state.nextStop++;
-      state.held = 0;
-      state.stopDone = false;
-    }
+    if (!started && gear) { started = true; ui.hint.textContent = ''; }
+    if (started) used += dt;
+    if (speed) car = drive(car, speed * dt, steer);
 
-    // Container power lasts a few seconds.
-    if (state.containerTime > 0) {
-      state.containerTime = Math.max(0, state.containerTime - dt);
-      if (state.containerTime === 0) showNotice('Container time is over. You are back in your formula car.');
-    }
+    const touched = hit(level, car, clock);
+    if (touched) return out(touched);
+    if (used >= level.limit) return out('time');
 
-    // Normal traffic moves aside when you come up behind it.
-    for (const car of state.traffic) {
-      if (Math.abs(car.targetX - car.x) < 1) car.laneX = car.x;
-      car.pos += car.speed * dt;
-      moveNpcAside(car, [...state.traffic, ...state.enemies], dt);
-    }
+    const park = parkState(level, car);
+    const still = Math.abs(speed) < 4;
+    if (park.inside && park.aligned && still) {
+      held += dt;
+      if (held >= HOLD_TO_PARK) return parkedCar();
+    } else held = 0;
 
-    // Police drive the wrong way, toward you, and try to block your lane.
-    state.policeAt -= dt;
-    if (state.policeAt <= 0) {
-      const n = state.police.length + Math.floor(clock);
-      state.police.push({kind:'police', pos: state.pos + 1150, x: LANES[Math.floor(noise(n + 3) * 3)], speed: 95 + noise(n + 9) * 35});
-      state.policeAt = Math.max(5, 10 - scoreOf() / 900);
-      showNotice('Police ahead, driving the wrong way!', 'bad');
-    }
-    for (const cop of state.police) {
-      cop.pos -= cop.speed * dt;
-      if (cop.pos - state.pos < 700) cop.x += clamp(state.x - cop.x, -55, 55) * dt * 1.4;
-    }
-
-    // Enemies come from behind, chase you, and shoot forward at you.
-    state.enemyAt -= dt;
-    if (state.enemyAt <= 0 && state.enemies.length < 2) {
-      const n = Math.floor(clock * 3);
-      const lane = Math.floor(noise(n + 21) * 3);
-      state.enemies.push({kind:'enemy', pos: state.pos - 430, x: LANES[lane], laneX: LANES[lane], lane, targetX: LANES[lane], speed: state.speed + 80, hp: 3, shootAt: 1.4, avoidCooldown: 0});
-      state.enemyAt = Math.max(7, 13 - scoreOf() / 700);
-      showNotice('Enemy behind you! Aim behind with the mouse and right-click to fire.', 'bad');
-    }
-    for (const enemy of state.enemies) {
-      const behind = state.pos - enemy.pos;
-      const followGap = 210;
-      if (behind > followGap + 15) enemy.speed = Math.max(state.speed + 55, 150);
-      else if (behind < followGap - 15) enemy.speed = Math.max(0, state.speed - 45);
-      else enemy.speed = state.speed;
-      enemy.pos += enemy.speed * dt;
-      if (behind > 90) enemy.x += clamp(state.x - enemy.x, -70, 70) * dt * 1.6;
-      enemy.shootAt -= dt;
-      if (enemy.shootAt <= 0 && behind > 50 && behind < 650) {
-        enemy.shootAt = 1.5;
-        const dx = state.x - enemy.x;
-        state.enemyBullets.push({pos: enemy.pos + 42, x: enemy.x, vx: clamp(dx / Math.max(behind, 80), -.4, .4), dir: 1});
-      }
-    }
-
-    const vehicles = [...state.traffic, ...state.police, ...state.enemies];
-    const player = {pos: state.pos, x: state.x};
-    const inContainer = state.containerTime > 0;
-    for (const car of vehicles) {
-      const width = inContainer ? 62 : car.kind === 'police' ? 42 : 39;
-      const length = inContainer ? 105 : car.kind === 'police' ? 60 : 56;
-      if (!overlaps(car, player, width, length)) continue;
-      if (inContainer) {
-        // The container pushes every car aside. Pushing does not restore health.
-        if (!car.pushed) {
-          car.pushed = 1;
-          state.knocked++;
-        }
-        car.x += (car.x < state.x ? -1 : 1) * 260 * dt + (car.x === state.x ? 40 * dt : 0);
-        car.pos += car.kind === 'police' ? -90 * dt : 150 * dt;
-        if (car.kind === 'enemy') car.hp = 0;
-        continue;
-      }
-      if (car.kind === 'police') damage(30, 'A police car hit you.');
-      else if (car.kind === 'enemy') damage(25, 'You hit an enemy car.');
-      else damage(20, 'You hit a car.');
-      if (state.mode !== 'running') return;
-      car.pos += car.kind === 'police' ? -120 : 90;
-      car.x = clamp(car.x + (car.x < state.x ? -45 : 45), -180, 180);
-    }
-
-    // Container trucks on the road. Drive into the back to restore health.
-    if (state.pos > state.containerAt) {
-      const lane = Math.floor(noise(state.containerAt) * 3);
-      state.containers.push({pos: state.pos + 950, x: LANES[lane], speed: 70, used:false});
-      state.containerAt = state.pos + 2400 + noise(state.pos) * 700;
-    }
-    for (const truck of state.containers) {
-      truck.pos += truck.speed * dt;
-      if (truck.used || state.containerTime > 0) continue;
-      if (Math.abs(truck.x - state.x) < 48 && Math.abs(truck.pos - state.pos) < 105) {
-        truck.used = true;
-        state.health = MAX_HEALTH;
-        state.containerTime = CONTAINER_TIME;
-        state.x = truck.x;
-        showNotice(`Health restored! Drive the container for ${CONTAINER_TIME} seconds and push cars aside.`, 'good');
-      }
-    }
-    state.containers = state.containers.filter(truck => !truck.used && truck.pos > state.pos - 300);
-
-    // Rewards to collect.
-    if (state.pos > state.pickupAt) {
-      const lane = Math.floor(noise(state.pickupAt + 5) * 3);
-      state.pickups.push({pos: state.pos + 850, x: LANES[lane]});
-      state.pickupAt = state.pos + 330 + noise(state.pickupAt) * 260;
-    }
-    for (const reward of state.pickups) {
-      if (!reward.taken && Math.abs(reward.x - state.x) < 34 && Math.abs(reward.pos - state.pos) < 42) {
-        reward.taken = true;
-        state.rewards++;
-        showNotice('Reward collected · +25 trip score', 'good');
-      }
-    }
-    state.pickups = state.pickups.filter(reward => !reward.taken && reward.pos > state.pos - 100);
-
-    // Your bullets.
-    for (const bullet of state.bullets) {
-      bullet.pos += bullet.vy * 620 * dt;
-      bullet.x += bullet.vx * 620 * dt;
-    }
-    for (const bullet of state.bullets) {
-      for (const target of [...state.enemies, ...state.police]) {
-        if (target.dead || bullet.hit) continue;
-        if (Math.abs(target.x - bullet.x) < 28 && Math.abs(target.pos - bullet.pos) < 42) {
-          bullet.hit = true;
-          spark(bullet.x, bullet.pos, 'hit');
-          if (target.kind === 'enemy') {
-            target.hp--;
-            if (target.hp <= 0) {
-              target.dead = true;
-              spark(target.x, target.pos, 'boom');
-              state.knocked += 3;
-              showNotice('Enemy car destroyed · +60 trip score', 'good');
-            }
-          } else {
-            target.dead = true;
-            spark(target.x, target.pos, 'boom');
-            state.knocked += 2;
-            showNotice('Police car knocked out · +40 trip score', 'good');
-          }
-        }
-      }
-    }
-    state.bullets = state.bullets.filter(bullet => !bullet.hit && Math.abs(bullet.pos - state.pos) < 1100 && Math.abs(bullet.x) < 700);
-
-    // Enemy bullets fired from behind travel forward toward you.
-    for (const bullet of state.enemyBullets) {
-      bullet.pos += 360 * dt;
-      bullet.x += bullet.vx * 360 * dt;
-      if (!bullet.hit && Math.abs(bullet.x - state.x) < (inContainer ? 48 : 25) && Math.abs(bullet.pos - state.pos) < (inContainer ? 80 : 38)) {
-        bullet.hit = true;
-        if (!inContainer) damage(8, 'Enemy fire hit you.');
-        if (state.mode !== 'running') return;
-      }
-    }
-    state.enemyBullets = state.enemyBullets.filter(bullet => !bullet.hit && Math.abs(bullet.pos - state.pos) < 900);
-
-    // Final pass: keep NPC cars, police, enemies and container trucks from overlapping.
-    for (const truck of state.containers) truck.kind = 'container';
-    separateCars([...state.traffic, ...state.police, ...state.enemies, ...state.containers]);
-
-    state.traffic = state.traffic.filter(car => car.pos > state.pos - 650 && Math.abs(car.x) < 230);
-    state.police = state.police.filter(cop => !cop.dead && cop.pos > state.pos - 650 && Math.abs(cop.x) < 230);
-    state.enemies = state.enemies.filter(enemy => !enemy.dead && enemy.hp > 0 && enemy.pos > state.pos - 900 && Math.abs(enemy.x) < 230);
-    let furthest = Math.max(state.pos + 700, ...state.traffic.map(car => car.pos));
-    while (furthest < state.pos + 1650) { furthest += 165 + noise(state.spawn + 88) * 75; addTraffic(furthest); }
+    let hint = started ? '' : level.tip;
+    if (park.inside) hint = !park.aligned ? (level.bay.face === null ? 'Straighten up' : 'Wrong way round: follow the arrow') : still ? 'Hold still…' : 'Now stop';
+    if (ui.hint.textContent !== hint) ui.hint.textContent = hint;
   }
 
-  function updateDashboard() {
-    const speed = Math.round(state.speed * .48);
-    ui.speed.textContent = speed;
-    ui.gaugeFill.style.strokeDasharray = `${state.speed / TOP_SPEED_LIMIT * 100} 100`;
-    ui.score.textContent = scoreOf();
-    ui.distance.textContent = `${Math.floor(state.pos / 7.5)} m`;
-    ui.stops.textContent = state.stops;
-    ui.misses.textContent = state.misses;
-    ui.health.textContent = `${Math.ceil(state.health)}%`;
-    ui.healthFill.style.width = `${state.health}%`;
-    ui.healthFill.classList.toggle('low', state.health <= 35);
-    ui.rewards.textContent = state.rewards;
-    const remaining = Math.max(0, Math.ceil((stopPosition() - state.pos) / 7.5));
-    ui.approach.textContent = state.containerTime > 0
-      ? `CONTAINER · ${Math.ceil(state.containerTime)}s`
-      : state.stopDone ? 'STOP ✓' : state.held > 0 ? `HOLD · ${Math.ceil((.85 - state.held) * 10) / 10}s` : `STOP · ${remaining} m`;
-    ui.approach.classList.toggle('urgent', remaining < 35 && !state.stopDone && state.containerTime <= 0);
-    ui.approach.classList.toggle('container', state.containerTime > 0);
+  /* ---------- drawing ---------- */
+  let view = { scale: 1, x: 0, y: 0, dpr: 1 };
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const scale = Math.min(rect.width / WORLD.w, rect.height / WORLD.h);
+    view = { scale, x: (rect.width - WORLD.w * scale) / 2, y: (rect.height - WORLD.h * scale) / 2, dpr };
+    draw();
   }
-
-  function rect(x,y,w,h,color) { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); }
-  function round(x,y,w,h,r,color) {
-    ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fillStyle=color; ctx.fill();
+  function rounded(x, y, w, h, r, fill) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    ctx.fillStyle = fill;
+    ctx.fill();
   }
-  function circle(x,y,r,color) { ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); }
-  function poly(points,color) {
-    ctx.beginPath(); points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.closePath(); ctx.fillStyle=color; ctx.fill();
-  }
-  function tree(x,y,r,n) {
-    circle(x+5,y+7,r+2,'#263f3755');
-    circle(x,y,r,'#325b45');
-    circle(x-2,y-3,r*.85,'#477754');
-    circle(x-r*.28,y-r*.34,r*.47,'#598763');
-    for(let j=0;j<3;j++) circle(x+(noise(n*7+j)-.5)*r,y+(noise(n*9+j)-.5)*r,2,'#71976b');
-  }
-  function scenery(x,y,n,side) {
-    const kind = Math.floor(noise(n + side * 83) * 4);
-    if (kind === 0 || kind === 2) {
-      tree(x,y-48,22+noise(n+2)*7,n);
-      tree(x+side*26,y+13,26,n+2);
-      tree(x-side*4,y+58,19,n+5);
-    } else if (kind === 1) {
-      const bx=x-34, by=y-58;
-      round(bx+6,by+8,68,116,5,'#263d3655');
-      round(bx,by,68,116,5,'#53636a');
-      round(bx+5,by+5,58,106,3,'#81908a');
-      rect(bx+11,by+12,46,8,'#a4aca0');
-      for(let j=0;j<3;j++) { rect(bx+13,by+30+j*22,17,13,'#647772'); rect(bx+37,by+30+j*22,17,13,'#647772'); }
-    } else {
-      round(x-34,y-54,68,108,9,'#63866a');
-      rect(x-4,y-54,8,108,'#9ba188');
-      tree(x-side*24,y-32,14,n+8); tree(x+side*24,y+32,15,n+9);
-      round(x-24,y+2,12,21,3,'#836950');
-    }
-  }
-  function sign(x,y) {
-    rect(x-2,y+8,4,19,'#66716d');
-    function oct(r,color) {
-      const points=[];
-      for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;points.push([x+Math.cos(a)*r,y+Math.sin(a)*r]);}
-      poly(points,color);
-    }
-    oct(21,'#e9e5d8'); oct(18,'#b73931');
-    ctx.fillStyle='#fff'; ctx.font='bold 9px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('STOP',x,y+.5);
-  }
-  function car(x,y,angle,color,player=false) {
-    const palettes = [ ['#df7852','#a84b34'], ['#e0c56c','#a4863e'], ['#8e9fba','#566880'], ['#e2e5df','#a3aba9'], ['#b38ab6','#75567d'] ];
-    const [body,shade] = player ? ['#fbbf24','#d97706'] : palettes[color];
-    ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
-    round(-23,-35,49,78,12,'#17252c66');
-    round(-24,-26,7,17,3,'#1b252b'); round(17,-26,7,17,3,'#1b252b');
-    round(-24,15,7,17,3,'#1b252b'); round(17,15,7,17,3,'#1b252b');
-    round(-20,-39,40,78,11,shade); round(-18,-38,36,73,10,body);
-    round(-14,-33,28,15,5,player?'#fcd34d':body);
-    poly([[-15,-15],[15,-15],[12,-3],[-12,-3]],'#253d49');
-    poly([[-12,-13],[8,-13],[0,-6],[-11,-6]],'#597680');
-    round(-12,0,24,17,4,shade);
-    poly([[-12,19],[12,19],[15,26],[-15,26]],'#263f4a');
-    round(-16,-35,8,4,2,'#fff5c2'); round(8,-35,8,4,2,'#fff5c2');
-    round(-16,30,8,4,2,'#f76a59'); round(8,30,8,4,2,'#f76a59');
-    round(-24,-8,6,5,2,shade); round(18,-8,6,5,2,shade);
+  function placed(x, y, a, paint) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    paint();
     ctx.restore();
   }
-  function formulaCar(x, y, angle) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-    round(-25,-38,52,84,10,'#17252c55');
-    // Open wheels
-    round(-29,-34,11,21,4,'#1c1917'); round(18,-34,11,21,4,'#1c1917');
-    round(-29,15,11,23,4,'#1c1917'); round(18,15,11,23,4,'#1c1917');
-    rect(-27,-30,7,3,'#78716c'); rect(20,-30,7,3,'#78716c');
-    rect(-27,20,7,3,'#78716c'); rect(20,20,7,3,'#78716c');
-    // Front and rear wings
-    round(-27,-48,54,8,2,'#1c1917');
-    round(-24,-47,48,3,1,'#fbbf24');
-    round(-29,39,58,8,2,'#1c1917');
-    round(-26,41,52,3,1,'#fbbf24');
-    // Nose and body
-    poly([[-5,-44],[5,-44],[11,-18],[14,8],[12,34],[-12,34],[-14,8],[-11,-18]],'#d97706');
-    poly([[-3,-42],[3,-42],[8,-18],[11,8],[9,31],[-9,31],[-11,8],[-8,-18]],'#fbbf24');
-    poly([[-13,-8],[-7,-14],[7,-14],[13,-8],[12,20],[-12,20]],'#f59e0b');
-    // Cockpit and driver
-    round(-7,-8,14,17,6,'#292524');
-    circle(0,-1,4.5,'#fafaf9');
-    rect(-1.5,-36,3,20,'#1c1917');
-    ctx.fillStyle = '#1c1917'; ctx.font = 'bold 8px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('GC', 0, 24);
+  function stripes(x, y, w, h) {
+    ctx.save();
+    rounded(x, y, w, h, 3, '#ffb900');
+    ctx.clip();
+    ctx.strokeStyle = '#16171b';
+    ctx.lineWidth = 7;
+    for (let i = x - h; i < x + w + h; i += 18) { ctx.beginPath(); ctx.moveTo(i, y + h); ctx.lineTo(i + h, y); ctx.stroke(); }
     ctx.restore();
   }
-  function policeCar(x, y) {
-    car(x, y, Math.PI, 3);
-    ctx.save(); ctx.translate(x, y);
-    ctx.rotate(0);
-    rect(-18, -7, 36, 14, '#1c1917');
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 7px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('POLICE', 0, 0);
-    const flash = Math.floor(clock * 6) % 2 === 0;
-    round(-11, -16, 10, 6, 2, flash ? '#ef4444' : '#7f1d1d');
-    round(1, -16, 10, 6, 2, flash ? '#1e3a8a' : '#3b82f6');
-    ctx.restore();
+  function drawCar(x, y, a, colour, mine, wheelAngle = 0) {
+    const w = CAR.w, h = CAR.h, half = CAR.base / 2;
+    placed(x, y, a, () => {
+      rounded(-w / 2 + 3, -h / 2 + 4, w, h, 9, 'rgba(0,0,0,.3)');
+      for (const [wx, wy, turn] of [[-1, -1, wheelAngle], [1, -1, wheelAngle], [-1, 1, 0], [1, 1, 0]]) {
+        placed(wx * (w / 2 - 3.5), wy * half, turn, () => rounded(-3.5, -7, 7, 14, 2, '#08090b'));
+      }
+      rounded(-w / 2 + 1, -h / 2, w - 2, h, 9, colour);
+      rounded(-w / 2 + 4.5, -13, w - 9, 11, 4, '#1d2430');
+      rounded(-w / 2 + 4.5, 16, w - 9, 7, 3, '#1d2430');
+      rounded(-w / 2 + 5, -1, w - 10, 16, 3, 'rgba(255,255,255,.22)');
+      const braking = mine && (isDown('back') || Math.abs(speed) < 1);
+      for (const side of [-1, 1]) {
+        rounded(side * 9 - 3.5, -h / 2 + 1, 7, 4, 2, '#fff7d1');
+        rounded(side * 9 - 3.5, h / 2 - 4, 7, 3, 1.5, braking ? '#ff2b2b' : '#8d1b1b');
+      }
+      if (mine) { ctx.strokeStyle = '#16171b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -h / 2 + 6); ctx.lineTo(0, -15); ctx.stroke(); }
+    });
   }
-  function enemyCar(x, y) {
-    car(x, y, 0, 0);
-    ctx.save(); ctx.translate(x, y);
-    round(-17, -8, 34, 16, 4, '#292524');
-    ctx.fillStyle = '#f87171'; ctx.font = 'bold 8px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('ENEMY', 0, 0);
-    ctx.restore();
-  }
-  function containerTruck(x, y, driven = false) {
-    ctx.save(); ctx.translate(x, y);
-    round(-42, -88, 90, 184, 8, '#17252c55');
-    round(-40, -90, 80, 180, 7, driven ? '#b45309' : '#0f766e');
-    round(-36, -42, 72, 128, 4, driven ? '#f59e0b' : '#14b8a6');
-    for (let i = -32; i < 80; i += 14) rect(-34, i, 68, 3, driven ? '#d9770655' : '#0f766e66');
-    round(-34, -86, 68, 38, 8, '#1c1917');
-    round(-28, -80, 56, 15, 4, '#93c5fd');
-    rect(-43, -70, 6, 25, '#1c1917'); rect(37, -70, 6, 25, '#1c1917');
-    rect(-43, 48, 6, 25, '#1c1917'); rect(37, 48, 6, 25, '#1c1917');
-    ctx.fillStyle = driven ? '#1c1917' : '#ecfeff';
-    ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(driven ? 'GOCRUZE' : 'ENTER', 0, 8);
-    ctx.fillText(driven ? 'CONTAINER' : '+ HEALTH', 0, 24);
-    // Open rear doors marker
-    if (!driven) {
-      rect(-25, 64, 50, 14, '#064e3b');
-      ctx.fillStyle = '#a7f3d0'; ctx.font = 'bold 8px Arial';
-      ctx.fillText('DRIVE IN', 0, 71);
-    }
-    ctx.restore();
-  }
-  function reward(x, y) {
-    const pulse = 1 + Math.sin(clock * 6) * .08;
-    circle(x, y, 17 * pulse, '#f59e0b55');
-    circle(x, y, 13 * pulse, '#fbbf24');
-    circle(x, y, 9 * pulse, '#fde68a');
-    ctx.fillStyle = '#92400e'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('★', x, y + 1);
-  }
+  const COLOURS = ['#d7dae0', '#3f6fd8', '#c63a32', '#2f8f6a', '#7a5bc4'];
   function draw() {
-    if (!state || !view.scale) return;
-    const {w,h,scale,half,playerY} = view;
-    ctx.setTransform(1,0,0,1,0,0); rect(0,0,w,h,'#527b58');
-    ctx.setTransform(scale,0,0,scale,w/2,0);
-    const height=h/scale;
-    const worldTop=state.pos+playerY;
-    const worldBottom=worldTop-height;
-    const sy = d => playerY-(d-state.pos);
-    for(let n=Math.floor(worldBottom/180)-1;n<=Math.ceil(worldTop/180)+1;n++) {
-      const y=sy(n*180);
-      for(const side of [-1,1]) {
-        rect(side<0?-half:234,y-90,Math.max(0,half-234),180,n%2===0?'#567f5b':'#5b835e');
-        for(let j=0;j<8;j++) {
-          const xx=side*(242+noise(n*31+j+side*13)*Math.max(0,half-242));
-          rect(xx,y-84+noise(n*17+j)*165,3,2,'#72916b');
-        }
-        scenery(side*300,y,n,side);
-      }
-    }
-    rect(-234,0,468,height,'#a4a79a');
-    for(let n=Math.floor(worldBottom/28);n<=Math.ceil(worldTop/28);n++) {
-      const y=sy(n*28);
-      rect(-234,y,24,1,'#858c81'); rect(210,y,24,1,'#858c81');
-    }
-    rect(-215,0,5,height,'#d2cdb8'); rect(210,0,5,height,'#d2cdb8');
-    rect(-210,0,420,height,'#39434b');
-    rect(-210,0,9,height,'#303a41'); rect(201,0,9,height,'#303a41');
-    for(let n=Math.floor(worldBottom/75);n<=Math.ceil(worldTop/75);n++) {
-      const y=sy(n*75);
-      for(let j=0;j<19;j++) {
-        const xx=-196+noise(n*43+j)*392;
-        rect(xx,y-70+noise(n*29+j+7)*72,1.8,2,'#444e56');
-      }
-      for(const x of [-70,70]) rect(x-2,y-43,4,36,'#c3c9bd');
-    }
-    rect(-198,0,3,height,'#b7c1b4'); rect(195,0,3,height,'#b7c1b4');
-    const first=Math.max(0,Math.floor((worldBottom-FIRST_STOP-50)/STOP_SPACING));
-    for(let i=first;;i++) {
-      const d=FIRST_STOP+i*STOP_SPACING;
-      if(d>worldTop+55) break;
-      const y=sy(d);
-      rect(-195,y-3,390,6,'#f2ede0');
-      for(let x=-184;x<180;x+=46) rect(x,y-34,26,18,'#bfc7bc');
-      sign(232,y+5);
-    }
-    for (const item of state.pickups) {
-      const y = sy(item.pos);
-      if (y > -30 && y < height + 30) reward(item.x, y);
-    }
-    for (const truck of state.containers) {
-      const y = sy(truck.pos);
-      if (y > -120 && y < height + 120) containerTruck(truck.x, y);
-    }
-    const visible=state.traffic.filter(c=>sy(c.pos)>-60 && sy(c.pos)<height+60).sort((a,b)=>b.pos-a.pos);
-    for(const c of visible) car(c.x,sy(c.pos),0,c.color);
-    for (const cop of state.police) {
-      const y = sy(cop.pos);
-      if (y > -70 && y < height + 70) policeCar(cop.x, y);
-    }
-    for (const enemy of state.enemies) {
-      const y = sy(enemy.pos);
-      if (y > -70 && y < height + 70) enemyCar(enemy.x, y);
-    }
-    for (const bullet of state.enemyBullets) circle(bullet.x, sy(bullet.pos), 5, '#ef4444');
-    if (aim.active && state.mode === 'running') {
-      const aimY = playerY - aim.dy;
-      const aimX = state.x + aim.dx;
-      ctx.save();
-      ctx.setLineDash([7, 7]);
-      ctx.strokeStyle = 'rgba(253, 224, 71, .8)';
-      ctx.lineWidth = 2;
+    if (!level || !canvas.width) return;
+    const k = view.scale * view.dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#16171b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(k, 0, 0, k, view.x * view.dpr, view.y * view.dpr);
+
+    /* grass, then the dividers, then the road on top so a divider remains only along its edges */
+    ctx.fillStyle = '#24402f';
+    ctx.fillRect(0, 0, WORLD.w, WORLD.h);
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    for (let i = 0; i < 260; i++) ctx.fillRect((i * 97) % (WORLD.w - 2), (i * 57) % (WORLD.h - 2), 2, 2);
+    for (const [l, t, r, d] of level.road) stripes(l - 8, t - 8, r - l + 16, d - t + 16);
+    ctx.fillStyle = '#454952';
+    for (const [l, t, r, d] of level.road) ctx.fillRect(l, t, r - l, d - t);
+    /* broken centre line along each stretch */
+    ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 12]);
+    for (const [l, t, r, d] of level.road) {
+      const w = r - l, h = d - t;
+      if (Math.min(w, h) > 130 || Math.max(w, h) < 190) continue;
       ctx.beginPath();
-      ctx.moveTo(state.x, playerY);
-      ctx.lineTo(aimX, aimY);
+      if (w > h) { ctx.moveTo(l + 14, t + h / 2); ctx.lineTo(r - 14, t + h / 2); }
+      else { ctx.moveTo(l + w / 2, t + 14); ctx.lineTo(l + w / 2, d - 14); }
       ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    /* target bay */
+    const b = level.bay, park = parkState(level, car);
+    const good = park.inside && park.aligned;
+    placed(b.x, b.y, b.a, () => {
+      rounded(-b.w / 2, -b.h / 2, b.w, b.h, 4, good ? 'rgba(62,207,120,.35)' : 'rgba(255,185,0,.2)');
+      ctx.strokeStyle = good ? '#3ecf78' : '#ffb900';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 7]);
+      ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
       ctx.setLineDash([]);
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(aimX, aimY, 11, 0, Math.PI * 2);
-      ctx.moveTo(aimX - 17, aimY);
-      ctx.lineTo(aimX + 17, aimY);
-      ctx.moveTo(aimX, aimY - 17);
-      ctx.lineTo(aimX, aimY + 17);
-      ctx.stroke();
-      ctx.restore();
+    });
+    /* a P, or an arrow when the car must face one way */
+    placed(b.x, b.y, b.face === null ? 0 : b.face, () => {
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.textAlign = 'center';
+      ctx.font = '800 26px system-ui, sans-serif';
+      if (b.face === null) { ctx.fillText('P', 0, 9); return; }
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(14, -6); ctx.lineTo(5, -6); ctx.lineTo(5, 22); ctx.lineTo(-5, 22); ctx.lineTo(-5, -6); ctx.lineTo(-14, -6); ctx.closePath(); ctx.fill();
+    });
+
+    for (const p of level.cars) drawCar(p.x, p.y, p.a, COLOURS[p.color]);
+    for (const c of level.cones) {
+      rounded(c.x - 6, c.y - 6, 12, 12, 3, '#b84a10');
+      ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x, c.y, 2.2, 0, Math.PI * 2); ctx.fill();
     }
-    for (const bullet of state.bullets) {
-      ctx.save();
-      ctx.translate(bullet.x, sy(bullet.pos));
-      ctx.rotate(Math.atan2(bullet.vx, bullet.vy));
-      round(-3, -9, 6, 18, 3, '#fde047');
-      ctx.restore();
+    for (const m of level.movers) {
+      const now = moverAt(m, clock);
+      if (Math.min(m.w, m.h) < 20) stripes(now.x - m.w / 2, now.y - m.h / 2, m.w, m.h);
+      /* a car driving sideways: drawn along its direction of travel */
+      else drawCar(now.x, now.y, Math.cos((clock / m.period + m.phase) * Math.PI * 2) >= 0 ? Math.PI / 2 : -Math.PI / 2, '#c63a32');
     }
-    for (const e of state.fx) {
-      const t = e.age / e.life, fy = sy(e.pos);
-      ctx.globalAlpha = 1 - t;
-      if (e.kind === 'boom') {
-        circle(e.x, fy, 18 + t * 46, '#f97316aa'); circle(e.x, fy, 10 + t * 28, '#fde047');
-      } else if (e.kind === 'hit') {
-        circle(e.x, fy, 6 + t * 16, '#fef08a');
-      } else circle(e.x, fy, 9 - t * 4, '#fff7ae');
-      ctx.globalAlpha = 1;
+    drawCar(car.x, car.y, car.a, '#ffb900', true, steer);
+
+    if (held > 0) {
+      ctx.strokeStyle = '#3ecf78'; ctx.lineWidth = 5; ctx.beginPath();
+      ctx.arc(car.x, car.y, 40, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, held / HOLD_TO_PARK)); ctx.stroke();
     }
-    if (state.containerTime > 0) containerTruck(state.x, playerY, true);
-    else {
-      if (state.hitCooldown > 0 && Math.floor(clock * 12) % 2 === 0) ctx.globalAlpha = .45;
-      formulaCar(state.x, playerY, state.lean);
-      ctx.globalAlpha = 1;
+    if (crash && crash !== 'time') {
+      ctx.strokeStyle = '#ff4133'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(car.x, car.y, 42, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.setTransform(1,0,0,1,0,0);
   }
-  function frame(time) {
-    const dt = lastTime ? Math.min((time-lastTime)/1000,.04) : 0;
-    lastTime=time;
-    if(state.mode === 'running') update(dt);
-    updateDashboard(); draw();
+  function updateClock() {
+    const left = String(Math.max(0, Math.ceil(level.limit - used)));
+    if (ui.clock.textContent !== left) ui.clock.textContent = left;
+    ui.clock.classList.toggle('low', left <= 10);
+  }
+
+  /* ---------- loop: fixed steps so every screen plays at the same speed ---------- */
+  let last = 0, spare = 0;
+  function frame(now) {
     requestAnimationFrame(frame);
+    spare += Math.min(0.1, last ? (now - last) / 1000 : 0);
+    last = now;
+    while (spare >= STEP) {
+      if (mode === 'running') update(STEP);
+      spare -= STEP;
+    }
+    updateClock();
+    draw();
   }
-  const drivingKeys = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','f']);
-  window.addEventListener('keydown', e => {
-    const key=e.key.toLowerCase();
-    if(key === ' ' && (state.mode === 'running' || state.mode === 'paused') && !e.repeat) { e.preventDefault(); togglePause(); return; }
-    if(drivingKeys.has(key) && state.mode === 'running') { e.preventDefault(); keys.add(key); }
+
+  /* ---------- controls: touch, mouse and keyboard ---------- */
+  for (const button of document.querySelectorAll('[data-control]')) {
+    const name = button.dataset.control;
+    const release = event => {
+      pressed[name].delete(event.pointerId);
+      if (!isDown(name)) button.classList.remove('down');
+    };
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (mode !== 'running') return;
+      try { button.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+      pressed[name].add(event.pointerId);
+      button.classList.add('down');
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, release);
+  }
+  const KEYS = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'go', w: 'go', arrowdown: 'back', s: 'back' };
+  addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (KEYS[key]) { event.preventDefault(); if (mode === 'running') pressed[KEYS[key]].add(key); }
+    else if (key === 'r' && !event.repeat && mode !== 'menu') retry();
+    else if ((key === 'p' || key === ' ') && !event.repeat && event.target.tagName !== 'BUTTON') {
+      event.preventDefault();
+      if (mode === 'running') pause(); else if (mode === 'paused') play();
+    } else if (key === 'escape' && window.parent !== window) {
+      /* the site closes the panel on Escape, but it cannot hear keys pressed inside this frame */
+      window.parent.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    }
   });
-  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => { keys.clear(); aim.rightDown = false; fireHeld = false; if(state.mode === 'running') togglePause(); });
-  canvas.addEventListener('pointermove', pointAim);
-  canvas.addEventListener('contextmenu', event => event.preventDefault());
-  canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 2 && event.button !== 0) return;
-    if (state.mode !== 'running') return;
-    event.preventDefault();
-    pointAim(event);
-    aim.rightDown = true;
-    fire(true);
-  });
-  window.addEventListener('pointerup', event => {
-    if (event.button === 2 || event.button === 0) aim.rightDown = false;
-    fireHeld = false;
-  });
-  window.addEventListener('pointercancel', () => { aim.rightDown = false; fireHeld = false; });
-  canvas.addEventListener('pointerleave', () => { if (!aim.rightDown) aim.active = false; });
-  canvas.addEventListener('pointerup', () => { aim.rightDown = false; });
-  document.addEventListener('visibilitychange', () => { if(document.hidden && state.mode === 'running') togglePause(); });
-  ui.startButton.addEventListener('click', start);
-  ui.pauseButton.addEventListener('click', togglePause);
-  ui.restartButton.addEventListener('click', () => { reset(); start(); });
-  const fireButton = byId('fireButton');
-  // Hold the Fire button for rapid fire.
-  fireButton.addEventListener('pointerdown', e => { e.preventDefault(); fireHeld = true; fire(); });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) fireButton.addEventListener(type, () => { fireHeld = false; });
-  fireButton.addEventListener('click', e => { if (e.detail === 0) fire(); });
-  document.querySelectorAll('[data-key]').forEach(button => {
-    const key=button.dataset.key;
-    button.addEventListener('pointerdown', e => { e.preventDefault(); if(state.mode === 'running') { button.setPointerCapture(e.pointerId); keys.add(key); } });
-    for(const event of ['pointerup','pointercancel','lostpointercapture']) button.addEventListener(event, () => keys.delete(key));
-  });
-  reset(); setMode('ready'); resize();
-  new ResizeObserver(resize).observe(canvas);
+  addEventListener('keyup', event => { const key = event.key.toLowerCase(); if (KEYS[key]) pressed[KEYS[key]].delete(key); });
+  addEventListener('blur', () => { releaseAll(); pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('contextmenu', event => event.preventDefault());
+
+  ui.mainButton.addEventListener('click', () => action && action());
+  ui.otherButton.addEventListener('click', () => other && other());
+  ui.menuButton.addEventListener('click', menu);
+  ui.restartButton.addEventListener('click', () => intro(index));
+
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(ui.stage);
+  addEventListener('resize', resize);
+  intro(index);
+  resize();
   requestAnimationFrame(frame);
 })();

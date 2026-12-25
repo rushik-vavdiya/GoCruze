@@ -1,29 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, Mail, MapPin, MessageCircle, Phone, Play, Smartphone } from "lucide-react";
+import { CheckCircle2, Flag, Mail, MessageCircle, Phone, Play, RotateCcw, Smartphone } from "lucide-react";
 import toast from "react-hot-toast";
 import * as bookingApi from "../../api/booking.api.js";
 import StatusBadge from "../../components/admin/StatusBadge.jsx";
+import CarPhoto from "../../components/admin/CarPhoto.jsx";
 import NumberPlate from "../../components/admin/NumberPlate.jsx";
-import CustomerDocuments from "../../components/admin/CustomerDocuments.jsx";
+import { GivePanel, PapersPanel, TakeBackPanel } from "../../components/admin/SelfPanels.jsx";
 import ReturnPanel from "../../components/admin/ReturnPanel.jsx";
+import { FuelPanel, HelpCalls, MeterPanel, WherePanel } from "../../components/admin/TripProof.jsx";
+import AgreePanel from "../../components/admin/AgreePanel.jsx";
+import { HandoverPanel, StartPanel } from "../../components/admin/RidePanels.jsx";
+import DriverPanel from "../../components/admin/DriverPanel.jsx";
 import PaymentPanel from "../../components/admin/PaymentPanel.jsx";
+import AgreementPanel from "../../components/admin/AgreementPanel.jsx";
 import TripSummary from "../../components/bookings/TripSummary.jsx";
-import { BackLink, Facts, Initials, Panel, showDate, showDateTime } from "../../components/admin/Detail.jsx";
+import { BackLink, DetailHeader, Facts, MoneyLine, Panel, showDate, showDateTime } from "../../components/admin/Detail.jsx";
 import Button from "../../components/ui/Button.jsx";
+import Select from "../../components/ui/Select.jsx";
+import Textarea from "../../components/ui/Textarea.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import { ErrorState } from "../../components/ui/EmptyState.jsx";
-import { formatRupees, paymentSummary } from "../../utils/format.js";
+import { bookingState, formatRupees, isStepped, notStarted, paymentSummary } from "../../utils/format.js";
 import { getErrorMessage } from "../../utils/errors.js";
-import { imageUrl } from "../../utils/image.js";
+import { useLive } from "../../live/live.js";
 
 
 const utc = { timeZone: "UTC" };
 
-// Kinds of inquiry the admin can make to the customer. Each one prefills the message.
+// What the message to the customer is about. Each one fills in the text.
 const inquiryTypes = [
-  { value: "pickup", label: "Pickup reminder", subject: "Your pickup details", text: (n, c, d) => `Hi ${n}, this is a reminder for your ${c} pickup on ${d}. Please bring your driving licence and ID. Let us know if you need to change anything.` },
-  { value: "documents", label: "Documents needed", subject: "Documents needed for your booking", text: (n, c) => `Hi ${n}, to confirm your ${c} booking we need your driving licence and a government ID. Please upload them in your account or reply to this message.` },
+  { value: "pickup", label: "Pickup reminder", subject: "Your pickup details", text: (n, c, d) => `Hi ${n}, this is a reminder for your ${c} pickup on ${d}. Please keep your driving licence and ID with you. Let us know if you need to change anything.` },
+  { value: "documents", label: "Documents needed", subject: "Documents needed for your booking", text: (n, c) => `Hi ${n}, to confirm your ${c} booking we need your driving licence and a government ID. Please send them in My trips or reply to this message.` },
   { value: "payment", label: "Price or payment", subject: "About your booking amount", text: (n, c, d, a) => `Hi ${n}, about your ${c} booking: the amount is ${a}. Please let us know if you have any questions about the price or payment.` },
   { value: "trip", label: "Trip update", subject: "An update on your trip", text: (n, c) => `Hi ${n}, we have an update about your ${c} trip. Please call us back when you can.` },
   { value: "feedback", label: "Feedback after trip", subject: "How was your trip?", text: (n, c) => `Hi ${n}, thank you for choosing us for your ${c} trip. We would love to hear how it went.` },
@@ -45,6 +53,7 @@ export default function BookingDetail() {
   const [busy, setBusy] = useState("");
   const [inquiry, setInquiry] = useState("pickup");
   const [draft, setDraft] = useState(null);
+  const [recheck, setRecheck] = useState(false); // self drive: the car is checked a second time
 
   const load = useCallback(() => {
     setError("");
@@ -55,12 +64,15 @@ export default function BookingDetail() {
     load();
   }, [load]);
 
+  useLive(["bookings"], load);
+
   async function setStatus(status) {
     if (status === "cancelled" && !window.confirm("Cancel this booking?")) return;
     setBusy(status);
     try {
-      await bookingApi.changeBookingStatus(id, status);
-      toast.success(`Booking marked as ${status}`);
+      const saved = await bookingApi.changeBookingStatus(id, status);
+      toast.success({ completed: "Booking completed", cancelled: "Booking cancelled", confirmed: bookingState(saved.booking) === "bring" ? "The booking is back. Choose who brings the car." : bookingState(saved.booking) === "waiting" ? "The booking is back. Choose a driver to confirm it." : "Booking is confirmed again" }[status]);
+      if (status === "confirmed" && booking.driverId && !saved.booking.driverId) toast.error(`${booking.driverId.name} is not free any more. Choose a driver again.`);
       load();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -70,12 +82,15 @@ export default function BookingDetail() {
   }
 
   if (error) return <div className="space-y-4"><BackLink to="/admin/bookings">All bookings</BackLink><ErrorState title="Could not load this booking" text={error} onRetry={load} /></div>;
-  if (!booking) return <div className="space-y-6"><Skeleton className="h-24 w-full rounded-3xl" /><div className="grid gap-6 lg:grid-cols-[1fr_360px]"><Skeleton className="h-96 rounded-3xl" /><Skeleton className="h-72 rounded-3xl" /></div></div>;
+  if (!booking) return <div className="space-y-4"><Skeleton className="h-24 w-full rounded-3xl" /><div className="grid gap-6 lg:grid-cols-[1fr_360px]"><Skeleton className="h-96 rounded-3xl" /><Skeleton className="h-72 rounded-3xl" /></div></div>;
 
   const car = booking.carId;
   const user = booking.userId;
   const perKm = booking.pricingType === "perKm";
-  const openPerKm = perKm && booking.status === "confirmed";
+  const waiting = bookingState(booking) === "waiting"; // nothing else can be done before a driver is chosen
+  const self = isStepped(booking), selfOpen = self && booking.status === "confirmed"; // self drive goes step by step
+  const openPerKm = perKm && !self && booking.status === "confirmed" && !waiting;
+  const withDriver = booking.drivingOption === "driver";
   const hasFinal = booking.finalPaise !== null && booking.finalPaise !== undefined;
   const total = paymentSummary(booking).total;
 
@@ -84,191 +99,146 @@ export default function BookingDetail() {
   const message = draft ?? kind.text(firstName, car?.displayName || "car", showDate(booking.startDate, utc), formatRupees(total));
   const phone = user?.phone || "";
 
+  // What to do now, in one sentence, with the button for it
+  const meter = (mode) => () => navigate(`/admin/bookings/${id}/meter/${mode}`);
+  const auto = withDriver && !!booking.driverId && booking.status === "confirmed"; // the clock of the driver changes the status
+  const step = booking.status === "completed" ? { text: "This booking is completed. Check that the payment is done.", ...(booking.finishedByDriver && { label: "Open the trip again", icon: RotateCcw, run: () => setStatus("confirmed"), wait: "confirmed", second: true }) }
+    : booking.status === "cancelled" ? { text: "This booking was cancelled. You can bring it back.", label: "Bring back booking", icon: RotateCcw, run: () => setStatus("confirmed"), wait: "confirmed" }
+    : waiting ? { text: "This booking needs a driver. Choose one below, that confirms the booking." }
+    : notStarted(booking) ? { text: `This trip starts on ${showDate(booking.startDate, utc)}. There is nothing to do before that day.` }
+    : !perKm ? { text: "When the car is back and all is fine, mark the booking as completed.", label: "Mark as completed", icon: CheckCircle2, run: () => setStatus("completed"), wait: "completed" }
+    : booking.tripStartedAt ? { text: "The trip has started. When the car is back, write what the meter shows and the bill is made for you.", label: "End trip", icon: Flag, run: meter("end") }
+    : { text: "When the customer collects the car, write what the meter shows.", label: "Start trip", icon: Play, run: meter("start") };
+  const now = bookingState(booking), byHand = !(auto && booking.guided && !perKm); // the steps of a ride with our driver cannot be jumped over
+  const cancelButton = <Button size="lg" variant="danger" loading={busy === "cancelled"} onClick={() => setStatus("cancelled")}>Cancel booking</Button>;
+  const contact = "flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-2 border-stone-900 bg-white px-2 pt-0.5 text-sm font-bold text-stone-900 transition-colors hover:bg-stone-900 hover:text-white";
+  const off = "pointer-events-none opacity-40";
+
   const timeline = [
     ["Booked", booking.createdAt],
-    booking.tripStartedAt && ["Trip started", booking.tripStartedAt],
-    booking.tripEndedAt && ["Trip ended", booking.tripEndedAt],
+    booking.papersOkAt && ["Papers checked", booking.papersOkAt],
+    booking.startOkAt && ["Start photos checked", booking.startOkAt],
+    booking.tripStartedAt && [self ? "Customer got the car" : "Trip started", booking.tripStartedAt],
+    booking.backAt && ["Customer brings it back", booking.backAt],
+    booking.tripEndedAt && !self && ["Trip ended", booking.tripEndedAt],
+    booking.agreedAt && !self && ["Both agreed", booking.agreedAt],
+    booking.carCheck && [self ? "Car checked at the office" : "Car checked by the driver", booking.carCheck.at],
+    booking.keyAt && ["Key and money taken", booking.keyAt],
     booking.status === "cancelled" && ["Cancelled", booking.updatedAt],
     booking.status === "completed" && !booking.tripEndedAt && ["Completed", booking.updatedAt],
   ].filter(Boolean);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink to="/admin/bookings">All bookings</BackLink>
 
-      <header className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-stone-950 p-6 text-white sm:p-8">
-        <div>
-          <p className="text-xs font-medium tracking-[0.16em] text-amber-400 uppercase">Booking #{booking._id.slice(-6).toUpperCase()}</p>
-          <h1 className="mt-1 font-display text-4xl leading-tight sm:text-5xl">{car?.displayName || "Car removed"}</h1>
-          <p className="mt-1 text-sm text-stone-400">
-            {showDate(booking.startDate, utc)} → {showDate(booking.endDate, utc)} · {booking.days} {booking.days === 1 ? "day" : "days"}
-          </p>
+      <DetailHeader title={car?.displayName || "Car removed"} text={`${showDate(booking.startDate, utc)} to ${showDate(booking.endDate, utc)}, ${booking.days} ${booking.days === 1 ? "day" : "days"}`}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <StatusBadge status={bookingState(booking)} />
+          <p><span className="block font-display text-[2rem] leading-none tabular-nums">{formatRupees(total)}</span><span className="text-sm">{hasFinal ? "final amount" : perKm ? "estimate, charged per km" : "total"}</span></p>
         </div>
-        <div className="text-right">
-          <StatusBadge status={booking.status} />
-          <p className="mt-3 font-display text-4xl text-amber-400">{formatRupees(total)}</p>
-          <p className="text-xs text-stone-400">{hasFinal ? "final amount" : perKm ? "estimate (minimum)" : "total"}</p>
-        </div>
-      </header>
+      </DetailHeader>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Panel title="Trip">
-            <div className="flex flex-col gap-5 sm:flex-row">
-              <div className="h-32 w-full shrink-0 overflow-hidden rounded-2xl bg-stone-100 sm:w-48">
-                {car?.images?.[0] && <img loading="lazy" decoding="async" src={imageUrl(car.images[0].url, 200)} alt="" className="h-full w-full object-cover" />}
-              </div>
-              <div className="min-w-0">
-                <p className="text-lg font-semibold text-stone-900">{car?.displayName || "Car removed"}</p>
-                {car?.registration && <div className="mt-1.5"><NumberPlate value={car.registration} /></div>}
-                {car?.locationId?.name && <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-stone-600"><MapPin className="size-4" aria-hidden="true" />Pickup: {car.locationId.name}</p>}
-              </div>
-            </div>
-            <div className="mt-6 border-t border-stone-100 pt-6">
-              <Facts
-                columns="sm:grid-cols-3"
-                items={[
-                  ["Pickup date", showDate(booking.startDate, utc)],
-                  ["Return date", showDate(booking.endDate, utc)],
-                  ["Pickup time", booking.pickupTime],
-                  ["Pickup address", booking.drivingOption === "driver" ? booking.pickupAddress : "At our office"],
-                  ["Duration", `${booking.days} ${booking.days === 1 ? "day" : "days"}`],
-                  ["Driving option", booking.drivingOption === "driver" ? "With driver" : "Self drive"],
-                  ["Booked on", showDate(booking.createdAt)],
-                  ["Customer note", booking.note],
-                ]}
-              />
-            </div>
-          </Panel>
+      <HelpCalls bookingId={booking._id} />
 
-          <Panel title="Customer">
-            <div className="flex items-center gap-4">
-              <Initials name={user?.name} className="size-12" />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="contents xl:block xl:space-y-4">
+          {auto && !booking.tripStartedAt && <StartPanel booking={booking} onChange={load} className="order-1" />}
+          {selfOpen && (!booking.papersOkAt ? <PapersPanel booking={booking} onChange={load} className="order-1">{cancelButton}</PapersPanel>
+            : !booking.tripStartedAt ? <>
+              <DriverPanel key={`bring-${booking._id}`} booking={booking} onChange={load} className="order-1" />
+              <GivePanel booking={booking} onChange={load} className="order-1">{cancelButton}</GivePanel>
+            </> : !booking.agreedAt ? <>
+              <TakeBackPanel booking={booking} onChange={load} className="order-1" />
+              <GivePanel booking={booking} onChange={load} className="order-2">{cancelButton}</GivePanel>
+            </> : recheck ? <TakeBackPanel booking={booking} onChange={load} onDone={() => setRecheck(false)} className="order-1" />
+              : <HandoverPanel booking={booking} onChange={load} className="order-1"><Button size="lg" variant="secondary" onClick={() => setRecheck(true)}>Check the car again</Button></HandoverPanel>)}
+          {selfOpen ? null : now === "returning" ? <HandoverPanel booking={booking} onChange={load} className="order-1">{cancelButton}</HandoverPanel> : now === "checking" ? (
+            <AgreePanel booking={booking} onChange={load} className="order-1">{cancelButton}</AgreePanel>
+          ) : <Panel title="What to do now" className="order-1">
+            <p className="text-base text-stone-900">{!auto ? step.text : booking.tripStartedAt ? `${booking.driverId.name} is on the road. When the driver finishes the trip, you and the customer are asked to agree.${perKm ? " The bill is made by itself." : ""}` : `The trip starts by itself when ${booking.driverId.name} clocks in, after your OK for the start photos.`}</p>
+            {auto && byHand && <p className="mt-1 text-sm text-stone-600">You can also do it yourself with these buttons.</p>}
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              {step.label && byHand && <Button size="lg" variant={auto || step.second ? "secondary" : "primary"} loading={busy === step.wait} onClick={step.run}><step.icon className="size-5" aria-hidden="true" /> {step.label}</Button>}
+              {openPerKm && (booking.tripStartedAt
+                ? <Button size="lg" variant="secondary" onClick={meter("start")}>Change start meter</Button>
+                : <Button size="lg" variant="secondary" onClick={meter("end")}>End trip</Button>)}
+              {booking.status === "confirmed" && cancelButton}
+            </div>
+          </Panel>}
+
+          {withDriver && booking.status === "confirmed" && <DriverPanel key={`driver-${booking._id}`} booking={booking} onChange={load} className="order-1" />}
+
+          {((withDriver && booking.status === "confirmed" && !booking.finishAskedAt) || (selfOpen && !booking.tripStartedAt)) && <WherePanel booking={booking} className="order-2" />}
+          <FuelPanel booking={booking} onChange={load} className="order-2" />
+          <MeterPanel booking={booking} onChange={load} className="order-2" />
+
+          <Panel title="Trip and customer" className="order-3">
+            <div className="mb-3 flex items-center gap-4">
+              <CarPhoto src={car?.images?.[0]?.url} className="w-36 sm:w-44" />
               <div>
-                <p className="font-semibold text-stone-900">{user?.name || "User removed"}</p>
-                <p className="text-sm text-stone-500">Customer</p>
+                <p className="text-base font-bold text-stone-900">{car?.displayName || "Car removed"}</p>
+                {car?.registration && <div className="mt-1.5"><NumberPlate value={car.registration} /></div>}
               </div>
             </div>
-            <div className="mt-5">
-              <Facts items={[["Email", user?.email && <a href={`mailto:${user.email}`} className="inline-flex min-h-11 items-center break-all hover:underline">{user.email}</a>], ["Phone", user?.phone && <a href={`tel:${user.phone}`} className="inline-flex min-h-11 items-center hover:underline">{user.phone}</a>]]} />
-            </div>
+            <Facts
+              items={[
+                ["Customer", user?.name || "Account removed"],
+                ["Phone", phone && <a href={`tel:${phone}`} className="underline underline-offset-4">{phone}</a>],
+                ["Email", user?.email && <a href={`mailto:${user.email}`} className="break-all underline underline-offset-4">{user.email}</a>],
+                ["Who drives", withDriver ? ["Our driver", booking.driverId?.name].filter(Boolean).join(", ") : "The customer (self drive)"],
+                ["Who brings the car", self && (booking.deliverId?.name || "Not chosen yet")],
+                ["Pickup", [showDate(booking.startDate, utc), booking.pickupTime].filter(Boolean).join(", ")],
+                [self ? "We bring it to" : "Pickup place", booking.drivingOption === "driver" || self ? booking.pickupAddress : car?.locationId?.name || "At our office"],
+                ["Live location", booking.shareLocation && booking.status === "confirmed" && !(self && booking.tripStartedAt) && "The customer shares it on the trip day"],
+                ["Return", showDate(booking.endDate, utc)],
+                ["Customer note", booking.note],
+                ["Booking number", `#${booking._id.slice(-6).toUpperCase()}`],
+              ]}
+            />
           </Panel>
 
-          <CustomerDocuments userId={user?._id} selfDrive={booking.drivingOption === "self"} />
+          {self && (booking.papersOkAt || !selfOpen) && <PapersPanel booking={booking} onChange={load} className="order-4" />}
+          {!self && !withDriver && booking.status === "confirmed" && <Panel title="Licence and ID" className="order-4"><p className="text-sm text-stone-900">This booking is from before, so no papers came with it. Look at the driving licence and the ID when the customer takes the car.</p></Panel>}
 
-          <Panel title="Pricing">
-            <dl className="divide-y divide-stone-100 text-sm">
-              <div className="flex justify-between py-3"><dt className="text-stone-500">Plan</dt><dd className="font-medium text-stone-900">{perKm ? "Per km" : "Daily rate"}</dd></div>
-              <div className="flex justify-between py-3"><dt className="text-stone-500">Rate</dt><dd className="font-medium text-stone-900">{formatRupees(booking.ratePaise)} {perKm ? "per km" : "per day"}</dd></div>
-              {!perKm && <div className="flex justify-between py-3"><dt className="text-stone-500">{booking.days} {booking.days === 1 ? "day" : "days"} × {formatRupees(booking.ratePaise)}</dt><dd className="font-medium text-stone-900">{formatRupees(booking.estimatedPaise)}</dd></div>}
-              {perKm && <div className="flex justify-between py-3"><dt className="text-stone-500">Minimum charge</dt><dd className="font-medium text-stone-900">{formatRupees(booking.minimumBlockPaise || booking.estimatedPaise)}</dd></div>}
-              {perKm && booking.allowancePaise > 0 && <div className="flex justify-between py-3"><dt className="text-stone-500">Driver allowance</dt><dd className="font-medium text-stone-900">{formatRupees(booking.allowancePaise * booking.days)}</dd></div>}
-              <div className="flex justify-between py-3 text-base"><dt className="font-semibold text-stone-900">{hasFinal ? "Final amount" : "Estimated total"}</dt><dd className="font-semibold text-stone-900">{formatRupees(total)}</dd></div>
+          <Panel title="How the price is worked out" className="order-5">
+            <dl>
+              <MoneyLine label={perKm ? "Price for one km" : "Price for one day"}>{formatRupees(booking.ratePaise)}</MoneyLine>
+              {!perKm && <MoneyLine label={`${booking.days} ${booking.days === 1 ? "day" : "days"} × ${formatRupees(booking.ratePaise)}`}>{formatRupees(booking.days * booking.ratePaise)}</MoneyLine>}
+              {perKm && <MoneyLine label="Lowest charge">{formatRupees(booking.minimumBlockPaise || booking.estimatedPaise)}</MoneyLine>}
+              {booking.allowancePaise > 0 && <MoneyLine label="Driver allowance">{formatRupees(booking.allowancePaise * booking.days)}</MoneyLine>}
+              {booking.extraRentPaise > 0 && <MoneyLine label="Rent for late days">{formatRupees(booking.extraRentPaise)}</MoneyLine>}
+              {booking.penaltyPaise > 0 && <MoneyLine label="Late charge">{formatRupees(booking.penaltyPaise)}</MoneyLine>}
+              <MoneyLine strong label={hasFinal || !perKm ? "Total" : "Estimate"}>{formatRupees(total)}</MoneyLine>
             </dl>
+            {perKm && (booking.tripStartedAt || hasFinal) && <TripSummary booking={booking} />}
           </Panel>
-
-          {perKm && (
-            <Panel title="Trip meter">
-              {booking.tripStartedAt || hasFinal ? <TripSummary booking={booking} /> : <p className="text-sm text-stone-500">The trip has not been started yet. Record the start meter when the customer picks up the car.</p>}
-            </Panel>
-          )}
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-8">
-          <Panel title="Actions">
-            <div className="space-y-2">
-              {openPerKm && (
-                <>
-                  <Button variant="secondary" size="lg" className="w-full" onClick={() => navigate(`/admin/bookings/${id}/meter/start`)}><Play className="size-4" aria-hidden="true" />{booking.tripStartedAt ? "Update start meter" : "Start trip"}</Button>
-                  <Button variant="accent" size="lg" className="w-full" onClick={() => navigate(`/admin/bookings/${id}/meter/end`)}><Flag className="size-4" aria-hidden="true" />End trip</Button>
-                </>
-              )}
-              {booking.status === "confirmed" && !perKm && <Button variant="accent" size="lg" className="w-full" loading={busy === "completed"} onClick={() => setStatus("completed")}>Mark as completed</Button>}
-              {booking.status === "confirmed" && <Button variant="secondary" size="lg" className="w-full" loading={busy === "cancelled"} onClick={() => setStatus("cancelled")}>Cancel booking</Button>}
-              {booking.status === "cancelled" && <Button variant="primary" size="lg" className="w-full" loading={busy === "confirmed"} onClick={() => setStatus("confirmed")}>Restore booking</Button>}
-              {booking.status === "completed" && <p className="text-sm text-stone-500">This booking is completed.</p>}
+        <aside className="contents xl:block xl:space-y-4">
+          <div className="order-2"><PaymentPanel key={`pay-${booking._id}`} booking={booking} onChange={load} /></div>
+          <AgreementPanel key={`agr-${booking._id}`} booking={booking} className="order-2" />
+          <div className="order-6 empty:hidden"><ReturnPanel key={booking._id} booking={booking} onChange={load} /></div>
+
+          <Panel title="Write to the customer" className="order-7">
+            <div className="space-y-4">
+              <Select label="What is it about?" value={inquiry} onChange={(e) => { setInquiry(e.target.value); setDraft(null); }} options={inquiryTypes} />
+              <Textarea label="Message" rows={5} value={message} onChange={(e) => setDraft(e.target.value)} />
             </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <a href={phone ? `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(message)}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!phone} className={`${contact} ${phone ? "" : off}`}><MessageCircle className="size-5" aria-hidden="true" /> WhatsApp</a>
+              <a href={phone ? `sms:${phone}?body=${encodeURIComponent(message)}` : undefined} aria-disabled={!phone} className={`${contact} ${phone ? "" : off}`}><Smartphone className="size-5" aria-hidden="true" /> SMS</a>
+              <a href={user?.email ? `mailto:${user.email}?subject=${encodeURIComponent(`${kind.subject} (#${booking._id.slice(-6).toUpperCase()})`)}&body=${encodeURIComponent(message)}` : undefined} aria-disabled={!user?.email} className={`${contact} ${user?.email ? "" : off}`}><Mail className="size-5" aria-hidden="true" /> Email</a>
+              <a href={phone ? `tel:${phone}` : undefined} aria-disabled={!phone} className={`${contact} ${phone ? "" : off}`}><Phone className="size-5" aria-hidden="true" /> Call</a>
+            </div>
+            {!phone && <p className="mt-3 text-xs text-stone-600">This customer has not given a phone number.</p>}
           </Panel>
 
-          <ReturnPanel booking={booking} onChange={load} />
-
-          <PaymentPanel booking={booking} onChange={load} />
-
-          <Panel title="Contact customer" description={user?.name ? `Reach ${user.name} about this booking.` : undefined}>
-            {phone ? (
-              <a href={`tel:${phone}`} className="flex items-center justify-center gap-2 rounded-full bg-stone-900 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-stone-700">
-                <Phone className="size-4" aria-hidden="true" /> Call {phone}
-              </a>
-            ) : (
-              <p className="rounded-2xl bg-stone-50 p-4 text-sm text-stone-500">This customer has no phone number on file.</p>
-            )}
-
-            <div className="mt-5">
-              <label htmlFor="inquiry-type" className="text-xs font-medium tracking-wider text-stone-500 uppercase">Inquiry type</label>
-              <div id="inquiry-type" role="group" aria-label="Inquiry type" className="mt-2 flex flex-wrap gap-2">
-                {inquiryTypes.map((t) => (
-                  <button
-                    key={t.value}
-                    type="button"
-                    aria-pressed={inquiry === t.value}
-                    onClick={() => { setInquiry(t.value); setDraft(null); }}
-                    className={`min-h-11 rounded-full border px-3.5 text-[13px] font-medium transition ${inquiry === t.value ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 text-stone-700 hover:border-stone-500"}`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                value={message}
-                onChange={(e) => setDraft(e.target.value)}
-                rows={5}
-                aria-label="Message to the customer"
-                className="mt-3 block w-full rounded-2xl border border-stone-300 bg-white px-3.5 py-3 text-sm text-stone-900 outline-none transition focus:border-stone-900 focus:ring-[3px] focus:ring-stone-900/10"
-              />
-            </div>
-
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              <a
-                href={phone ? `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(message)}` : undefined}
-                target="_blank" rel="noreferrer" aria-disabled={!phone}
-                className={`flex flex-col items-center gap-1 rounded-2xl bg-emerald-50 py-3 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100 ${phone ? "" : "pointer-events-none opacity-40"}`}
-              >
-                <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
-              </a>
-              <a
-                href={phone ? `sms:${phone}?body=${encodeURIComponent(message)}` : undefined}
-                aria-disabled={!phone}
-                className={`flex flex-col items-center gap-1 rounded-2xl bg-sky-50 py-3 text-xs font-medium text-sky-800 transition hover:bg-sky-100 ${phone ? "" : "pointer-events-none opacity-40"}`}
-              >
-                <Smartphone className="size-5" aria-hidden="true" /> SMS
-              </a>
-              <a
-                href={user?.email ? `mailto:${user.email}?subject=${encodeURIComponent(`${kind.subject} (#${booking._id.slice(-6).toUpperCase()})`)}&body=${encodeURIComponent(message)}` : undefined}
-                aria-disabled={!user?.email}
-                className={`flex flex-col items-center gap-1 rounded-2xl bg-amber-50 py-3 text-xs font-medium text-amber-900 transition hover:bg-amber-100 ${user?.email ? "" : "pointer-events-none opacity-40"}`}
-              >
-                <Mail className="size-5" aria-hidden="true" /> Email
-              </a>
-            </div>
-          </Panel>
-
-          <Panel title="Timeline">
-            <ol className="space-y-5">
-              {timeline.map(([label, at], i) => (
-                <li key={label} className="relative flex gap-4">
-                  {i < timeline.length - 1 && <span className="absolute top-6 bottom-[-1.25rem] left-[7px] w-px bg-stone-200" aria-hidden="true" />}
-                  <span className="relative mt-1 size-4 shrink-0 rounded-full border-4 border-amber-400 bg-white" />
-                  <div>
-                    <p className="text-sm font-medium text-stone-900">{label}</p>
-                    <p className="text-xs text-stone-500">{showDateTime(at)}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+          <Panel title="What has happened" className="order-8">
+            <Facts items={timeline.map(([label, at]) => [label, showDateTime(at)])} />
           </Panel>
         </aside>
       </div>
     </div>
   );
 }
-

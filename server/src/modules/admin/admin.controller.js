@@ -3,15 +3,23 @@ import { sendResponse } from "../../utils/sendResponse.js";
 import * as adminService from "./admin.service.js";
 
 export const getStats = asyncHandler(async (req, res) => {
-  sendResponse(res, 200, "Stats", await adminService.getStats());
+  const data = await adminService.getStats();
+  sendResponse(res, 200, "Stats", data);
 });
 
 export const getDashboard = asyncHandler(async (req, res) => {
-  sendResponse(res, 200, "Dashboard", await adminService.getDashboard());
+  const data = await adminService.getDashboard();
+  sendResponse(res, 200, "Dashboard", data);
+});
+
+export const getWaiting = asyncHandler(async (req, res) => {
+  const data = await adminService.getWaiting();
+  sendResponse(res, 200, "What waits for the office", data);
 });
 
 export const listUsers = asyncHandler(async (req, res) => {
-  sendResponse(res, 200, "Users", await adminService.listUsers(req.query));
+  const data = await adminService.listUsers(req.query);
+  sendResponse(res, 200, "Users", data);
 });
 
 export const updateRole = asyncHandler(async (req, res) => {

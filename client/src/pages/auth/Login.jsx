@@ -29,7 +29,7 @@ export default function Login() {
   });
 
   return (
-    <AuthPage title="Sign in" car="mini" big="Welcome back to the road" text="Your trips, saved cars and documents are waiting." progress={f.done} leaving={enter.leaving}>
+    <AuthPage title="Sign in" car="mini" big="Welcome back to the road" text="Your trips and saved cars are waiting." progress={f.done} leaving={enter.leaving}>
       <form className="stack" ref={f.form} onSubmit={submit} noValidate>
         <Field label="Email" type="email" autoComplete="email" placeholder="you@example.com" {...f.bind("email")} />
         <PasswordField label="Password" autoComplete="current-password" {...f.bind("password")} />

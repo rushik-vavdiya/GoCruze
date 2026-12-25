@@ -17,6 +17,7 @@ import { cars } from "./seed-data/cars.js";
 import { reviews } from "./seed-data/reviews.js";
 import { personDocuments, carDocuments } from "./seed-data/documents.js";
 import { makeDocumentSvg } from "./seed-data/document-image.js";
+import { personPaper, carPaper } from "./seed-data/document-details.js";
 
 const SEED_PASSWORD = process.env.SEED_PASSWORD || "Password123";
 
@@ -78,7 +79,9 @@ async function seedCustomers() {
   for (const item of customers) {
     const result = await findOrCreateUser(item, ROLES.USER);
     saved[item.email] = result.user;
-    if (result.created) created++;
+    if (result.created) {
+      created++;
+    }
   }
 
   console.log(`Customers: ${customers.length} (${created} new)`);
@@ -93,7 +96,9 @@ async function seedDrivers(savedLocations) {
     const result = await findOrCreateUser(item, role);
 
     const exists = await Driver.findOne({ userId: result.user._id });
-    if (exists) continue;
+    if (exists) {
+      continue;
+    }
 
     await Driver.create({
       userId: result.user._id,
@@ -135,7 +140,9 @@ async function getCarImages(car) {
       const image = await uploadImage({ buffer, originalname: fileName }, fileName, "cars");
       images.push(image);
     } catch (error) {
-      console.log(`  Could not upload a photo of ${fileName}, using the online link instead (${error.message})`);
+      console.log(
+        `  Could not upload a photo of ${fileName}, using the online link instead (${error.message})`
+      );
       images.push({ url, publicId: "" });
     }
   }
@@ -148,7 +155,9 @@ async function seedCars(savedLocations, savedCategories) {
 
   for (const item of cars) {
     const exists = await Car.findOne({ registration: item.registration });
-    if (exists) continue;
+    if (exists) {
+      continue;
+    }
 
     console.log(`  Adding ${item.make} ${item.model}...`);
     const images = await getCarImages(item);
@@ -184,20 +193,20 @@ async function seedReviews(savedCustomers) {
 
   for (const item of reviews) {
     const user = savedCustomers[item.email];
-    if (!user) continue;
+    if (!user) {
+      continue;
+    }
 
     const exists = await Review.findOne({ userId: user._id });
-    if (exists) continue;
+    if (exists) {
+      continue;
+    }
 
     await Review.create({ userId: user._id, rating: item.rating, comment: item.comment });
     created++;
   }
 
   console.log(`Reviews: ${reviews.length} (${created} new)`);
-}
-
-function formatDate(value) {
-  return new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function uploadDocumentImage(svg, fileName) {
@@ -210,18 +219,32 @@ function uploadDocumentImage(svg, fileName) {
       unique_filename: true,
     };
     const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
-      if (error) return reject(error);
+      if (error) {
+        return reject(error);
+      }
       resolve({ url: result.secure_url, publicId: result.public_id });
     });
     stream.end(Buffer.from(svg));
   });
 }
 
-async function saveSampleDocument({ ownerType, ownerId, ownerRef, kind, status, reason, expiresAt, rows, uploadedBy }) {
+async function saveSampleDocument({
+  ownerType,
+  ownerId,
+  ownerRef,
+  kind,
+  status,
+  reason,
+  expiresAt,
+  paper,
+  uploadedBy,
+}) {
   const exists = await Document.findOne({ ownerType, ownerId, kind });
-  if (exists) return false;
+  if (exists) {
+    return false;
+  }
 
-  const svg = makeDocumentSvg(kind, rows);
+  const svg = makeDocumentSvg(kind, paper, { blurry: /blurry/i.test(reason || "") });
   const file = await uploadDocumentImage(svg, `sample-${kind}`);
 
   try {
@@ -246,56 +269,14 @@ async function saveSampleDocument({ ownerType, ownerId, ownerRef, kind, status, 
   return true;
 }
 
-function personRows(kind, person, extra) {
-  if (kind === "licence") {
-    return [
-      { label: "Name", value: person.name },
-      { label: "Licence number", value: extra.licenceNumber || "SAMPLE0000000000" },
-      { label: "Valid till", value: formatDate(extra.expiresAt || "2035-01-01") },
-      { label: "Class of vehicle", value: "LMV, MCWG" },
-    ];
-  }
-
-  const lastDigits = person.phone.slice(-4);
-  return [
-    { label: "Name", value: person.name },
-    { label: "ID number", value: `XXXX XXXX ${lastDigits}` },
-    { label: "Year of birth", value: "1994" },
-    { label: "Issued by", value: "Sample Authority" },
-  ];
-}
-
-function carRows(kind, car, item) {
-  if (kind === "insurance") {
-    return [
-      { label: "Vehicle", value: `${car.displayName} - ${car.registration}` },
-      { label: "Insurer", value: item.insurer || "Sample Insurance" },
-      { label: "Policy number", value: `SMP/${car.registration}/2026` },
-      { label: "Valid till", value: formatDate(item.expiresAt) },
-    ];
-  }
-  if (kind === "pollution") {
-    return [
-      { label: "Vehicle", value: `${car.displayName} - ${car.registration}` },
-      { label: "Fuel", value: car.fuel.toUpperCase() },
-      { label: "Result", value: "PASS" },
-      { label: "Valid till", value: formatDate(item.expiresAt) },
-    ];
-  }
-  return [
-    { label: "Registration number", value: car.registration },
-    { label: "Vehicle", value: `${car.displayName} (${car.year})` },
-    { label: "Fuel / Seats", value: `${car.fuel.toUpperCase()} / ${car.seats}` },
-    { label: "Valid till", value: formatDate(item.expiresAt) },
-  ];
-}
-
 async function seedDocuments() {
   let created = 0;
 
   for (const item of personDocuments) {
     const user = await User.findOne({ email: item.email });
-    if (!user) continue;
+    if (!user) {
+      continue;
+    }
 
     let ownerId = user._id;
     let ownerRef = null;
@@ -304,7 +285,9 @@ async function seedDocuments() {
 
     if (item.ownerType === "driver") {
       const driver = await Driver.findOne({ userId: user._id });
-      if (!driver) continue;
+      if (!driver) {
+        continue;
+      }
       ownerId = driver._id;
       ownerRef = driver;
       if (item.kind === "licence") {
@@ -321,19 +304,25 @@ async function seedDocuments() {
       status: item.status,
       reason: item.reason,
       expiresAt,
-      rows: personRows(item.kind, user, extra),
+      paper: personPaper(item.kind, user, extra),
       uploadedBy: user._id,
     });
-    if (added) created++;
+    if (added) {
+      created++;
+    }
   }
 
   const admin = await User.findOne({ role: ROLES.ADMIN });
   if (!admin) {
-    console.log("No admin account found, so car papers were skipped. Run npm run create-admin first.");
+    console.log(
+      "No admin account found, so car papers were skipped. Run npm run create-admin first."
+    );
   } else {
     for (const item of carDocuments) {
       const car = await Car.findOne({ registration: item.registration });
-      if (!car) continue;
+      if (!car) {
+        continue;
+      }
 
       const added = await saveSampleDocument({
         ownerType: "car",
@@ -342,10 +331,12 @@ async function seedDocuments() {
         kind: item.kind,
         status: item.status,
         expiresAt: item.expiresAt,
-        rows: carRows(item.kind, car, item),
+        paper: carPaper(car, item),
         uploadedBy: admin._id,
       });
-      if (added) created++;
+      if (added) {
+        created++;
+      }
     }
   }
 

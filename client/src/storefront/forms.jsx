@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext.js";
 import { getErrorMessage, getFieldErrors } from "../utils/errors.js";
-import { isEmail, isPhone, passwordError, passwordScore } from "../utils/validate.js";
+import { isEmail, isMobile, passwordError, passwordScore } from "../utils/validate.js";
 import { calm } from "./engine.js";
 import { today } from "./fleet.js";
 
@@ -9,7 +9,7 @@ import { today } from "./fleet.js";
 export const OK = {
   name: (v) => (v.trim().length < 2 ? "Enter your name" : ""),
   email: (v) => (isEmail(v) ? "" : "Enter a valid email"),
-  phone: (v) => (isPhone(v) ? "" : "Enter a valid phone number, for example +91 98765 43210"),
+  phone: (v) => (!v ? "Enter your mobile number" : isMobile(v) ? "" : v.startsWith("+91") ? "Enter a 10-digit mobile number" : "This number is not complete"),
   password: passwordError,
   need: (text) => (v) => (String(v).trim().length < 2 ? text : ""),
   yes: (text) => (v) => (v ? "" : text),

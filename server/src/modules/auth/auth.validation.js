@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { SIGNUP_ROLES, ROLES } from "../../config/roles.js";
 
-// ---------- Reusable field rules (also used by the user module) ----------
 export const emailField = z.string().trim().toLowerCase().email("Enter a valid email");
 
 export const passwordField = z
@@ -17,22 +16,22 @@ export const nameField = z
   .min(2, "Name must be at least 2 characters")
   .max(60, "Name must be at most 60 characters");
 
-// Accepts "+91 98765-43210" and stores "+919876543210"
 export const phoneField = z
   .string()
   .trim()
   .transform((value) => value.replace(/[\s()-]/g, ""))
   .pipe(z.string().regex(/^\+?[1-9]\d{9,14}$/, "Enter a valid phone number"));
 
-const otpField = z.string().trim().regex(/^\d{6}$/, "Code must be 6 digits");
+const otpField = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Code must be 6 digits");
 
-// ---------- Request bodies ----------
 export const registerSchema = z.object({
   name: nameField,
   email: emailField,
   phone: phoneField,
   password: passwordField,
-  // Admins are never created from the sign-up form (see scripts/create-admin.js)
   role: z.enum(SIGNUP_ROLES).default(ROLES.USER),
 });
 

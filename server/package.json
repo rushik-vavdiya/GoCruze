@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "create-admin": "node scripts/create-admin.js",
     "rename-role": "node scripts/rename-role.js",
     "seed": "node scripts/seed.js",
@@ -15,7 +17,12 @@
     "add-category-images": "node scripts/add-category-images.js",
     "update-car-images": "node scripts/update-car-images.js",
     "add-reviews": "node scripts/add-reviews.js",
-    "add-trips": "node scripts/add-trips.js"
+    "add-trips": "node scripts/add-trips.js",
+    "add-customers": "node scripts/add-customer-data.js",
+    "add-demo": "node scripts/add-demo-data.js",
+    "test-drivers": "node scripts/add-test-drivers.js",
+    "move-weddings": "node scripts/move-wedding-messages.js",
+    "push-keys": "node scripts/push-keys.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -32,6 +39,11 @@
     "mongoose": "^9.13.6",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.7",
+    "socket.io": "^4.8.4",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
   }
 }

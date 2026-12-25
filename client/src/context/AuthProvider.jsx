@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext.js";
 import { knownAnonymous, refreshSession, setAccessToken, setAuthHandlers } from "../api/client.js";
 import * as authApi from "../api/auth.api.js";
+import { disconnect } from "../notifications/push.js";
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -16,9 +17,12 @@ export default function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    refreshSession()
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    // With a weak signal the first try can fail: wait a little and try again before showing the sign-in page
+    const enter = (left) => refreshSession().catch((error) => {
+      if (error?.response?.status === 401 || !left) return;
+      return new Promise((next) => setTimeout(next, 2000)).then(() => enter(left - 1));
+    });
+    enter(2).finally(() => setLoading(false));
   }, []);
 
   // Called after login and after email verification
@@ -34,12 +38,14 @@ export default function AuthProvider({ children }) {
     login: async (email, password) => startSession(await authApi.loginUser({ email, password })),
     verifyEmail: async (email, otp) => startSession(await authApi.verifyEmail({ email, otp })),
     logout: async () => {
+      await disconnect().catch(() => {}); // no more push on this device for this account
       await authApi.logoutUser().catch(() => {});
       localStorage.setItem("gc-anon", "1");
       setAccessToken(null);
       setUser(null);
     },
     logoutAll: async () => {
+      await disconnect().catch(() => {});
       await authApi.logoutAllDevices();
       setAccessToken(null);
       setUser(null);

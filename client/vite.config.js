@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
       port: Number(env.CLIENT_PORT) || 5173,
       strictPort: true,
       proxy: {
-        "/api": { target: env.API_URL || "http://localhost:5050", changeOrigin: true },
+        "/api": { target: env.API_URL || "http://localhost:5050", changeOrigin: true, ws: true },
       },
     },
   };

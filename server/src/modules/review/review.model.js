@@ -1,35 +1,35 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
 const reviewSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
-      unique: true
+      unique: true,
     },
     rating: {
       type: Number,
       required: true,
       min: 1,
-      max: 5
+      max: 5,
     },
     comment: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
-      maxlength: 1000
+      maxlength: 1000,
     },
     status: {
       type: String,
-      enum: ['published', 'hidden'],
-      default: 'published'
-    }
+      enum: ["published", "hidden"],
+      default: "published",
+    },
   },
   { timestamps: true }
-)
+);
 
-reviewSchema.index({ status: 1, createdAt: -1 })
-reviewSchema.index({ createdAt: -1 })
+reviewSchema.index({ status: 1, createdAt: -1 });
+reviewSchema.index({ createdAt: -1 });
 
-export const Review = mongoose.model('Review', reviewSchema)
+export const Review = mongoose.model("Review", reviewSchema);

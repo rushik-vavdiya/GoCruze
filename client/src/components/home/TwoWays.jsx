@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CARS, carImg } from "../../storefront/engine.js";
-import { carFor, dailyRate } from "../../storefront/fleet.js";
+import { carImg } from "../../storefront/engine.js";
+import { carPhoto, cutoutOf, dailyRate } from "../../storefront/fleet.js";
 import { compareScene, splitScene } from "../../storefront/scenes.js";
 import { useScene } from "../../storefront/scenes.jsx";
 import { formatRupees } from "../../utils/format.js";
-
-const PAIR = ["fortuner", "eclass", "bmw", "velar"];
 
 function Wheel() {
   return (
@@ -17,13 +15,14 @@ function Wheel() {
   );
 }
 
-// What the same car costs with a driver and without one
+// What the same car costs with a driver and without one. Every car that has both prices per day is listed,
+// those with a cut-out picture first: they drive in, the others show their photo.
 function SameCar({ cars }) {
-  const keys = PAIR.filter((k) => dailyRate(carFor(cars, k), "self") && dailyRate(carFor(cars, k), "driver"));
-  const [pick, setPick] = useState("fortuner");
-  const key = keys.includes(pick) ? pick : keys[0], car = key && carFor(cars, key);
+  const list = cars.filter((c) => dailyRate(c, "self") && dailyRate(c, "driver")).sort((a, b) => Number(!cutoutOf(a.displayName)) - Number(!cutoutOf(b.displayName)));
+  const [pick, setPick] = useState("");
+  const car = list.find((c) => c._id === pick) || list[0], cut = car && cutoutOf(car.displayName);
   const [stage, scene] = useScene(compareScene);
-  useEffect(() => { if (key) scene.current?.show(key); }, [key, scene]);
+  useEffect(() => { if (cut) scene.current?.show(cut); }, [cut, scene]);
 
   return (
     <div className="same" style={car ? undefined : { visibility: "hidden" }}>
@@ -31,10 +30,16 @@ function SameCar({ cars }) {
         <ul><li>Verified, experienced drivers</li><li>Great for airports and events</li><li>Door-to-door pickup</li></ul>
         <Link className="btn big" to="/cars?drive=driver">Browse cars with driver</Link></article>
       <div className="same-car">
-        <div className="same-stage" aria-hidden="true" ref={stage} />
+        <div className="same-view">
+          <div className={`same-stage${car && !cut ? " still" : ""}`} aria-hidden="true" ref={stage} />
+          {car && !cut && <img key={car._id} className="same-photo" src={carPhoto(car)} alt="" />}
+        </div>
         <h3 aria-live="polite">{car?.displayName}</h3>
         <div className="same-keys" role="group" aria-label="Choose a car to compare">
-          {keys.map((k) => <button type="button" key={k} aria-label={CARS[k].name} aria-pressed={k === key} onClick={() => setPick(k)}><img src={carImg(k)} alt="" /></button>)}
+          {list.map((c) => {
+            const k = cutoutOf(c.displayName);
+            return <button type="button" key={c._id} aria-label={c.displayName} title={c.displayName} aria-pressed={c === car} onClick={() => setPick(c._id)}><img className={k ? undefined : "photo"} src={k ? carImg(k) : carPhoto(c, 200)} alt="" loading="lazy" /></button>;
+          })}
         </div>
       </div>
       <article className="way"><p className="rate"><b>{formatRupees(dailyRate(car, "self"))}</b> a day self drive</p>

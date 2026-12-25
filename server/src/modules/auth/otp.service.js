@@ -6,12 +6,11 @@ import { Otp } from "./otp.model.js";
 const MAX_ATTEMPTS = 5;
 const RESEND_WAIT_SECONDS = 60;
 
-// HMAC with a server secret: a leaked hash cannot be brute-forced offline
-const hashCode = (code) =>
-  crypto.createHmac("sha256", env.JWT_ACCESS_SECRET).update(code).digest("hex");
+function hashCode(code) {
+  return crypto.createHmac("sha256", env.JWT_ACCESS_SECRET).update(code).digest("hex");
+}
 
-// Makes a new 6-digit code (replaces any older one) and returns it
-export const createOtp = async (userId, purpose) => {
+export async function createOtp(userId, purpose) {
   const existing = await Otp.findOne({ user: userId, purpose });
   if (existing) {
     const secondsAgo = (Date.now() - existing.updatedAt.getTime()) / 1000;
@@ -34,35 +33,38 @@ export const createOtp = async (userId, purpose) => {
     { upsert: true }
   );
   return code;
-};
+}
 
-// Throws if the code is wrong or expired. Deletes it once used.
-export const verifyOtp = async (userId, purpose, code) => {
+async function countWrongTry(otp) {
+  otp.attempts += 1;
+  if (otp.attempts >= MAX_ATTEMPTS) {
+    await otp.deleteOne();
+    throw new ApiError(429, "Too many wrong tries. Please request a new code.", {
+      code: "OTP_EXPIRED",
+    });
+  }
+  await otp.save();
+
+  const left = MAX_ATTEMPTS - otp.attempts;
+  let word = "tries";
+  if (left === 1) {
+    word = "try";
+  }
+  throw new ApiError(400, `Wrong code. ${left} ${word} left.`, { code: "OTP_INVALID" });
+}
+
+export async function verifyOtp(userId, purpose, code) {
   const otp = await Otp.findOne({ user: userId, purpose });
 
   if (!otp || otp.expiresAt < new Date()) {
     throw new ApiError(400, "Code expired. Please request a new one.", { code: "OTP_EXPIRED" });
   }
 
-  const isMatch = crypto.timingSafeEqual(
-    Buffer.from(otp.codeHash),
-    Buffer.from(hashCode(String(code)))
-  );
-
-  if (!isMatch) {
-    otp.attempts += 1;
-    if (otp.attempts >= MAX_ATTEMPTS) {
-      await otp.deleteOne();
-      throw new ApiError(429, "Too many wrong tries. Please request a new code.", {
-        code: "OTP_EXPIRED",
-      });
-    }
-    await otp.save();
-    const left = MAX_ATTEMPTS - otp.attempts;
-    throw new ApiError(400, `Wrong code. ${left} ${left === 1 ? "try" : "tries"} left.`, {
-      code: "OTP_INVALID",
-    });
+  const saved = Buffer.from(otp.codeHash);
+  const given = Buffer.from(hashCode(String(code)));
+  if (!crypto.timingSafeEqual(saved, given)) {
+    await countWrongTry(otp);
   }
 
   await otp.deleteOne();
-};
+}

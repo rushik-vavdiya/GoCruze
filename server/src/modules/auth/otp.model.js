@@ -5,7 +5,6 @@ export const OTP_PURPOSE = {
   RESET_PASSWORD: "reset_password",
 };
 
-// One active code per user and purpose. The code itself is hashed.
 const otpSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
