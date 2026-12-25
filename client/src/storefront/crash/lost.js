@@ -1,11 +1,21 @@
-/* The 404 page. The car brings the two fours on its roof rack at full speed, jumps a speed breaker,
-   and a stunt hero swings in on a grapple line and kicks through the window. The car flips, loses its
-   front wheel and lands as a burning wreck. The fours fly into place and the wheel becomes the zero. */
+/* The 404 page. The car brings the two fours on its roof rack at full speed, jumps a speed breaker and comes down
+   into a cement road divider. It flips, loses its front wheel and lands as a burning wreck. The fours fly into place and the wheel
+   becomes the zero. */
 import { Car, TILE, calm, carImg, clamp, moveRoad, onSize, run, shift } from "../engine.js";
 import { MID, REST, STEP, tumble } from "./body.js";
 import { createFx } from "./fx.js";
-import { HAND, HERO_SVG } from "./hero.js";
-import { wreckOf } from "./wreck.js";
+import { bend, wreckOf } from "./wreck.js";
+
+// A cast cement divider block, seen a little from its end, with the painted warning stripes
+const DIVIDER = `<svg viewBox="0 0 100 80">
+  <defs><clipPath id="nf-cap"><path d="M30 6H62L66 22H27Z"/></clipPath></defs>
+  <path fill="#8f8a83" d="M62 6L84 2L90 18L100 62L100 72L82 80L82 66L66 22Z"/>
+  <path fill="#c6c0b6" d="M30 6H62L66 22L82 66V80H2V66L18 56L27 22Z"/>
+  <path fill="#dcd7ce" d="M30 6L52 2H84L62 6Z"/>
+  <g clip-path="url(#nf-cap)"><path fill="#ffb900" d="M20 0H80V30H20Z"/><path stroke="#1b1c21" stroke-width="7" d="M22 30L44 0M40 30L62 0M58 30L80 0"/></g>
+  <path fill="none" stroke="#6f6a63" stroke-width="1.6" d="M18 56H74M2 66H82"/>
+  <path class="crack" fill="none" stroke="#3d3a36" stroke-width="2.4" d="M27 30L40 38L35 47L50 55L46 68M40 38L52 34M50 55L63 58"/>
+</svg>`;
 
 const $ = (s, r) => r.querySelector(s);
 const $$ = (s, r) => [...r.querySelectorAll(s)];
@@ -16,9 +26,12 @@ export function lostScene(el) {
   const sign = $(".nf-sign", el), zero = $(".nf-zero", el), tyre = $("svg", zero), fours = $$(".nf-four", el), stage = $(".nf-stage", el);
   const layers = $$(".layer", el).map((n) => ({ el: n, s: +n.dataset.speed }));
   const BUMP = 0.95, REAR = 0.3, JUMP = 0.62; // front wheels meet the speed breaker, back wheels follow, time in the air
-  const SHOT = 1.62, CATCH = 1.86, HIT = 2.45; // the line is fired, it catches the roof, the kick lands
-  const FLY = [1.2, 1.5], WHEEL = 1.75, SLOW = 0.16; // seconds the fours and the wheel fly; slow motion after the kick
-  const ROOF = [0.2, 0.45], SMALL = 0.4, RACK = 0.034, ROLL = 560, KICK = [0.53, 0.19]; // fours on the roof; road speed; the window that is kicked
+  const HIT = BUMP + REAR + JUMP + 0.07; // the nose hits the divider just after the jump comes down
+  const FLY = [1.2, 1.5], WHEEL = 1.75, SLOW = 0.16; // seconds the fours and the wheel fly; slow motion after the crash
+  const ROOF = [0.2, 0.45], SMALL = 0.4, RACK = 0.034, ROLL = 560, NOSE = [0.88, 0.36]; // fours on the roof; road speed; where the car strikes
+  // Where it burns, on the flat photo (parts of its width and height), then bent like the wreck is
+  const ENGINE = [[0.66, 0.39], [0.73, 0.4], [0.8, 0.415], [0.87, 0.445]], LEAK = [0.79, 0.74];
+  const TALL = 0.4937; // height of the car photo, as a part of its width
   const car = new Car("thar", stage, true), flight = tumble(), end = flight.end;
   car.el.style.width = `calc(var(--w) * ${car.c.size})`;
   const photo = new Image(); // parts that tear off are cut out of it
@@ -41,21 +54,23 @@ export function lostScene(el) {
   const hump = document.createElement("i");
   hump.className = "nf-hump";
   car.el.before(hump);
-  const canvas = add(el, "canvas", "nf-fx"), hero = add(el, "div", "nf-hero", HERO_SVG);
+  const block = add(stage, "i", "nf-block", DIVIDER); // after the car, so the nose goes in behind it
+  const canvas = add(el, "canvas", "nf-fx");
   canvas.setAttribute("aria-hidden", "true");
-  hero.setAttribute("aria-hidden", "true");
   const fx = createFx(canvas), straps = $$(".strap", rack), belt = $(".belt", rack);
   const ride = [0, 1].map(() => ({ y: 0, v: 0 })); // how far each four has hopped off the rack
-  car.shell.style.transformOrigin = `${MID[0] * 100}% ${(MID[1] / 0.4937) * 100}%`;
+  car.shell.style.transformOrigin = `${MID[0] * 100}% ${(MID[1] / TALL) * 100}%`;
   car.measure();
 
-  let time = 0, odo = 0, crashed = false, landed = 0, y = 0, vy = 0, angle = 0, spin = 0, bumped = 0, hitAt = 0, skid = 0, bumpX = 0;
+  let time = 0, odo = 0, crashed = false, landed = 0, y = 0, vy = 0, angle = 0, spin = 0, bumped = 0, hitAt = 0, skid = 0, bumpX = 0, blockX = 0;
   let turn = 0, up = 0, launch = [], wheelFrom = null, wheelDown = 0;
 
   const small = () => innerWidth < 820;
   const home = () => (small() ? innerWidth * 0.08 : Math.max(innerWidth * 0.03, (innerWidth - 1500) / 2));
   // Where the car must be at the kick, so that the flight ends near home
   const crashAt = () => clamp(home() - end.x * car.width, home() + innerWidth * 0.1, Math.max(home() + innerWidth * 0.1, innerWidth * (small() ? 0.62 : 0.56) - car.width / 2));
+  const blockFace = () => crashAt() + car.width * 0.95; // where the nose meets the cement
+  const placeBlock = (x) => { block.style.transform = `translate3d(${x}px,0,0)`; };
   const middle = (n) => n.offsetLeft + n.offsetWidth / 2;
   const floor = () => car.el.offsetTop + car.el.offsetHeight;
   const hop = (k) => { vy = -zero.offsetHeight * k; };
@@ -78,6 +93,11 @@ export function lostScene(el) {
     const a = (turn * Math.PI) / 180, dx = px - MID[0], dy = py - MID[1];
     return [car.x + (MID[0] + dx * Math.cos(a) - dy * Math.sin(a)) * car.width, car.el.offsetTop + (MID[1] + dx * Math.sin(a) + dy * Math.cos(a) - up) * car.width];
   };
+  const onWreck = ([u, v]) => {
+    const [x, y] = bend(u, v);
+    return spot(x, y * TALL);
+  };
+  const burning = () => ({ bay: ENGINE.map(onWreck), drip: onWreck(LEAK), floor: floor(), w: car.width });
   // Before the flip the wheels hold the car up, so it pivots on whichever end is low
   const liftFor = (lean, air) => {
     const a = (lean * Math.PI) / 180;
@@ -111,8 +131,8 @@ export function lostScene(el) {
   const tidy = () => {
     car.remove();
     hump.remove();
+    block.remove();
     canvas.remove();
-    hero.remove();
     el.classList.remove("lit", "crashed");
     [zero, tyre, ...fours].forEach((n) => { n.style.transform = ""; });
     zero.style.visibility = "";
@@ -121,8 +141,9 @@ export function lostScene(el) {
   if (calm) {
     breakCar();
     const rest = () => { car.measure(); carAt(home(), (end.a * 180) / Math.PI + 360, -end.y - REST); };
-    rest();
-    const off = onSize(rest);
+    const stand = () => { rest(); block.classList.add("hit"); placeBlock(blockFace() - ROLL / 8); };
+    stand();
+    const off = onSize(stand);
     return { kick() {}, stop: () => { off(); tidy(); } };
   }
 
@@ -136,7 +157,6 @@ export function lostScene(el) {
   tie();
   fours.forEach((f, i) => { const p = onRoof(f, i); pose(f, p.x, p.y, 0, SMALL); });
   zero.style.visibility = "hidden"; // the zero is the car's own wheel, so it is not there yet
-  hero.style.visibility = "hidden";
 
   /* Full speed: the nose is kicked up by the speed breaker, the whole car jumps and lands without slowing */
   function drive(dt, t) {
@@ -170,73 +190,30 @@ export function lostScene(el) {
     tie();
   }
 
-  /* The hero and the line. The line is fired at the roof, then he pulls himself in along it, faster and faster. */
-  function swing() {
-    if (time < SHOT) return;
-    const w = car.width, after = time - HIT;
-    if (after > 0.9) { hero.style.visibility = "hidden"; return; }
-    const wide = w * 0.68, k = wide / 220, anchor = [innerWidth * (small() ? 0.98 : 0.9), -20];
-    const [kx, ky] = crashed ? wheelFrom.kick : spot(...KICK);
-    const from = [innerWidth * (small() ? 0.9 : 0.93), Math.max(70, ky - w * 1.15)];
-    let px, py, lean;
-    // His front boot is 100 drawing units ahead of his middle
-    if (after < 0) {
-      const g = clamp((time - CATCH) / (HIT - CATCH)) ** 1.8;
-      px = lerp(from[0] + (1 - clamp((time - SHOT) / (CATCH - SHOT))) * wide, kx + 92 * k, g);
-      py = lerp(from[1], ky - 36 * k, g) + Math.sin(Math.PI * g) * w * 0.12;
-      lean = lerp(-8, -Math.atan2(ky - from[1], from[0] - kx) * (180 / Math.PI), clamp(g * 3));
-    } else { // kicks off and swings back up, turning over
-      const g = clamp(after / 0.85);
-      px = kx + 92 * k + g * w * 0.55;
-      py = ky - 36 * k - w * (1.9 * g - 0.55 * g * g);
-      lean = -20 + 330 * smooth(g);
-    }
-    hero.style.visibility = "visible";
-    hero.style.width = `${wide}px`;
-    hero.style.transform = `translate3d(${px}px,${py}px,0) translate(-50%,-50%) rotate(${lean}deg)`;
-
-    /* the line: to the car until the kick, then up to where he swings from */
-    const a = (lean * Math.PI) / 180, hx = px + (HAND[0] * Math.cos(a) - HAND[1] * Math.sin(a)) * k, hy = py + (HAND[0] * Math.sin(a) + HAND[1] * Math.cos(a)) * k;
-    const out = after < 0 ? clamp((time - SHOT) / (CATCH - SHOT)) : 1;
-    const to = after < 0 ? [lerp(hx, kx, out), lerp(hy, ky, out)] : anchor;
-    const g = canvas.getContext("2d"), sag = (1 - clamp((time - CATCH) / 0.2)) * w * 0.07;
-    g.save();
-    g.lineCap = "round";
-    for (const [color, thick] of [["#16171b", 4.5], ["#e9edf2", 1.8]]) {
-      g.strokeStyle = color;
-      g.lineWidth = thick;
-      g.beginPath();
-      g.moveTo(hx, hy);
-      g.quadraticCurveTo((hx + to[0]) / 2, (hy + to[1]) / 2 + sag, to[0], to[1]);
-      g.stroke();
-    }
-    g.fillStyle = "#16171b";
-    g.beginPath();
-    g.arc(to[0], to[1], 6, 0, 7);
-    g.fill();
-    g.restore();
-  }
-
   function crash() {
     const w = car.width, x = crashAt();
     launch = fours.map((f, i) => ({ ...onRoof(f, i), turn }));
     carAt(x, turn, up);
-    const kick = spot(...KICK), wheel = spot(0.835, 0.389);
+    blockX = blockFace();
+    block.classList.add("hit");
+    const nose = spot(...NOSE), wheel = spot(0.835, 0.389);
     breakCar();
-    wheelFrom = { x: wheel[0], y: wheel[1], size: w * 0.19, kick };
+    wheelFrom = { x: wheel[0], y: wheel[1], size: w * 0.19 };
     flash();
     shake(1.8);
     const ground = floor();
-    fx.boom(kick[0], kick[1], w);
-    fx.glass(kick[0], kick[1], w, 90, ground, -0.5);
+    fx.boom(...onWreck(ENGINE[1]), w);
+    fx.metal(blockX, ground - 0.12 * w, w, 22, ground); // lumps of cement
+    fx.dust(blockX + 0.05 * w, ground, w, 18, 1.4);
+    fx.glass(...spot(0.53, 0.19), w, 90, ground, -0.5);
     fx.glass(...spot(0.215, 0.16), w, 28, ground, -0.3);
     fx.sparks(...spot(0.9, 0.33), w, 46, ground);
     fx.metal(...spot(0.86, 0.28), w, 20, ground);
-    fx.burn(() => [...spot(0.74, 0.34), car.width]);
-    fx.part(photo, BONNET, ...spot(0.79, 0.37), w, ground, 0.55, -2.1, 9);
-    fx.part(photo, BUMPER, ...spot(0.95, 0.66), w, ground + 0.03 * w, 1.05, -0.9, -11);
+    fx.burn(burning);
+    fx.part(photo, BONNET, ...spot(0.79, 0.17), w, ground, 0.55, -2.1, 9);
+    fx.part(photo, BUMPER, ...spot(0.95, 0.32), w, ground + 0.03 * w, 1.05, -0.9, -11);
     fx.part(photo, MIRROR, ...spot(0.575, 0.28), w, ground + 0.05 * w, -0.9, -1.2, 14);
-    punch(...kick);
+    punch(...nose);
   }
 
   // The car hits the road again
@@ -254,14 +231,16 @@ export function lostScene(el) {
   };
 
   const stopRun = run(el, (dt, t) => {
-    if (crashed && time - HIT < SLOW) dt *= 0.25; // the moment of the kick, slowed down
+    if (crashed && time - HIT < SLOW) dt *= 0.25; // the moment of impact, slowed down
     time += dt;
     const size = zero.offsetHeight, after = time - HIT;
     if (!crashed && after >= 0) crash();
 
     const v = crashed ? ROLL * Math.exp(-after * 8) : ROLL;
-    if (v > 1) { odo += v * dt; layers.forEach((l) => shift(l.el, odo * l.s, TILE)); moveRoad(el, odo); bumpX -= v * dt; fx.scroll(v * dt); }
+    if (v > 1) { odo += v * dt; layers.forEach((l) => shift(l.el, odo * l.s, TILE)); moveRoad(el, odo); bumpX -= v * dt; fx.scroll(v * dt); if (crashed) blockX -= v * dt; }
     hump.style.transform = `translate3d(${bumpX}px,0,0) translateX(-50%)`;
+    if (!crashed) blockX = blockFace() + ROLL * Math.max(0, HIT - time); // it stands on the road, so it comes at road speed
+    placeBlock(blockX);
 
     if (!crashed) drive(dt, t);
     else {
@@ -272,9 +251,8 @@ export function lostScene(el) {
       while (hitAt < flight.hits.length && after >= flight.hits[hitAt].t) slam(flight.hits[hitAt++]);
     }
 
-    fx.update(dt);
+    fx.update(dt, crashed ? -v : 0); // the road's speed is the wind
     fx.draw();
-    swing();
 
     /* the fours: on the roof, then tumbling through the air, then a squash as they land */
     fours.forEach((f, i) => {
@@ -319,7 +297,7 @@ export function lostScene(el) {
     zero.style.transform = `translate3d(${dx}px,${dy + y}px,0) scale(${s})`;
     tyre.style.transform = `rotate(${-(1 - g) * 900 + (g === 1 ? (dx / (size / 2)) * 57.3 : 0) + (angle * 180) / Math.PI}deg)`;
   });
-  const stopSize = onSize(() => { car.measure(); fx.size(); hump.style.visibility = "hidden"; });
+  const stopSize = onSize(() => { car.measure(); fx.size(); hump.style.visibility = "hidden"; block.style.visibility = "hidden"; });
 
   return {
     kick() {

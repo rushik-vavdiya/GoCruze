@@ -1,6 +1,8 @@
 // Fire, smoke, sparks, broken glass and torn metal for the crash, all drawn on one canvas.
 // Sizes and speeds are measured in car widths (w), so the crash looks the same on every screen.
 
+import { createFire } from "./fire.js";
+
 const any = (a, b) => a + Math.random() * (b - a);
 
 /* A soft round blob, drawn once and stamped many times. */
@@ -23,9 +25,8 @@ export function createFx(canvas) {
     dark: blob([[0, "rgb(28 24 24/.75)"], [0.6, "rgb(40 34 34/.4)"], [1, "rgb(50 44 44/0)"]]),
     grey: blob([[0, "rgb(120 108 104/.55)"], [0.6, "rgb(130 118 112/.28)"], [1, "rgb(140 128 122/0)"]]),
     dust: blob([[0, "rgb(214 170 128/.7)"], [0.6, "rgb(214 170 128/.3)"], [1, "rgb(214 170 128/0)"]]),
-    glow: blob([[0, "rgb(255 170 50/.55)"], [1, "rgb(255 120 20/0)"]]),
   };
-  let smoke = [], flames = [], bits = [], rings = [], marks = [], flash = 0, fire = null, ratio = 1, clock = 0, owed = 0, owedSmoke = 0;
+  let smoke = [], flames = [], bits = [], rings = [], marks = [], flash = 0, ratio = 1, clock = 0;
 
   const size = () => {
     ratio = Math.min(1.5, devicePixelRatio || 1);
@@ -47,6 +48,12 @@ export function createFx(canvas) {
 
   const puff = (x, y, w, kind, vx = 0, vy = 0, from = 0.08, to = 0.3, life = 2) =>
     smoke.push({ x, y, vx, vy, from: from * w, to: to * w, life, t: 0, img: art[kind], r: any(0, 6.28), w });
+
+  /* What the fire has burnt leaves it as smoke: black and small at first, then grey, wide and thin */
+  const fire = createFire((x, y, w, vx, vy) => {
+    puff(x, y, w, "dark", vx * 0.6, vy * 0.6, 0.035, any(0.19, 0.34), any(2, 3.4));
+    smoke[smoke.length - 1].hot = true;
+  });
 
   return {
     size,
@@ -117,50 +124,39 @@ export function createFx(canvas) {
       rings.push({ x, y, w, t: 0 });
       for (let i = 0; i < 46; i++) {
         const a = any(0, 6.28), v = any(0.2, 1.5);
-        flames.push({ x, y, vx: Math.cos(a) * v * w, vy: Math.sin(a) * v * w * 0.7 - 0.25 * w, s: any(0.08, 0.2) * w, t: 0, life: any(0.25, 0.75), w, burst: true, r: any(0, 6.28) });
+        flames.push({ x, y, vx: Math.cos(a) * v * w, vy: Math.sin(a) * v * w * 0.7 - 0.25 * w, s: any(0.08, 0.2) * w, t: 0, life: any(0.25, 0.75), w });
       }
       for (let i = 0; i < 14; i++) puff(x, y, w, "dark", any(-0.5, 0.5) * w, any(-0.6, 0.1) * w, 0.1, any(0.35, 0.6), any(1.4, 2.6));
     },
-    /* The engine fire. where() gives the burning spot on each frame. */
+    /* The fire in the engine and under it: see fire.js */
     burn(where) {
-      fire = { where, age: 0 };
+      fire.light(where);
     },
-    /* moving: the car's own speed, so the flames trail behind it */
-    update(dt) {
+    /* wind: how fast the air goes past, sideways */
+    update(dt, wind = 0) {
       clock += dt;
-      if (fire) {
-        fire.age += dt;
-        const [x, y, w] = fire.where(), strong = fire.age < 5 ? 1 : Math.max(0.28, 1 - (fire.age - 5) / 4);
-        owed += dt * 105 * strong;
-        for (; owed >= 1; owed--) {
-          const off = any(-1, 1);
-          flames.push({ x: x + off * 0.11 * w, y: y + any(-0.012, 0.022) * w, vx: -off * 0.07 * w, vy: -any(0.24, 0.6) * w * strong, s: any(0.09, 0.165) * w * (0.55 + 0.45 * strong) * (1 - Math.abs(off) * 0.35), t: 0, life: any(0.28, 0.62), w, r: any(0, 6.28) });
-        }
-        owedSmoke += dt * (fire.age < 5 ? 15 : 9);
-        for (; owedSmoke >= 1; owedSmoke--) {
-          puff(x + any(-0.05, 0.05) * w, y - any(0.1, 0.18) * w, w, fire.age < 3.5 && Math.random() < 0.7 ? "dark" : "grey", any(-0.14, 0.02) * w, -any(0.16, 0.3) * w, 0.07, any(0.2, 0.42), any(1.8, 3));
-        }
-      }
+      fire.update(dt, wind);
       flash = Math.max(0, flash - dt * 5);
       rings = rings.filter((o) => (o.t += dt) < 0.45);
       smoke = smoke.filter((p) => {
         if ((p.t += dt) >= p.life) return false;
         const slow = Math.exp(-dt * 0.9);
-        p.vx *= slow;
-        p.vy *= slow;
+        if (p.hot) { // warm smoke keeps climbing, more slowly as it cools, and goes with the wind
+          const k = 1 - Math.exp(-dt * 1.2);
+          p.vx += (wind - p.vx) * k;
+          p.vy += (-0.2 * p.w * (1 - p.t / p.life) - p.vy) * k;
+        } else {
+          p.vx *= slow;
+          p.vy *= slow;
+        }
         p.x += (p.vx + Math.sin(clock * 1.7 + p.r) * 0.03 * p.w) * dt;
         p.y += p.vy * dt;
         return true;
       });
       flames = flames.filter((p) => {
         if ((p.t += dt) >= p.life) return false;
-        if (p.burst) {
-          p.vx *= Math.exp(-dt * 4);
-          p.vy = p.vy * Math.exp(-dt * 4) - 0.5 * p.w * dt;
-        } else {
-          p.vy -= 0.55 * p.w * dt; // hot air rises faster and faster
-          p.vx += Math.sin(clock * 13 + p.r) * 0.75 * p.w * dt;
-        }
+        p.vx *= Math.exp(-dt * 4);
+        p.vy = p.vy * Math.exp(-dt * 4) - 0.5 * p.w * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         return true;
@@ -227,24 +223,25 @@ export function createFx(canvas) {
       }
       for (const p of smoke) {
         const k = p.t / p.life, s = p.from + (p.to - p.from) * Math.sqrt(k);
-        stamp(p.img, p.x, p.y, s * 2, s * 2, 0, Math.min(1, k * 6) * (1 - k));
+        const a = Math.min(1, k * 6) * (1 - k);
+        if (p.hot) { // the soot thins out as it mixes with air
+          stamp(p.img, p.x, p.y, s * 2, s * 2, 0, a * (1 - k));
+          stamp(art.grey, p.x, p.y, s * 2, s * 2, 0, a * k);
+        } else stamp(p.img, p.x, p.y, s * 2, s * 2, 0, a);
       }
-      if (fire) {
-        const [x, y, w] = fire.where();
-        stamp(art.glow, x, y - 0.04 * w, w * 0.55, w * 0.4, 0, 0.75 + Math.sin(clock * 31) * 0.12 + Math.sin(clock * 17) * 0.1);
-      }
-      /* red outside, orange inside, a pale heart: each drawn as tongues stretched along the way they move */
+      /* the fireball of the impact: red outside, orange inside, a pale heart */
       for (const [img, wide, until, mode] of [["red", 1.25, 1, "source-over"], ["orange", 0.85, 0.7, "source-over"], ["core", 0.5, 0.36, "lighter"]]) {
         g.globalCompositeOperation = mode;
         for (const p of flames) {
           const k = p.t / p.life;
           if (k > until) continue;
-          const s = p.s * (p.burst ? 0.7 + k : 1 - k * 0.55) * wide, turn = Math.atan2(p.vx, -p.vy);
-          stamp(art[img], p.x, p.y, s, s * (p.burst ? 1.2 : 1.9), turn, 1 - (k / until) ** 2);
+          const s = p.s * (0.7 + k) * wide, turn = Math.atan2(p.vx, -p.vy);
+          stamp(art[img], p.x, p.y, s, s * 1.2, turn, 1 - (k / until) ** 2);
         }
       }
       g.globalCompositeOperation = "source-over";
       g.globalAlpha = 1;
+      fire.draw(g);
       for (const b of bits) {
         if (b.kind === "spark") {
           g.strokeStyle = b.t / b.life < 0.5 ? "#fff1b0" : "#ff8a1f";
@@ -300,7 +297,7 @@ export function createFx(canvas) {
       g.globalAlpha = 1;
     },
     clear() {
-      smoke = []; flames = []; bits = []; rings = []; marks = []; flash = 0; fire = null;
+      smoke = []; flames = []; bits = []; rings = []; marks = []; flash = 0; fire.clear();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, canvas.width, canvas.height);
     },

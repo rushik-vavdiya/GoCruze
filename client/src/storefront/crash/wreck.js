@@ -7,7 +7,7 @@ const COLS = 34, ROWS = 17;
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 /* Where a point of the photo ends up. u and v run from 0 to 1 across the photo. */
-function bend(u, v, n1, n2) {
+export function bend(u, v, n1 = 0.5, n2 = 0.5) {
   const front = clamp((u - 0.66) / 0.34), low = clamp(v / 0.75);
   let x = u, y = v;
   x -= 0.15 * front ** 1.6 * (0.75 + 0.25 * Math.sin(v * 9)); // the nose is pushed in
