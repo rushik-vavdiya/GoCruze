@@ -1,0 +1,19 @@
+# The Render server sleeps when nobody uses it, and the next visitor waits while it starts.
+# This calls it every 10 minutes so it stays awake. GitHub runs scheduled jobs only from
+# the default branch, and can start them a few minutes late.
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the health check
+        run: curl --fail --silent --show-error --max-time 90 --retry 2 --retry-all-errors https://gocruze.onrender.com/api/v1/health
