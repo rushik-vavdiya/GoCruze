@@ -30,17 +30,20 @@ export function useTitle(title) {
 
 /* ---------- Cars, types and pickup points, shared by every page ---------- */
 let kept = null; // the last answer, so moving between pages shows cars at once while a fresh copy loads
+let loading = null; // one request shared by the menu and the page
+const fetchFleet = () => (loading ||= Promise.all([carApi.getCars({ status: "available", all: true }), carApi.getCategories({ all: true }), locationApi.getLocations({ all: true })])
+  .then(([cars, types, places]) => (kept = { cars: cars.items, categories: types.items.filter((c) => c.active !== false), locations: places.items.filter((l) => l.active !== false) }))
+  .finally(() => { loading = null; }));
+// The front page and the menu always need the cars, so they are asked for while the page is still being built
+if (location.pathname === "/") fetchFleet().catch(() => {});
 
 export function useFleet() {
   const [state, setState] = useState({ data: kept, error: "" });
   const load = useCallback(() => {
     let live = true;
-    setState((s) => ({ ...s, error: "" }));
-    Promise.all([carApi.getCars({ status: "available", all: true }), carApi.getCategories({ all: true }), locationApi.getLocations({ all: true })])
-      .then(([cars, types, places]) => {
-        kept = { cars: cars.items, categories: types.items.filter((c) => c.active !== false), locations: places.items.filter((l) => l.active !== false) };
-        if (live) setState({ data: kept, error: "" });
-      })
+    setState((s) => (s.error ? { ...s, error: "" } : s));
+    fetchFleet()
+      .then((data) => { if (live) setState({ data, error: "" }); })
       .catch((err) => live && setState((s) => ({ ...s, error: getErrorMessage(err) })));
     return () => { live = false; };
   }, []);
@@ -60,6 +63,14 @@ export function carPhoto(car, width = 900) {
   const first = car?.images?.[0]?.url || "", slug = slugOf(car?.displayName);
   if (STUDIO[slug] && (!first || first.includes(STUDIO[slug]))) return `/design/fleet/${slug}.webp`;
   return imageUrl(first, width);
+}
+
+// The same photo in two sizes, so the browser takes the smaller one where the picture is small
+export function carPhotoSet(car, sizes) {
+  const src = carPhoto(car);
+  if (src.startsWith("/design/fleet/")) return { src, srcSet: `${src.replace(".webp", "-sm.webp")} 480w, ${src} 900w`, sizes };
+  const small = carPhoto(car, 480);
+  return small && small !== src ? { src, srcSet: `${small} 480w, ${src} 900w`, sizes } : { src };
 }
 
 const plansOf = (car, drive, type) => (car?.plans || []).find((p) => p.isActive !== false && p.drivingOption === drive && p.pricingType === type);

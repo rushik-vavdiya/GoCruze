@@ -7,19 +7,29 @@ const CACHE_TIME = 2 * 60 * 1000;
 // then refreshes quietly in the background (stale-while-revalidate).
 const STORE_KEY = "gc-public-cache-v1";
 const STORE_MAX_AGE = 60 * 60 * 1000;
+// Read once and written back in one go, so several answers arriving together do not hold up the page
+let store = null, saving = 0;
 const readStore = () => {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+  if (store) return store;
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { store = {}; }
+  return store;
+};
+const saveStore = () => {
+  saving = 0;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* storage full or blocked: skip */ }
 };
 const writeStore = (key, response) => {
-  try {
-    const store = readStore();
-    store[key] = { at: Date.now(), data: response.data, status: response.status };
-    const keys = Object.keys(store);
-    if (keys.length > 40) delete store[keys.sort((a, b) => store[a].at - store[b].at)[0]];
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
-  } catch { /* storage full or blocked: skip */ }
+  const all = readStore();
+  all[key] = { at: Date.now(), data: response.data, status: response.status };
+  const keys = Object.keys(all);
+  if (keys.length > 40) delete all[keys.sort((a, b) => all[a].at - all[b].at)[0]];
+  saving ||= setTimeout(saveStore, 1000);
 };
-const clearStore = () => { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
+const clearStore = () => { clearTimeout(saving); saving = 0; store = {}; try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } };
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => { if (saving) { clearTimeout(saving); saveStore(); } });
+  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY && !saving) store = null; });
+}
 const cachedResponses = new Map();
 const pendingRequests = new Map();
 // Private GETs (bookings, documents...) are never stored, but two identical requests at the same moment share one call.

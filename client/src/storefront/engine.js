@@ -5,6 +5,21 @@ export const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matche
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 let frame = 1 / 60;
 export const ease = (k) => 1 - Math.exp(-frame * k); // same feel at any frame rate
+// One step towards a goal. The last hair is taken in one go, so a scene comes to a full stop and costs nothing.
+export const toward = (gap, k, hair = 0.02) => (Math.abs(gap) < hair ? gap : gap * k);
+// Writes a style only when it changed. Writing the same value again still makes the browser do work.
+export const put = (el, name, value) => {
+  const now = (el.shown ||= {});
+  if (now[name] !== value) el.style[name] = now[name] = value;
+};
+
+/* ---------- Screen size and scroll position, kept here so no scene has to ask the page on every frame ---------- */
+export const view = { w: innerWidth, h: innerHeight, y: scrollY };
+let stale = true; // true when something on the page may have moved, so the scenes' places are measured again
+const look = () => { view.w = innerWidth; view.h = innerHeight; view.y = scrollY; };
+window.addEventListener("resize", () => { look(); stale = true; });
+window.addEventListener("scroll", () => { view.y = scrollY; }, { passive: true });
+new ResizeObserver(() => { stale = true; }).observe(document.body);
 
 /* ---------- Cars: side photo, plus wheel centre x/y and size as % of the photo ----------
    row: the car's name in the address style, used to find it in the real car list.
@@ -46,45 +61,81 @@ const make = (tag, className, parent, attrs = {}) => {
   return el;
 };
 
+const wheelImg = (key, i) => `/design/cars/${key}-w${i}.webp?v=2`, blurImg = (key, i) => `/design/cars/${key}-w${i}b.webp`;
+// Fetches and unpacks a car's photos ahead of time, so it does not stutter when it drives in
+const warmed = new Map();
+export function warmCar(key) {
+  if (warmed.has(key)) return;
+  const list = [carImg(key), ...CARS[key].w.flatMap((_, i) => [wheelImg(key, i), blurImg(key, i)])].map((src) => {
+    const im = new Image();
+    im.decoding = "async";
+    im.src = src;
+    im.decode().catch(() => {});
+    return im;
+  });
+  warmed.set(key, list);
+}
+
 export class Car {
-  constructor(key, parent, beam) {
+  // later: the photos are only fetched once the scene around the car comes near (see whenNear)
+  constructor(key, parent, beam, later) {
     const c = (this.c = CARS[key]);
     this.key = key;
     this.dist = 0;
     this.x = 0;
+    this.bob = 0;
+    this.angle = 0;
     this.fast = 0;
+    this.size = 0;
     this.wheels = [];
     this.blurs = [];
     this.el = make("div", "car", parent);
     this.shell = make("div", "shell", this.el);
-    const img = (className, src, style) => make("img", className, this.shell, { alt: "", draggable: "false", src, ...(style && { style }) });
+    const waiting = [];
+    const img = (className, src, style) => {
+      const el = make("img", className, this.shell, { alt: "", draggable: "false", decoding: "async", ...(!later && { src }), ...(style && { style }) });
+      if (later) waiting.push([el, src]);
+      return el;
+    };
     img("", carImg(key));
     c.w.forEach((w, i) => {
       const at = `left:${w[0]}%;top:${w[1]}%;width:${w[2]}%`;
-      this.wheels.push(img("wheel", `/design/cars/${key}-w${i}.webp?v=2`, at));
-      this.blurs.push(img("wheel wheel-spin", `/design/cars/${key}-w${i}b.webp`, at));
+      this.wheels.push(img("wheel", wheelImg(key, i), at));
+      this.blurs.push(img("wheel wheel-spin", blurImg(key, i), at));
     });
     if (beam) make("i", "beam", this.shell, { style: `--by:${c.by}` });
+    if (later) this.unwait = whenNear(later, () => { this.unwait = null; waiting.forEach(([el, src]) => { el.src = src; }); });
     this.measure();
   }
-  remove() { this.el.remove(); }
-  measure() { this.width = this.el.offsetWidth || 500; }
+  remove() { this.unwait?.(); this.el.remove(); }
+  /* the width is read when it is first needed, so a row of new cars is measured in one go */
+  measure() { this.size = 0; }
+  get width() { return (this.size ||= this.el.offsetWidth || 500); }
   /* Rolling without slipping: angle = distance / radius. The wheel photo is 90% of the tyre. */
   roll(d) {
     this.dist += d;
     const r = (this.width * this.c.w[0][2]) / 100 / 2 / 0.9;
-    const a = this.dist / r;
-    this.wheels.forEach((w) => (w.style.transform = `rotate(${a}rad)`));
+    this.angle = this.dist / r;
     /* spokes smear once they turn too far between frames */
     this.fast += (clamp((Math.abs(d / r) - 0.09) / 0.16) - this.fast) * 0.12;
-    this.blurs.forEach((w) => (w.style.opacity = this.fast.toFixed(2)));
+  }
+  /* draws the wheels; they stay on the road while the body moves */
+  spin() {
+    const up = `translateY(${-this.bob}px)`, blur = this.fast.toFixed(2);
+    for (const w of this.wheels) put(w, "transform", `${up} rotate(${this.angle}rad)`);
+    for (const w of this.blurs) {
+      put(w, "visibility", blur === "0.00" ? "hidden" : "");
+      if (blur === "0.00") continue;
+      put(w, "opacity", blur);
+      put(w, "transform", up);
+    }
   }
   place(x, bob = 0, pitch = 0) {
     this.x = x;
-    this.el.style.transform = `translate3d(${x}px,0,0)`;
-    this.shell.style.transform = `translateY(${bob}px) rotate(${pitch}deg)`;
-    /* wheels stay on the road while the body moves */
-    [...this.wheels, ...this.blurs].forEach((w) => (w.style.translate = `-50% calc(-50% - ${bob}px)`));
+    this.bob = bob;
+    put(this.el, "transform", `translate3d(${x}px,0,0)`);
+    put(this.shell, "transform", `translateY(${bob}px) rotate(${pitch}deg)`);
+    this.spin();
   }
 }
 
@@ -129,39 +180,88 @@ export const ART = { far: hills(), city: city(), near: near() };
 export const LAMPS = [430, 1010, 1520];
 export const tiles = () => Math.ceil(Math.max(window.innerWidth, window.screen.width) / TILE) + 1;
 
-export const shift = (el, d, size) => { el.style.transform = `translate3d(${-(((d % size) + size) % size)}px,0,0)`; };
+export const shift = (el, d, size) => put(el, "transform", `translate3d(${-(((d % size) + size) % size)}px,0,0)`);
+const roads = new WeakMap();
 export const moveRoad = (root, d) => {
-  shift(root.querySelector(".lane"), d, 1600);
-  const k = root.querySelector(".kerb");
-  if (k) shift(k, d, 80);
+  let road = roads.get(root);
+  if (!road?.lane.isConnected) roads.set(root, (road = { lane: root.querySelector(".lane"), kerb: root.querySelector(".kerb") }));
+  shift(road.lane, d, 1600);
+  if (road.kerb) shift(road.kerb, d, 80);
 };
 
 /* ---------- One loop, only for what is on screen ---------- */
-const jobs = new Map(), seen = new Set(), sized = new Set();
+const jobs = new Map(), seen = new Set(), sized = new Set(), spots = new Map();
 let ticking = 0, last = 0;
 function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)), t = now / 1000;
   last = now;
   frame = dt;
-  for (const el of [...seen]) jobs.get(el)?.(dt, t);
-  ticking = jobs.size ? requestAnimationFrame(tick) : 0;
+  if (stale) {
+    stale = false;
+    look();
+    for (const [el, s] of spots) if (seen.has(el)) { const r = el.getBoundingClientRect(); s.y = r.top + view.y; s.height = r.height; }
+  }
+  for (const el of [...seen]) {
+    const s = spots.get(el);
+    if (s) { s.top = s.y - view.y; s.bottom = s.top + s.height; }
+    jobs.get(el)?.(dt, t, s);
+  }
+  ticking = seen.size ? requestAnimationFrame(tick) : 0;
 }
-const io = new IntersectionObserver((list) => list.forEach((e) => {
-  if (!jobs.has(e.target)) return;
-  e.target.classList.toggle("rest", !e.isIntersecting);
-  if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
-}), { rootMargin: "80px" });
+const wake = () => { if (!ticking && seen.size) { last = performance.now(); ticking = requestAnimationFrame(tick); } };
+const io = new IntersectionObserver((list) => {
+  list.forEach((e) => {
+    if (!jobs.has(e.target)) return;
+    e.target.classList.toggle("rest", !e.isIntersecting);
+    if (e.isIntersecting) { soon(e.target); seen.add(e.target); stale = true; } else seen.delete(e.target);
+  });
+  wake();
+}, { rootMargin: "80px" });
+
+/* Big background photos wait for the class "soon" (see storefront.css): it comes well before the scene is reached,
+   or once the first page has settled and the browser has nothing else to do, one scene at a time. */
+const waiting = new Map(), reached = new WeakSet();
+const soon = (el) => {
+  reached.add(el);
+  if (!el.classList.contains("soon")) el.classList.add("soon");
+  ahead.unobserve(el);
+  const list = waiting.get(el);
+  if (list) { waiting.delete(el); list.forEach((f) => f()); }
+};
+const ahead = new IntersectionObserver((list) => list.forEach((e) => e.isIntersecting && soon(e.target)), { rootMargin: "1200px 0px" });
+// Calls fn once el is about to be reached. Returns a function that cancels it.
+export function whenNear(el, fn) {
+  if (reached.has(el)) { fn(); return () => {}; }
+  const list = waiting.get(el) || new Set();
+  list.add(fn);
+  waiting.set(el, list);
+  ahead.observe(el);
+  return () => { list.delete(fn); if (!list.size && waiting.get(el) === list) { waiting.delete(el); if (!jobs.has(el)) ahead.unobserve(el); } };
+}
+const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 200));
+const spare = () => setTimeout(function next() {
+  if (document.documentElement.classList.contains("gc-intro")) return setTimeout(next, 800);
+  idle(() => {
+    const el = [...jobs.keys(), ...waiting.keys()].find((e) => !reached.has(e) && e.getClientRects().length);
+    if (!el) return;
+    soon(el);
+    setTimeout(next, 700);
+  });
+}, 3000);
+if (!navigator.connection?.saveData) document.readyState === "complete" ? spare() : window.addEventListener("load", spare, { once: true });
 
 export const isSeen = (el) => seen.has(el);
 // How many scenes are running. Used to check that leaving a page stops its scenes.
 export const running = () => jobs.size;
 
 // run(el, job): calls job(dt, t) on every frame while el is on screen. Returns a function that stops it.
-export function run(el, job = () => {}) {
+// With watch, job also gets where el is on the screen: { top, bottom, height }.
+export function run(el, job = () => {}, watch = false) {
   jobs.set(el, job);
+  if (watch) { spots.set(el, { y: 0, top: 0, bottom: 0, height: 0 }); stale = true; }
   io.observe(el);
-  if (!ticking) { last = performance.now(); ticking = requestAnimationFrame(tick); }
-  return () => { jobs.delete(el); seen.delete(el); io.unobserve(el); el.classList.remove("rest"); };
+  if (!reached.has(el)) ahead.observe(el);
+  return () => { jobs.delete(el); seen.delete(el); spots.delete(el); io.unobserve(el); if (!waiting.has(el)) ahead.unobserve(el); el.classList.remove("rest"); };
 }
 window.addEventListener("resize", () => sized.forEach((f) => f()));
 export function onSize(fn) {

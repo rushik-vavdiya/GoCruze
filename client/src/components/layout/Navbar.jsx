@@ -4,7 +4,7 @@ import { CarFront, CircleHelp, Compass, Gem, Heart, House, IdCard, Info, LayoutD
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.js";
 import { ROLES } from "../../config/roles.js";
-import { carPhoto, carsOfType, plural, useFleet } from "../../storefront/fleet.js";
+import { carPhotoSet, carsOfType, plural, useFleet } from "../../storefront/fleet.js";
 import Bell from "../../notifications/Bell.jsx";
 import { Logo } from "../../storefront/ui.jsx";
 
@@ -15,14 +15,22 @@ const FACE = { suv: "Toyota Fortuner", luxury: "Land Rover Range Rover Velar", s
 const ORDER = Object.keys(FACE);
 const rank = (c) => (ORDER.indexOf(c.slug) + 1 || 99);
 
-function CarMenu({ open }) {
+function CarMenu({ open, warm }) {
   const { cars, categories } = useFleet();
+  const [pics, setPics] = useState(false);
+  // The photos wait until the menu is about to open, or until the page has settled
+  useEffect(() => { if (open || warm) setPics(true); }, [open, warm]);
+  useEffect(() => {
+    if (pics) return;
+    const t = setTimeout(() => setPics(true), 9000);
+    return () => clearTimeout(t);
+  }, [pics]);
   const types = categories.map((c) => ({ ...c, list: carsOfType(cars, c) })).filter((c) => c.list.length).sort((a, b) => rank(a) - rank(b)).slice(0, 7);
   return (
     <div className={`car-menu${open ? " open" : ""}`} id="carMenu">
       {types.map((c) => (
         <Link key={c._id} to={`/cars?category=${c._id}`}>
-          <img src={carPhoto(c.list.find((x) => x.displayName === FACE[c.slug]) || c.list[0])} alt="" loading="lazy" width="900" height="600" />
+          <img {...(pics || open || warm ? carPhotoSet(c.list.find((x) => x.displayName === FACE[c.slug]) || c.list[0], "(max-width: 1240px) 64px, 170px") : {})} alt="" decoding="async" width="900" height="600" />
           <b>{c.name}</b><span>{plural(c.list.length, "car")}</span>
         </Link>
       ))}
@@ -40,6 +48,7 @@ export default function Navbar() {
   const [nav, setNav] = useState(false);
   const [menu, setMenu] = useState(""); // "cars", "me" or closed
   const [acct, setAcct] = useState(false); // the account card in the phone menu
+  const [warm, setWarm] = useState(false); // the Cars menu photos are fetched once someone heads for it
   const admin = user?.role === ROLES.ADMIN;
 
   useEffect(() => { setNav(false); setMenu(""); }, [pathname, search]);
@@ -78,19 +87,22 @@ export default function Navbar() {
   /* tuck away on the way down, return on the way up */
   useEffect(() => {
     const bar = top.current;
-    let last = window.scrollY;
+    let last = window.scrollY, tuck = 0;
+    // once the bar is out of sight its logo stops moving too
+    const tucked = (on) => { clearTimeout(tuck); if (on) tuck = setTimeout(() => bar.classList.add("tucked"), 400); else bar.classList.remove("tucked"); };
     const scroll = () => {
       const y = window.scrollY;
       if (Math.abs(y - last) < 8) return;
       const away = y > last && y > 400 && !bar.querySelector(".nav.open, .nt-box") && !bar.contains(document.activeElement);
+      if (away !== bar.classList.contains("away")) tucked(away);
       bar.classList.toggle("away", away);
       if (away) setMenu("");
       last = y;
     };
-    const show = () => bar.classList.remove("away");
+    const show = () => { bar.classList.remove("away"); tucked(false); };
     window.addEventListener("scroll", scroll, { passive: true });
     bar.addEventListener("focusin", show);
-    return () => { window.removeEventListener("scroll", scroll); bar.removeEventListener("focusin", show); };
+    return () => { clearTimeout(tuck); window.removeEventListener("scroll", scroll); bar.removeEventListener("focusin", show); };
   }, []);
 
   const toggle = (name) => setMenu(menu === name ? "" : name);
@@ -114,9 +126,9 @@ export default function Navbar() {
         <Logo />
         <nav className={`nav${nav ? " open" : ""}`} id="nav" aria-label="Main">
           <NavLink to="/" end><House className="ni" aria-hidden="true" />Home</NavLink>
-          <div className="has-menu">
+          <div className="has-menu" onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)}>
             <button type="button" className="menu-btn" ref={carsBtn} aria-expanded={menu === "cars"} aria-controls="carMenu" onClick={() => toggle("cars")}><CarFront className="ni" aria-hidden="true" />Cars <Chevron /></button>
-            <CarMenu open={menu === "cars"} />
+            <CarMenu open={menu === "cars"} warm={warm || nav} />
           </div>
           <NavLink to="/locations"><MapPin className="ni" aria-hidden="true" />Locations</NavLink>
           <NavLink to="/trips"><Compass className="ni" aria-hidden="true" />Trips</NavLink>

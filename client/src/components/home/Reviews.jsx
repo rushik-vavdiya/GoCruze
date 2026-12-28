@@ -39,7 +39,7 @@ export default function Reviews() {
           const who = review.userId?.name || "GoCruze customer";
           return (
             <article className={`shot${i === on ? " on" : ""}`} key={photo} style={{ "--at": at }}>
-              <img src={`/design/photos/${photo}.webp`} alt="" loading="lazy" />
+              <img src={`/design/photos/${photo}.webp`} alt="" loading="lazy" decoding="async" />
               <figure className="said"><blockquote>{review.comment}</blockquote><figcaption>{who}, {car}</figcaption></figure>
               <button type="button" aria-label={`Review by ${who}, ${car}`} aria-expanded={i === on} onClick={() => { setMine(true); setOn(i); }}><span>{car}</span></button>
               <i className="bar-fill" onAnimationEnd={() => setOn((n) => (n + 1) % shots.length)} />

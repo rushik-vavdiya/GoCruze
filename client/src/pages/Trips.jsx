@@ -5,6 +5,7 @@ import { useTitle } from "../storefront/fleet.js";
 import { PageHero } from "../storefront/scenes.jsx";
 import { CarHolders, Flow, LoadError, Notice } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const STEPS = [["Pick a trip", "Every trip has fixed dates and a planned route."], ["Choose your seats", "Tell us how many people are coming."], ["We confirm", "Our team calls you to confirm the booking."], ["Travel together", "We handle the cars, the drivers and the route."]];
 
@@ -18,7 +19,7 @@ export default function Trips() {
 
   return (
     <>
-      <PageHero car="fortuner" photo="/design/photos/road-hills.webp?v=2" at="50% 45%">
+      <PageHero car="fortuner" photo={photoUrl("road-hills")} at="50% 45%">
         <h1>Travel together, drive happy</h1>
         <p className="lead">Join a planned group trip. We handle the cars, drivers and route.</p>
         <div className="row"><a className="btn big" href="#trips">See upcoming trips</a></div>

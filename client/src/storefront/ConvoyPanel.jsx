@@ -73,7 +73,7 @@ export default function ConvoyPanel({ packs, pack, onPick, fleet = [], title, ch
               <div className="row">{children}</div>
             </div>
             <ul className="roster">
-              {pack.list.map(({ car, n }, i) => <li key={pack.id + car.id} style={{ "--i": i }}><b>{n}×</b>{photo(car) && <img src={photo(car)} alt="" />}<span>{car.name}</span></li>)}
+              {pack.list.map(({ car, n }, i) => <li key={pack.id + car.id} style={{ "--i": i }}><b>{n}×</b>{photo(car) && <img src={photo(car)} alt="" loading="lazy" decoding="async" />}<span>{car.name}</span></li>)}
             </ul>
           </div>
           <p className="con-note">Sample prices with drivers, flower decoration and fuel for 100 km per car. 18% GST is extra.</p>

@@ -8,6 +8,7 @@ import { showDay, today, useTitle } from "../storefront/fleet.js";
 import { Dialog, LoadError, Notice, Pick } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
 import { formatRupees, isStepped } from "../utils/format.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const EMPTY = {
   upcoming: ["No upcoming trips", "Find a car and book it in a few minutes."],
@@ -55,7 +56,7 @@ export default function MyBookings() {
 
   return (
     <>
-      <AccountTop car="scorpio" photo="/design/photos/road-hills.webp?v=2" at="50% 45%" title="Your trips" text="See upcoming trips, past rentals and cancelled bookings." />
+      <AccountTop car="scorpio" photo={photoUrl("road-hills")} at="50% 45%" title="Your trips" text="See upcoming trips, past rentals and cancelled bookings." />
       <section className="wrap end">
         <Pick label="Booking groups" style={{ marginBottom: "1.4rem" }} value={tab} onChange={(t) => setParams(t === "upcoming" ? {} : { tab: t }, { replace: true })} options={Object.keys(EMPTY).map((t) => [t, items ? `${name(t)} (${groups[t].length})` : name(t)])} />
         {error ? <LoadError title="Could not load your trips" text={error} retry={load} /> : !items ? <div className="wait" role="status" aria-label="Loading your trips" /> : groups[tab].length ? (

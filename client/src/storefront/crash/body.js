@@ -3,8 +3,8 @@
 
 export const MID = [0.5, 0.27]; // centre of weight, as parts of the car photo's width
 export const REST = 0.489 - MID[1]; // height of that centre when the car stands on its wheels
-// Corners that can touch the road: x, y (parts of the photo's width) and radius. The front wheel is gone.
-const HULL = [[0.203, 0.389, 0.1], [0.82, 0.4, 0], [0.96, 0.33, 0], [0.6, 0.375, 0], [0.07, 0.01, 0], [0.56, 0.02, 0], [0.82, 0.2, 0], [0, 0.12, 0], [0.01, 0.34, 0]];
+// Corners of the wreck that can touch the road: x, y (parts of the photo's width) and radius. In front it stands on the bare brake disc.
+const HULL = [[0.203, 0.389, 0.1], [0.768, 0.462, 0], [0.92, 0.385, 0], [0.934, 0.33, 0], [0.62, 0.41, 0], [0.09, 0.012, 0], [0.4, 0.008, 0], [0.56, 0.04, 0], [0.85, 0.19, 0], [0, 0.13, 0], [0.013, 0.345, 0]];
 const GRAVITY = 3.6, INERTIA = 0.103, BOUNCE = 0.28, GRIP = 0.55;
 export const STEP = 1 / 240;
 

@@ -5,6 +5,7 @@ import { carPhoto, cutoutOf, showDay, timeText, useTitle } from "../storefront/f
 import { PageHero } from "../storefront/scenes.jsx";
 import { Flow, Notice, Sum } from "../storefront/ui.jsx";
 import { formatRupees } from "../utils/format.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const NEXT = [
   ["We check your licence and ID", "The car is reserved for you. You get a message when your booking is confirmed."],
@@ -29,7 +30,7 @@ export default function BookingSuccess() {
 
   return (
     <>
-      <PageHero slim car={cutoutOf(car?.displayName) || "fortuner"} photo="/design/photos/india-gate.webp?v=2" at="50% 88%">
+      <PageHero slim car={cutoutOf(car?.displayName) || "fortuner"} photo={photoUrl("india-gate")} at="50% 88%">
         <h1>{b ? ("We got your booking") : "Your bookings"}</h1>
         {b && <p className="lead">Booking reference {String(b._id).slice(-6).toUpperCase()}</p>}
       </PageHero>

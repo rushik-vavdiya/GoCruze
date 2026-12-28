@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CARS, Car, calm, carImg, clamp } from "./engine.js";
+import { CARS, Car, calm, carImg, clamp, put } from "./engine.js";
 import { LogoArt } from "./logo.jsx";
 import { drape, dust, trailerArt } from "./introFx.js";
 
@@ -13,6 +13,7 @@ const LEAVE = 4.35;
 const HOP = 0.56; // time in the air when stepping out of the car's way
 const WHEEL = `/design/cars/${CAR}-w1.webp?v=2`; // the trailer runs on the same real wheels
 
+const RAD = Math.PI / 180;
 const mix = (a, b, p) => a + (b - a) * p;
 const part = (t, from, to) => clamp((t - from) / (to - from));
 const out = (p) => 1 - (1 - p) ** 3;
@@ -79,11 +80,11 @@ export default function Intro() {
     const page = document.documentElement, home = host.querySelector(".logo");
     const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
     const rig = $(".in-rig"), holder = $(".in-car"), mark = $(".in-mark"), load = $(".in-load"), canvas = $(".in-fx"), trailer = $(".in-trailer"), man = $(".in-man"), yes = $(".in-yes");
-    const legs = $$(".in-leg"), shins = $$(".in-shin"), far = $(".in-arm.far"), near = $(".in-arm.near"), wheels = $$(".in-wheel");
+    const legs = $$(".in-leg"), shins = $$(".in-shin"), far = $(".in-arm.far"), near = $(".in-arm.near"), fores = new Map([far, near].map((el) => [el, el.querySelector(".in-fore")])), wheels = $$(".in-wheel");
     const car = new Car(CAR, holder);
-    const hand = $(".in-arm.near .in-hand"), ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d");
     let frame = 0, started = 0, size = null, rigX = null, gone = false, items = [], cover = null;
-    const rest = () => items.forEach((it) => Object.assign(it.el.style, { translate: "", scale: "", rotate: "" }));
+    const rest = () => items.forEach((it) => ["translate", "scale", "rotate"].forEach((k) => put(it.el, k, "")));
     const PAD = 40; // the canvas reaches above and below the bar
 
     const px = (el, box2) => Object.assign(el.style, Object.fromEntries(Object.entries(box2).map(([k, v]) => [k, `${v}px`])));
@@ -120,7 +121,7 @@ export default function Intro() {
       const front = deckX + (carX + carW - deckX) * small; // nose of the car once it is smaller
       // the moment the nose or tail reaches a place on the bar
       const when = (distance) => LEAVE + (distance < speed * 0.15 ? Math.sqrt(Math.max(0, distance) * 0.6 / speed) : distance / speed + 0.15);
-      items.forEach((it) => Object.assign(it.el.style, { translate: "", scale: "", rotate: "" }));
+      rest();
       const list = [...host.querySelectorAll(":scope > .nav > *, :scope > .signin, :scope > .me, :scope > .nt, :scope > .btn, :scope > .burger")]
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0) // "Sign in" is still invisible while the sign-in check runs, it jumps all the same
@@ -152,7 +153,7 @@ export default function Intro() {
       const end = Math.max(when(bar.width - deckX) , ...items.map((it) => it.down + 0.3)) + 0.1;
 
       size = { from: -(carX + carW + 12), lift, behind: carX + carW * 0.3 - manX, wheel, H, W: bar.width, ground, deckX, tail: deckX, rear: carX + carW * 0.2, speed, small, end,
-        walk: art.width * 1.08, jump: bar.top + H / 2 - 9 };
+        walk: art.width * 1.08, jump: bar.top + H / 2 - 9, manX: manX - manH * (50 / 164), manY: ground - manH * (160 / 164), manK: manH / 164 };
     };
 
     const done = () => {
@@ -191,9 +192,9 @@ export default function Intro() {
         // stepping aside as the car arrives (or down under the bar on a phone)
         leap(it.inAt, it.inAt + HOP, 0, it.dx, 0, it.dy, it.dy ? size.jump * 0.55 : size.jump);
       }
-      it.el.style.translate = `${x}px ${y}px`;
-      it.el.style.scale = `${sx} ${sy}`;
-      it.el.style.rotate = `${turn}deg`;
+      put(it.el, "translate", `${x}px ${y}px`);
+      put(it.el, "scale", `${sx} ${sy}`);
+      put(it.el, "rotate", `${turn}deg`);
       // a puff where it lands
       for (const [down, at, low] of [[it.goes ? it.inAt + HOP : -9, it.dx, it.dy], [it.down, 0, 0]])
         for (const side of [-1, 1]) dust(ctx, it.x + at + it.w / 2 + side * it.w * 0.3, it.mid + low + size.H * 0.14, part(t, down, down + 0.4), size.H * 0.6, side);
@@ -205,8 +206,8 @@ export default function Intro() {
       const scale = mix(1, size.small, soft(part(t, LEAVE - 0.3, LEAVE + 0.05)));
       const moved = rigX === null ? 0 : x - rigX;
       rigX = x;
-      rig.style.transformOrigin = `${size.deckX}px ${size.ground}px`;
-      rig.style.transform = `translateX(${x}px) scale(${scale})`;
+      put(rig, "transformOrigin", `${size.deckX}px ${size.ground}px`);
+      put(rig, "transform", `translateX(${x}px) scale(${scale})`);
       car.roll(moved / scale);
       // weight: a shake on the road, a nose dive when it brakes, a squat when it pulls away
       const speed = clamp(Math.abs(moved) / (size.H * 0.09));
@@ -215,8 +216,8 @@ export default function Intro() {
       const shake = Math.sin(t * 34) * speed * 0.7;
       car.place(0, shake + Math.abs(dive) * 0.5, dive);
       const sag = shake * 0.8 + Math.sin(braking * Math.PI * 3) * (1 - braking) * 1.6;
-      trailer.style.transform = `translateY(${sag}px)`;
-      wheels.forEach((w) => (w.style.transform = `rotate(${x / scale / (size.wheel / 2)}rad)`));
+      put(trailer, "transform", `translateY(${sag}px)`);
+      wheels.forEach((w) => put(w, "transform", `rotate(${x / scale / (size.wheel / 2)}rad)`));
 
       // the man: out from behind the car, takes the corner, draws it down, gathers it up, cheers, goes back
       const come = soft(part(t, 1.3, 1.85)), back = soft(part(t, 3.75, 4.25));
@@ -226,35 +227,43 @@ export default function Intro() {
       const swing = walking ? Math.sin(t * 20) : 0;
       const cheer = soft(part(t, 3.25, 3.42)) * (1 - soft(part(t, 3.68, 3.78)));
       const hop = cheer * Math.abs(Math.sin((t - 3.25) * 9)) * -4 - Math.abs(swing) * 1.5 + tug * (1 - scoop) * 2;
-      man.style.transform = `translate(${mix(mix(size.behind, 0, come) + haul, size.behind, back)}px,${hop}px)`;
-      man.style.opacity = Math.min(part(t, 1.3, 1.45), 1 - part(t, 4.1, 4.25));
-      man.style.zIndex = come > 0.55 && back < 0.45 ? 6 : 2;
-      legs.forEach((leg, i) => (leg.style.transform = `rotate(${swing * (i ? -24 : 24)}deg)`));
-      shins.forEach((shin, i) => (shin.style.transform = `rotate(${walking ? Math.max(0, (i ? -1 : 1) * Math.cos(t * 20)) * 34 : 0}deg)`));
+      const mx = mix(mix(size.behind, 0, come) + haul, size.behind, back);
+      put(man, "transform", `translate(${mx}px,${hop}px)`);
+      put(man, "opacity", Math.min(part(t, 1.3, 1.45), 1 - part(t, 4.1, 4.25)));
+      put(man, "zIndex", come > 0.55 && back < 0.45 ? 6 : 2);
+      legs.forEach((leg, i) => put(leg, "transform", `rotate(${swing * (i ? -24 : 24)}deg)`));
+      shins.forEach((shin, i) => put(shin, "transform", `rotate(${walking ? Math.max(0, (i ? -1 : 1) * Math.cos(t * 20)) * 34 : 0}deg)`));
       // the near arm reaches high for the corner, draws it down, then lifts the bundle
       const held = mix(mix(mix(swing * 22, 108, reach), 42, tug), 78, scoop);
       const arm = (el, angle, up, bend, upBend) => {
-        el.style.transform = `rotate(${mix(angle, up, cheer)}deg)`;
-        el.querySelector(".in-fore").style.transform = `rotate(${mix(bend, upBend, cheer)}deg)`;
+        put(el, "transform", `rotate(${mix(angle, up, cheer)}deg)`);
+        put(fores.get(el), "transform", `rotate(${mix(bend, upBend, cheer)}deg)`);
       };
-      arm(near, mix(held, swing * 22, let_go), 140, tug * 22 * (1 - let_go), 30);
+      const nearAngle = mix(held, swing * 22, let_go), nearBend = tug * 22 * (1 - let_go);
+      arm(near, nearAngle, 140, nearBend, 30);
       arm(far, mix(-swing * 22, 22, reach * (1 - let_go)), -140, 0, -30);
       man.classList.toggle("glad", t > 2.7);
-      yes.style.opacity = cheer;
-      yes.style.translate = `${haul}px 0`;
-      yes.style.transform = `scale(${0.5 + 0.5 * cheer}) rotate(-4deg)`;
+      put(yes, "opacity", cheer);
+      put(yes, "translate", `${haul}px 0`);
+      put(yes, "transform", `scale(${0.5 + 0.5 * cheer}) rotate(-4deg)`);
 
       // the logo rides on the trailer, then settles into its place as the trailer leaves
       const settle = soft(part(t, LEAVE, LEAVE + 0.5)), pop = Math.sin(part(t, 3.0, 3.55) * Math.PI) * 0.12;
       const rideY = t < 2.5 ? sag : 0;
-      load.style.transform = `translate(${t < 3 ? x : 0}px,${size.lift * (1 - settle) - pop * 14 + rideY}px) scale(${1 + pop})`;
+      put(load, "transform", `translate(${t < 3 ? x : 0}px,${size.lift * (1 - settle) - pop * 14 + rideY}px) scale(${1 + pop})`);
 
       // the cloth: rides on the logo, slides down into a heap like a sari let go of, and he gathers it up
       ctx.clearRect(0, -PAD, size.W, size.H + PAD * 3);
-      const origin = root.getBoundingClientRect(), h = hand.getBoundingClientRect();
+      // where his hand is, worked out from the turns of his arm instead of asking the page
+      let fist = null;
+      if (t > 1.8 && t < 3.34) {
+        const a1 = mix(nearAngle, 140, cheer) * RAD, a2 = a1 + mix(nearBend, 30, cheer) * RAD;
+        const ex = 38 - Math.sin(a1) * 25, ey = 45 + Math.cos(a1) * 25;
+        fist = { x: size.manX + mx + (ex - Math.sin(a2) * 24.5) * size.manK, y: size.manY + hop + (ey + Math.cos(a2) * 24.5) * size.manK };
+      }
       drape(ctx, { x: cover.x + (t < 2 ? x : 0), y: cover.y + rideY, w: cover.w, h: cover.h }, size.H, {
         t, fall: part(t, 2.08, 2.85), gather: part(t, 2.75, 3.15), grab: reach * (1 - let_go),
-        fist: t > 1.8 ? { x: h.left + h.width / 2 - origin.left, y: h.top + h.height / 2 - origin.top } : null,
+        fist,
         wind: t < 1.5 ? speed : 0, alpha: 1 - part(t, 3.12, 3.34),
       });
       dust(ctx, size.tail + x, size.ground, part(t, 1.0, 1.9), size.H, 1);

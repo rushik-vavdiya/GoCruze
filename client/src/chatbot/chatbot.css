@@ -105,6 +105,10 @@ body:has([aria-modal="true"]) .chatbot { z-index: 45; }
   .chatbot-up { bottom: 96px; }
   .chatbot-up .chatbot-box { height: min(620px, calc(100dvh - 180px)); }
 }
+/* on phones the button waits until the home page's car price has scrolled out of its corner (see Hero.jsx) */
+@media (max-width: 820px) {
+  .dash-at-chat .chatbot-open { visibility: hidden; }
+}
 @media (prefers-reduced-motion: reduce) {
   .chatbot * { animation: none !important; }
 }

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { carPhoto, plural, showDay, timeText, today } from "../../storefront/fleet.js";
+import { carPhotoSet, plural, showDay, timeText, today } from "../../storefront/fleet.js";
 import { Sum } from "../../storefront/ui.jsx";
 import { bookingState, formatRupees, isStepped, paymentSummary } from "../../utils/format.js";
 import AgreeBox from "./AgreeBox.jsx";
@@ -47,7 +47,7 @@ export default function BookingItem({ booking: b, onCancel, onChange }) {
   const line = [b.drivingOption === "driver" ? ["With driver", b.driverId?.name].filter(Boolean).join(" ") : "Self drive", !self && car?.locationId?.name && `pickup at ${car.locationId.name}`, b.pickupTime && timeText(b.pickupTime)].filter(Boolean).join(", ");
   return (
     <li className="tripl">
-      {car?.images?.[0] ? <img src={carPhoto(car)} alt="" width="900" height="600" loading="lazy" /> : <span className="wait" style={{ minHeight: 0, aspectRatio: "3/2", animation: "none" }} />}
+      {car?.images?.[0] ? <img {...carPhotoSet(car, "(max-width: 820px) 90vw, 230px")} alt="" width="900" height="600" loading="lazy" decoding="async" /> : <span className="wait" style={{ minHeight: 0, aspectRatio: "3/2", animation: "none" }} />}
       <div>
         <span className={`state${b.status === "cancelled" ? " off" : ""}`}>{live && self ? SELF[bookingState(b)] : live && b.agreedAt ? "Car comes back" : live && b.finishAskedAt ? "Trip finished?" : live && b.tripStartedAt ? "Trip in progress" : bookingState(b) === "waiting" ? "Finding your driver" : b.status[0].toUpperCase() + b.status.slice(1)}</span>
         <h3 style={{ marginTop: ".6rem" }}>{car?._id ? <Link to={`/cars/${car._id}`}>{name}</Link> : name}</h3>

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUp, ImagePlus, MessageCircle, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.js";
 import useAuthModal from "../hooks/useAuthModal.js";
-import ChatBooking from "./ChatBooking.jsx";
 import ChatText from "./ChatText.jsx";
 import "./chatbot.css";
+
+// The booking steps are fetched when the chat is opened
+const loadBooking = () => import("./ChatBooking.jsx");
+const ChatBooking = lazy(loadBooking);
 
 const HELLO = { role: "bot", text: "Hello! I am the GoCruze assistant. Ask me about cars or booking, or send me a car photo." };
 
@@ -57,6 +60,8 @@ export default function Chatbot() {
 
   const last = messages[messages.length - 1];
   const typing = last.role === "bot" && typed < last.text.length;
+
+  useEffect(() => { if (open) loadBooking().catch(() => {}); }, [open]);
 
   // write the newest reply a few letters at a time; long replies go faster
   useEffect(() => {
@@ -241,6 +246,7 @@ export default function Chatbot() {
               );
             })}
             {booking && !typing && (
+              <Suspense fallback={null}>
               <ChatBooking
                 key={booking.carId}
                 carId={booking.carId}
@@ -251,6 +257,7 @@ export default function Chatbot() {
                 onSignIn={signIn}
                 avatar={avatar}
               />
+              </Suspense>
             )}
             {busy && (
               <div className="chatbot-row">

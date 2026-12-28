@@ -12,6 +12,7 @@ import { HelpBox, LoadError, Sum } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
 import { formatRupees, tripDates } from "../utils/format.js";
 import { imageUrl } from "../utils/image.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const rupees = (n) => formatRupees(n * 100);
 
@@ -80,7 +81,7 @@ export default function TripDetail() {
   const banner = trip.banner?.url || trip.images[0]?.url, photos = trip.banner ? trip.images : trip.images.slice(1), { tone } = tripBadge(trip);
   return (
     <>
-      <PageHero car="fortuner" photo={banner ? imageUrl(banner, 1920) : "/design/photos/road-hills.webp?v=2"} at="50% 50%">
+      <PageHero car="fortuner" photo={banner ? imageUrl(banner, 1920) : photoUrl("road-hills")} at="50% 50%">
         <h1 className="trip-name">{trip.title}</h1>
         <p className="lead">{trip.summary}</p>
         <div className="row">{!trip.isClosed && <a className="btn big" href="#book">Book seats</a>}<span className={`state${tone}`}>{seatText(trip)}</span></div>

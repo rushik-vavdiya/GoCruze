@@ -5,6 +5,7 @@ import { faqs } from "../data/faqs.js";
 import { TEL, useTitle } from "../storefront/fleet.js";
 import { PageHero, PhotoSwap } from "../storefront/scenes.jsx";
 import { Pick, SearchBox } from "../storefront/ui.jsx";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const PICTURE = { Booking: "ask-book", "Pricing & payment": "ask-price", "On the trip": "drive-self", "Trips & weddings": "heli-lawn", "Driving with us": "be-driven" };
 const nameOf = (group) => group.replace(" & ", " and ");
@@ -33,7 +34,7 @@ export default function Faq() {
             {!list.length && <div className="none"><h2>No matching questions</h2><p>Try different words, or ask our team directly on <a href={TEL}>{CONTACT.phone}</a>.</p></div>}
           </div>
           <aside className="qa-side">
-            <PhotoSwap className="pic" src={`/design/photos/${PICTURE[shown] || "ask-book"}.webp`} next="in" />
+            <PhotoSwap className="pic" src={photoUrl(PICTURE[shown] || "ask-book", "")} next="in" />
             <div className="txt"><h3>Still stuck? Ask our team</h3><p style={{ margin: ".6rem 0" }}>We usually reply within a few hours.</p><a href={TEL}>{CONTACT.phone}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><Link className="btn big" to="/contact">Contact us</Link></div>
           </aside>
         </div>

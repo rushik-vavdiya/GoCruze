@@ -7,12 +7,13 @@ import { showDay, useTitle } from "../storefront/fleet.js";
 import { CountTo, HeliSky, PhotoSwap } from "../storefront/scenes.jsx";
 import { Flow, Terms } from "../storefront/ui.jsx";
 import { imageUrl } from "../utils/image.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const FACTS = [["50%", "advance confirms your date"], ["7 to 14 days", "to get landing permissions, so book early"], ["Daylight", "flights only, sunrise to sunset"], ["30 × 30 m", "clear, flat landing area needed at the venue"]];
 const PICS = [["heli-lawn", "62% 60%"], ["heli-ready", "40% 70%"], ["heli-cabin", "60% 50%"]];
 const GALLERY = [
   { url: "/design/photos/heli-cabin.webp", alt: "Tan leather seats inside a private helicopter", text: "Leather cabin seats", at: "72% 50%" },
-  { url: "/design/photos/heli-lawn.webp", alt: "Helicopter parked on a stone landing circle on a green lawn", text: "Lawn landing at the venue", at: "50% 62%" },
+  { url: photoUrl("heli-lawn", ""), alt: "Helicopter parked on a stone landing circle on a green lawn", text: "Lawn landing at the venue", at: "50% 62%" },
   { url: "/design/photos/heli-ready.webp", alt: "Dark helicopter on the tarmac with its rotor turning", text: "Ready for takeoff", at: "45% 70%" },
   { url: "/design/photos/heli-sky.webp", alt: "White and gold helicopter flying under scattered clouds", text: "In the air", at: "50% 40%" },
 ];
@@ -39,7 +40,7 @@ export default function Helicopter() {
           <div className={`con-tabs${packages.length === 3 ? " three" : ""}`} role="group" aria-label="Choose a flight">{packages.map((p) => <button type="button" key={p.id} aria-pressed={p === pack} onClick={() => setId(p.id)}>{p.name}<span>{word(p.flight)}, {rupees(p.price)}</span></button>)}</div>
           <div className="con-body">
             <div className="con-info" aria-live="polite"><h3>{pack.name}</h3><p className="hint" style={{ marginTop: ".5rem" }}>{pack.note} {word(pack.flight)}.</p><p className="con-price"><CountTo value={pack.price} format={rupees} /> + GST</p><ul>{pack.includes.map((t) => <li key={t}>{t}</li>)}</ul><div className="row"><a className="btn big" href="#book">Book this flight</a><a className="btn big line" href="#rules">Conditions and rules</a></div></div>
-            <PhotoSwap className="heli-photo" src={`/design/photos/${photo}.webp`} at={spot} />
+            <PhotoSwap className="heli-photo" src={photoUrl(photo, "")} at={spot} />
           </div>
           <p className="con-note">Sample prices. The final price depends on the date, route and venue. 18% GST is extra.</p>
         </div></div>

@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useTitle } from "../storefront/fleet.js";
-import { DrawnScene, make, useScene } from "../storefront/scenes.jsx";
+import { DrawnScene, useScene } from "../storefront/scenes.jsx";
+import { lostScene } from "../storefront/crash/lost.js";
 import "../styles/notfound.css";
 
 const FOUR = "M104 0H168V186H200V244H168V300H102V244H0V190ZM102 186V92L52 186Z";
@@ -14,8 +15,14 @@ const Four = ({ id }) => (
       {[15, 12, 9, 6, 3].map((x) => <path key={x} className="side" d={FOUR} transform={`translate(${x})`} />)}
       <path className="face" d={FOUR} />
       <path className="edge" d={FOUR} clipPath={`url(#${id})`} />
-      {BULBS.map(([x, y], i) => <circle key={i} className={`bulb b${i % 3}`} cx={x} cy={y} r="6.5" />)}
+      {BULBS.map(([x, y], i) => <circle key={i} className="bulb" cx={x} cy={y} r="6.5" />)}
     </svg>
+    {/* The glow of the bulbs fades in over them in three groups, which the browser can do without repainting the four */}
+    {[0, 1, 2].map((n) => (
+      <svg key={n} className={`nf-glow b${n}`} viewBox="0 0 212 300" aria-hidden="true">
+        {BULBS.map(([x, y], i) => i % 3 === n && <circle key={i} cx={x} cy={y} r="5.5" />)}
+      </svg>
+    ))}
   </span>
 );
 
@@ -53,13 +60,13 @@ const readable = (path) => { try { return decodeURI(path); } catch { return path
 export default function NotFound() {
   useTitle("Page not found");
   const { pathname } = useLocation();
-  const [el, scene] = useScene(make.lostScene);
+  const [el, scene] = useScene(lostScene);
   return (
     <section className="ph nf" data-scene="thar" ref={el}>
       <DrawnScene />
       <div className="nf-sign">
         <Four id="nf-four-a" />
-        <button type="button" className="nf-zero" aria-label="Spin the wheel" onClick={() => scene.current?.kick()}><Tyre /></button>
+        <button type="button" className="nf-zero" aria-label="Spin the wheel" onClick={() => scene.current?.kick()}><span className="nf-tyre"><Tyre /></span></button>
         <Four id="nf-four-b" />
       </div>
       <div className="stage nf-stage" aria-hidden="true" />

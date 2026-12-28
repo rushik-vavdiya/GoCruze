@@ -5,6 +5,7 @@ import NightCall from "../storefront/NightCall.jsx";
 import { calm, carImg, clamp } from "../storefront/engine.js";
 import { useTitle } from "../storefront/fleet.js";
 import { PageHero } from "../storefront/scenes.jsx";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const VOWS = [
   ["Honest pricing", "The price you see is the price you pay. No surprise fees at the counter, no fine print you find out about later.", "swift"],
@@ -43,7 +44,7 @@ function Vow({ title, text, car }) {
     see.observe(el.current);
     return () => see.disconnect();
   }, []);
-  return <li ref={el} className={seen ? "in" : undefined}><h3>{title}</h3><p>{text}</p><img src={carImg(car)} alt="" /></li>;
+  return <li ref={el} className={seen ? "in" : undefined}><h3>{title}</h3><p>{text}</p><img src={carImg(car)} alt="" loading="lazy" decoding="async" /></li>;
 }
 
 export default function About() {
@@ -54,7 +55,7 @@ export default function About() {
 
   return (
     <>
-      <PageHero car="mini" photo="/design/photos/drive-coast.webp?v=2" at="50% 26%">
+      <PageHero car="mini" photo={photoUrl("drive-coast")} at="50% 26%">
         <h1>We make renting a car feel easy</h1>
         <p className="lead">Getting a car should take minutes, not an afternoon of paperwork. That one idea shapes everything we build.</p>
         <div className="row"><Link className="btn big" to="/cars">Browse cars</Link><Link className="btn big line" to="/contact">Talk to us</Link></div>

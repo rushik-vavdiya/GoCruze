@@ -7,6 +7,7 @@ import { PageLoader } from "./components/Spinner.jsx";
 import { ROLES } from "./config/roles.js";
 
 // Pages load only when they are opened, so the first page downloads less code.
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 const AdminLayout = lazy(() => import("./layouts/AdminLayout.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
 const CarDetail = lazy(() => import("./pages/CarDetail.jsx"));
@@ -49,7 +50,6 @@ const ServicePages = lazy(() => import("./pages/admin/ServicePages.jsx"));
 const MessageList = lazy(() => import("./pages/admin/MessageList.jsx"));
 const SendNotification = lazy(() => import("./pages/admin/SendNotification.jsx"));
 const ReviewList = lazy(() => import("./pages/admin/ReviewList.jsx"));
-const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 const Login = lazy(() => import("./pages/auth/Login.jsx"));
 const Register = lazy(() => import("./pages/auth/Register.jsx"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword.jsx"));
@@ -75,13 +75,17 @@ const Plain = () => <section className="wrap end plain-page"><Outlet /></section
 export default function App() {
   // When the browser is idle, download the pages people open next, so clicks feel instant.
   useEffect(() => {
+    if (navigator.connection?.saveData) return;
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-    const id = idle(() => {
-      import("./pages/BrowseCars.jsx");
-      import("./pages/CarDetail.jsx");
-      import("./pages/Locations.jsx");
-    });
-    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+    let id = 0;
+    const timer = setTimeout(() => {
+      id = idle(() => {
+        import("./pages/BrowseCars.jsx");
+        import("./pages/CarDetail.jsx");
+        import("./pages/Locations.jsx");
+      });
+    }, 2000);
+    return () => { clearTimeout(timer); if (id) window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id); };
   }, []);
 
   return (

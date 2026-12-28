@@ -1,6 +1,6 @@
 // React wrappers for the moving scenes. React draws the still parts once; scenes.js moves them through refs.
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { ART, CARS, LAMPS, calm, carImg, clamp, tiles } from "./engine.js";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
+import { ART, CARS, LAMPS, calm, carImg, clamp, tiles, whenNear } from "./engine.js";
 import * as make from "./scenes.js";
 
 /* useScene(setup): runs setup(element) when the element is on the page and stops it when it leaves.
@@ -27,7 +27,7 @@ function Layer({ kind, speed }) {
     </div>
   );
 }
-export function DrawnScene() {
+export const DrawnScene = memo(function DrawnScene() {
   return (
     <div className="scene" aria-hidden="true">
       <div className="sun" />
@@ -36,7 +36,7 @@ export function DrawnScene() {
       <div className="stage" />
     </div>
   );
-}
+});
 const Road = () => <div className="road" aria-hidden="true"><div className="lane" /></div>;
 
 /* The top of a page. scene: colours of a drawn road ("mini", "thar" ...). photo: a real photo instead. */
@@ -130,10 +130,12 @@ export function CountTo({ value, format }) {
   useLayoutEffect(() => {
     const from = shown.current, t0 = performance.now();
     let id = 0;
+    if (from === value) { if (out.current) out.current.textContent = form.current(value); return; }
     const count = (now) => {
       const k = calm ? 1 : clamp((now - t0) / 700), n = k < 1 ? Math.round((from + (value - from) * (1 - (1 - k) ** 3)) / 100) * 100 : value;
       shown.current = n;
-      if (out.current) out.current.textContent = form.current(n);
+      const text = form.current(n);
+      if (out.current && out.current.textContent !== text) out.current.textContent = text;
       if (k < 1) id = requestAnimationFrame(count);
     };
     count(t0);
@@ -150,17 +152,18 @@ export function PhotoSwap({ src, at, className, first = "", next = "", vars, ...
     const el = box.current, im = new Image(), started = el.children.length > 0;
     let off = false, timer = 0;
     im.alt = "";
+    im.decoding = "async";
     im.className = started ? next : first;
     for (const [k, v] of Object.entries(style.current)) if (v) k.startsWith("--") ? im.style.setProperty(k, v) : (im.style[k] = v);
-    im.src = src;
     const show = () => {
       if (off) return;
       el.append(im);
       const tidy = () => { while (im.isConnected && el.firstChild !== im) el.firstChild.remove(); };
       if (!started || calm) tidy(); else timer = setTimeout(tidy, 900);
     };
-    im.decode().then(show, show);
-    return () => { off = true; clearTimeout(timer); };
+    // the photo is fetched only when its place on the page comes near
+    const cancel = whenNear(el, () => { im.src = src; im.decode().then(show, show); });
+    return () => { off = true; cancel(); clearTimeout(timer); };
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const el = box.current; return () => el.replaceChildren(); }, []);
   return <div ref={box} className={className} aria-hidden="true" {...rest} />;

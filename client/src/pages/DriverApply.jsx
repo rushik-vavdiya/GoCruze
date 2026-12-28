@@ -8,6 +8,7 @@ import { Done, Field, FileDrop, Submit, useForm } from "../storefront/forms.jsx"
 import { PageHero } from "../storefront/scenes.jsx";
 import { LoadError } from "../storefront/ui.jsx";
 import { getErrorMessage } from "../utils/errors.js";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const PERKS = [["Daily pay and allowance", "Earn a fixed day rate plus a daily allowance on every trip."], ["You pick the days", "Mark yourself available only when it suits you."], ["Paid on time", "Earnings reach your account every week."], ["Insured trips", "Every trip is covered from pickup to drop-off."]];
 const STEPS = ["Fill in your licence details", "Upload a photo or PDF of your licence", "We verify it, usually within 2 days"];
@@ -82,7 +83,7 @@ export default function DriverApply() {
   useTitle("Drive with us");
   return (
     <>
-      <PageHero car="eclass" photo="/design/photos/drive-hills.webp?v=2" at="50% 70%">
+      <PageHero car="eclass" photo={photoUrl("drive-hills")} at="50% 70%">
         <h1>Get paid to drive people where they’re going</h1>
         <p className="lead">Apply in five minutes. Once your licence is verified you can start taking trips.</p>
         <div className="row"><a className="btn big" href="#applyBox">Start your application</a></div>

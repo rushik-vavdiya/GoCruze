@@ -5,42 +5,54 @@ import { clamp } from "./engine.js";
 const COLS = 30, ROWS = 18;
 const mix = (a, b, p) => a + (b - a) * p;
 const soft = (p) => p * p * (3 - 2 * p);
+// Worked out once: the points of the cloth, the folds that never change and its shades of red
+const vert = Array.from({ length: COLS * ROWS }, (_, k) => {
+  const u = (k % COLS) / (COLS - 1), v = Math.floor(k / COLS) / (ROWS - 1), roll = v * Math.PI * 7 + u * 9 + Math.sin(u * 7) * 2;
+  return {
+    u, v, roll, x: 0, y: 0, loose: 0,
+    edge: Math.abs(2 * u - 1) ** 4, wave: Math.sin(u * 19) * 0.035, heap: 0.17 + 0.09 * Math.sin(u * 13 + 1) + 0.05 * Math.sin(u * 29),
+    foot: Math.sin(u * 31) * 1.3, ry: Math.sin(roll) * 0.045 * Math.sin(v * Math.PI), rx: Math.sin(roll * 0.8 + 1.7) * 0.075 + (u - 0.5) * v * 0.2 + Math.sin(u * 40) * 0.015,
+    bx: Math.sin(roll) * 0.09 + (u - 0.6) * 0.16, by: v * 0.34 + Math.sin(roll * 1.3) * 0.05,
+    hold: clamp((u - 0.72) / 0.28) ** 2 * (1 - v) ** 1.5,
+    hang: Math.sin(u * 34) * 0.6 + Math.sin(u * 15 + 2) * 0.4, ridge: Math.cos(roll), sheen: Math.max(0, Math.sin(u * 6 + v * 3 - 1)) ** 6,
+  };
+});
+const SHADES = Array.from({ length: 1001 }, (_, k) => `hsl(353 76% ${k / 10}%)`);
 
 // box: the covered logo. fall runs 0 to 1 while it slides down, gather 0 to 1 while he bundles it up.
 // fist is his hand, wind how fast the trailer is moving.
 export function drape(ctx, box, H, { t, fall = 0, gather = 0, grab = 0, fist, wind = 0, alpha = 1 }) {
   if (alpha <= 0) return;
   const floor = box.y + box.h;
-  const vert = [];
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
-    const u = i / (COLS - 1), v = j / (ROWS - 1);
+  for (let i = 0; i < COLS; i++) {
+    const c0 = vert[i], u = c0.u;
     // the side he pulls lets go first, the far side follows like a wave
     const p = clamp((fall * 1.5 - (1 - u) * 0.5));
     const drop = p * p * (1.6 - 0.6 * p);
-    const restTop = box.y + box.h * 0.26 * Math.abs(2 * u - 1) ** 4 + Math.sin(u * 19) * box.h * 0.035;
-    const heap = box.h * (0.17 + 0.09 * Math.sin(u * 13 + 1) + 0.05 * Math.sin(u * 29)); // the pile is lumpy
+    const restTop = box.y + box.h * 0.26 * c0.edge + c0.wave * box.h;
+    const heap = box.h * c0.heap; // the pile is lumpy
     const top = mix(restTop, floor - heap, drop);
     const loose = 1 - (floor - top) / (floor - restTop); // how much cloth has nowhere to go but into folds
-    let x = box.x + u * box.w + (u - 0.5) * v * H * 0.08;
-    let y = mix(top, floor + (j === ROWS - 1 ? Math.sin(u * 31) * 1.3 : 0), v);
-    // hanging folds run down it; fallen cloth buckles into rolls across it and spreads out at the foot
-    const roll = v * Math.PI * 7 + u * 9 + Math.sin(u * 7) * 2;
-    y += Math.sin(roll) * loose * H * 0.045 * Math.sin(v * Math.PI);
-    x += Math.sin(roll * 0.8 + 1.7) * loose * H * 0.075 + (u - 0.5) * loose * v * H * 0.2 + Math.sin(u * 40) * loose * H * 0.015;
-    // wind on the road
-    x -= wind * v * v * H * 0.12 - Math.sin(t * 17 + u * 9) * wind * v * H * 0.03;
-    y += Math.sin(t * 23 + u * 13) * wind * v * H * 0.022;
-    if (fist) {
-      // the corner stays in his fingers, the cloth beside it hangs from them
-      const hold = grab * clamp((u - 0.72) / 0.28) ** 2 * (1 - v) ** 1.5;
-      x = mix(x, fist.x, hold); y = mix(y, fist.y, hold);
-      // then he scoops the heap up into a bundle that swings from his hand
-      const g = soft(clamp(gather * 1.6 - (1 - u) * 0.6));
-      const bx = fist.x + Math.sin(roll) * H * 0.09 + (u - 0.6) * H * 0.16;
-      const by = fist.y + v * H * 0.34 + Math.sin(roll * 1.3) * H * 0.05;
-      x = mix(x, bx, g); y = mix(y, by, g) - Math.sin(g * Math.PI) * H * 0.06;
+    const wx = wind ? Math.sin(t * 17 + u * 9) * wind * H * 0.03 : 0, wy = wind ? Math.sin(t * 23 + u * 13) * wind * H * 0.022 : 0;
+    const g = fist ? soft(clamp(gather * 1.6 - (1 - u) * 0.6)) : 0, lift = g ? Math.sin(g * Math.PI) * H * 0.06 : 0;
+    for (let j = 0; j < ROWS; j++) {
+      const q = vert[j * COLS + i], v = q.v;
+      let x = box.x + u * box.w + (u - 0.5) * v * H * 0.08;
+      let y = mix(top, floor + (j === ROWS - 1 ? q.foot : 0), v);
+      // hanging folds run down it; fallen cloth buckles into rolls across it and spreads out at the foot
+      y += q.ry * loose * H;
+      x += q.rx * loose * H;
+      // wind on the road
+      if (wind) { x -= wind * v * v * H * 0.12 - wx * v; y += wy * v; }
+      if (fist) {
+        // the corner stays in his fingers, the cloth beside it hangs from them
+        const hold = grab * q.hold;
+        x = mix(x, fist.x, hold); y = mix(y, fist.y, hold);
+        // then he scoops the heap up into a bundle that swings from his hand
+        x = mix(x, fist.x + q.bx * H, g); y = mix(y, fist.y + q.by * H, g) - lift;
+      }
+      q.x = x; q.y = y; q.loose = loose;
     }
-    vert.push({ x, y, roll, loose, u, v });
   }
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -49,12 +61,10 @@ export function drape(ctx, box, H, { t, fall = 0, gather = 0, grab = 0, fist, wi
   for (let j = 0; j < ROWS - 1; j++) for (let i = 0; i < COLS - 1; i++) {
     const a = vert[j * COLS + i], b = vert[j * COLS + i + 1], c = vert[(j + 1) * COLS + i + 1], d = vert[(j + 1) * COLS + i];
     // satin light: soft standing folds while it hangs, bright ridges and deep creases once it has bunched up
-    const hang = Math.sin(a.u * 34) * 0.6 + Math.sin(a.u * 15 + 2) * 0.4;
-    const ridge = Math.cos(a.roll), sheen = Math.max(0, Math.sin(a.u * 6 + a.v * 3 - 1)) ** 6;
-    const light = clamp((42 + hang * 13 * (1 - a.loose * 0.6) + ridge * a.loose * 19 + sheen * 14 - a.v * 8) / 100, 0.14, 0.68) * 100;
-    ctx.fillStyle = ctx.strokeStyle = `hsl(353 76% ${light}%)`;
+    const light = clamp((42 + a.hang * 13 * (1 - a.loose * 0.6) + a.ridge * a.loose * 19 + a.sheen * 14 - a.v * 8) / 100, 0.14, 0.68) * 100;
+    ctx.fillStyle = ctx.strokeStyle = SHADES[Math.round(light * 10)];
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
-    ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
+    ctx.fill(); if (!i && !j) ctx.shadowColor = "transparent"; ctx.stroke();
   }
   // gold border at the foot and along the edge that falls
   ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 1.5;

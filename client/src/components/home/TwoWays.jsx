@@ -5,6 +5,11 @@ import { carPhoto, cutoutOf, dailyRate } from "../../storefront/fleet.js";
 import { compareScene, splitScene } from "../../storefront/scenes.js";
 import { useScene } from "../../storefront/scenes.jsx";
 import { formatRupees } from "../../utils/format.js";
+import { cover, photo as photoUrl, screenSize } from "../../storefront/photos.js";
+
+const splitW = Math.min(screenSize.w, 1500), splitH = splitW * (innerWidth <= 820 ? 1.18 : 0.48);
+const SELF = photoUrl("drive-self", "", cover("drive-self", splitW * 0.75, splitH));
+const DRIVEN = photoUrl("be-driven", "", cover("be-driven", splitW, splitH));
 
 function Wheel() {
   return (
@@ -32,7 +37,7 @@ function SameCar({ cars }) {
       <div className="same-car">
         <div className="same-view">
           <div className={`same-stage${car && !cut ? " still" : ""}`} aria-hidden="true" ref={stage} />
-          {car && !cut && <img key={car._id} className="same-photo" src={carPhoto(car)} alt="" />}
+          {car && !cut && <img key={car._id} className="same-photo" src={carPhoto(car)} alt="" loading="lazy" decoding="async" />}
         </div>
         <h3 aria-live="polite">{car?.displayName}</h3>
         <div className="same-keys" role="group" aria-label="Choose a car to compare">
@@ -58,8 +63,8 @@ export default function TwoWays({ cars }) {
         <p>Drag the wheel to compare, then see what the same car costs each way.</p>
       </div>
       <div className="split" ref={split}>
-        <img src="/design/photos/drive-self.webp" alt="A man at the wheel of a car on an open road" width="1900" height="1267" loading="lazy" draggable="false" />
-        <img className="over" src="/design/photos/be-driven.webp" alt="A chauffeur opening the door of a black Mercedes for a passenger" width="1900" height="1268" loading="lazy" draggable="false" />
+        <img src={SELF} alt="A man at the wheel of a car on an open road" width="1900" height="1267" loading="lazy" decoding="async" draggable="false" />
+        <img className="over" src={DRIVEN} alt="A chauffeur opening the door of a black Mercedes for a passenger" width="1900" height="1268" loading="lazy" decoding="async" draggable="false" />
         <div className="cap cap-l"><h3>Be driven</h3><p>Sit back while a trained driver does the road.</p></div>
         <div className="cap cap-r"><h3>Drive yourself</h3><p>Take the keys and set your own pace.</p></div>
         <input type="range" id="splitRange" min="25" max="92" defaultValue="50" aria-label="Compare being driven with driving yourself" />

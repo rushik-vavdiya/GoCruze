@@ -4,7 +4,7 @@ import { capitalize, shownPlan } from "../components/cars/filterOptions.js";
 import { CONTACT } from "../config/app.js";
 import { useWishlist } from "../context/WishlistContext.js";
 import { formatRupees } from "../utils/format.js";
-import { TEL, carPhoto } from "./fleet.js";
+import { TEL, carPhotoSet } from "./fleet.js";
 import { LogoArt } from "./logo.jsx";
 
 export const Arrow = ({ back }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={back ? "m15 4-8 8 8 8" : "m9 4 8 8-8 8"} /></svg>;
@@ -40,13 +40,14 @@ function Prices({ car, drive }) {
   );
 }
 
+const CARD = "(max-width: 600px) 92vw, (max-width: 820px) 48vw, (max-width: 1240px) 34vw, 420px";
 // One car in a list. `drive` picks which price is shown, `query` carries the chosen dates to the car page.
 export function CarItem({ car, drive = "", query = "" }) {
   const away = car.availability && car.availability !== "available";
   return (
     <Link className="item" to={`/cars/${car._id}${query ? `?${query}` : ""}`}>
       <div className="ph-pic">
-        <img src={carPhoto(car)} alt={car.displayName} width="900" height="600" loading="lazy" />
+        <img {...carPhotoSet(car, CARD)} alt={car.displayName} width="900" height="600" loading="lazy" decoding="async" />
         {away && <span className="state off on-pic">{STATUS[car.availability] || STATUS.not_available}</span>}
       </div>
       <h3>{car.displayName}</h3>

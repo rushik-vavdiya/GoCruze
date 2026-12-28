@@ -1,6 +1,7 @@
+const RUPEES = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 export function formatRupees(paise) {
   const rupees = (paise || 0) / 100;
-  return "₹" + rupees.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  return "₹" + RUPEES.format(rupees);
 }
 
 export function lowestPlan(car) {

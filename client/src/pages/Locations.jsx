@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { plural, useFleet, useTitle } from "../storefront/fleet.js";
 import { PageHero } from "../storefront/scenes.jsx";
 import { Flow, LoadError, Pick, SearchBox } from "../storefront/ui.jsx";
+import { photo as photoUrl } from "../storefront/photos.js";
 
 const STEPS = [["Book online", "Pick the car, dates and a pickup time."], ["Visit the location", "Come to the pickup point you chose."], ["Collect the keys", "Show your licence and ID, pay at the counter and go."]];
 const spot = (l) => (l.coordinates?.length === 2 ? `${l.coordinates[1]},${l.coordinates[0]}` : encodeURIComponent(`${l.name}, ${l.address?.city || ""}`));
@@ -27,7 +28,7 @@ export default function Locations() {
 
   return (
     <>
-      <PageHero car="velar" beam photo="/design/photos/night-road.webp" at="50% 60%">
+      <PageHero car="velar" beam photo={photoUrl("night-road")} at="50% 60%">
         <h1>Find a pickup point near you</h1>
         <p className="lead">See every location, the cars waiting there, and get directions in one tap.</p>
         <SearchBox value={text} onChange={setText} onSubmit={() => points.current.scrollIntoView()} placeholder="City, area or state" label="Search locations" />

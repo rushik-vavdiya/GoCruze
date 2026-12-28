@@ -215,6 +215,8 @@
 .gc .lg-brake{fill:#ff2b2b;opacity:0;animation:gc-lg-brake 11s .9s linear infinite}
 .gc .lg-blink{fill:#ff9d00;opacity:0;animation:gc-lg-blink 11s .9s linear infinite}
 .gc .lg-word{font-weight:850;font-variation-settings:"wdth" 88;letter-spacing:-.035em;line-height:1;padding:.08em .04em 0 0;margin-left:-.02em;color:var(--word);background:linear-gradient(105deg,var(--word) 44%,var(--glint) 50%,var(--word) 56%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gc-lg-word 11s .9s ease-in-out infinite}
+/* paused while nothing on it changes (logo.jsx) and while it is out of sight */
+.gc :is(.lg.still,.top.tucked .lg,.rest .lg) :is(.lg-drive,.lg-beam,.lg-brake,.lg-blink,.lg-word){animation-play-state:paused}
 @supports not (offset-path:path("M0 0H1")){.gc .lg-drive{transform:translate(37px,34px) rotate(180deg);animation:none}}
 @keyframes gc-lg-road{from{stroke-dashoffset:100}}
 @keyframes gc-lg-show{from{opacity:0}}
@@ -257,7 +259,7 @@
   .gc .worlds i{inset:auto -18% 0;height:min(56%,112vw);-webkit-mask:linear-gradient(transparent,#000 34%);mask:linear-gradient(transparent,#000 34%)}
   .gc .worlds::after{background:linear-gradient(rgb(16 20 31/.5) 45%,transparent 75%)}
   .gc .points{--roadh:124px;padding-bottom:calc(124px + 44vw)}
-  .gc .points::before{background:linear-gradient(#070a12 calc(100% - 118vw),rgb(7 10 18/.3) calc(100% - 60vw),rgb(5 8 16/.35)),url(/design/photos/night-road.webp) 50% 100%/auto 118vw no-repeat,#070a12}
+  .gc .points::before{background:linear-gradient(#070a12 calc(100% - 118vw),rgb(7 10 18/.3) calc(100% - 60vw),rgb(5 8 16/.35)),var(--night-road) 50% 100%/auto 118vw no-repeat,#070a12}
 
   /* rows that slide sideways instead of stacking up */
   .gc .filters,.gc #fleet .car-grid,.gc .trip-cars{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}

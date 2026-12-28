@@ -9,10 +9,17 @@
 .gc{
   --amber:#ffb900;--ink:#16171b;--asphalt:#2a2c32;--paper:#fff;--fog:#f1f2f4;--mute:#5a5e68;--rule:#d9dbe0;--sign:#0b6b43;
   --display:"Anybody","Arial Black",sans-serif;--body:"Overpass","Segoe UI",sans-serif;
+  --night-road:url(/design/photos/night-road-2k.webp);--palace:url(/design/photos/palace-gold-2k.webp);
   --pad:clamp(1.1rem,3vw,3rem);--gut:max(var(--pad),calc((100vw - 1515px)/2));--gap:clamp(5rem,10vw,9rem)
 }
+.big-screen .gc{--night-road:url(/design/photos/night-road.webp?v=2);--palace:url(/design/photos/palace-gold.webp?v=2)} /* photos.js */
+.mid-night-road .gc{--night-road:url(/design/photos/night-road-m.webp)}
+.mid-palace .gc{--palace:url(/design/photos/palace-gold-m.webp)}
 html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-adjust:100%}
 .gc{font:400 1.0625rem/1.55 var(--body);color:var(--ink);background:var(--paper);overflow-x:clip}
+/* the page and the footer are drawn apart from the menu bar, so the moving logo never makes the browser go through the whole page.
+   Not on a car's own page: its calendar opens over the bar. */
+.gc main.own,.gc .foot{isolation:isolate}
 .gc a{color:inherit;text-decoration:underline}
 .gc h1,.gc h2,.gc h3{font-family:var(--display);line-height:1;text-wrap:balance}
 .gc h2{font-size:clamp(2rem,4.6vw,4.1rem);font-weight:800;font-stretch:96%;letter-spacing:-.02em;max-width:17ch}
@@ -88,7 +95,7 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 
 /* a car = body photo + two spinning wheel photos */
 .gc .car{position:absolute;left:0;bottom:0;width:var(--w,600px);will-change:transform}
-.gc .car .shell{position:relative;transform-origin:50% 90%}
+.gc .car .shell{position:relative;transform-origin:50% 90%;will-change:transform}
 .gc .car .shell>img{width:100%}
 .gc .car .wheel.wheel-spin{opacity:0}
 .gc .car .wheel{position:absolute;aspect-ratio:1;max-width:none;translate:-50% -50%;will-change:transform}
@@ -252,7 +259,7 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 
 /* ---------- pickup points: night gantry ---------- */
 .gc .points{--roadh:140px;position:relative;margin-top:var(--gap);height:clamp(760px,96vh,920px);overflow:clip;color:#fff;isolation:isolate;background:#070a12}
-.gc .points::before{content:"";position:absolute;inset:0 0 100px;z-index:-1;background:linear-gradient(rgb(5 8 16/.82),rgb(5 8 16/.25) 60%,rgb(5 8 16/.5)),url(/design/photos/night-road.webp) 50% 60%/cover}
+.gc .points::before{content:"";position:absolute;inset:0 0 100px;z-index:-1;background:linear-gradient(rgb(5 8 16/.82),rgb(5 8 16/.25) 60%,rgb(5 8 16/.5)),var(--night-road) 50% 60%/cover}
 .gc .points-copy{padding-top:clamp(4rem,8vh,6rem);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1rem 3rem}
 .gc .points-copy h2{max-width:none}
 .gc .points-copy p{font-size:1.15rem;max-width:26ch}
@@ -283,7 +290,7 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 .gc .convoy{margin-top:var(--gap)}
 .gc .convoy h2{max-width:18ch}
 .gc .con-stage{--roadh:220px;position:relative;isolation:isolate;height:clamp(560px,calc(220px + 34vw),1080px);overflow:clip;background:#ffbe48}
-.gc .palace{position:absolute;z-index:-1;inset:0 -40px calc(var(--roadh) - 6px);background:url(/design/photos/palace-gold.webp?v=2) 50% 100%/cover no-repeat;will-change:transform}
+.gc .palace{position:absolute;z-index:-1;inset:0 -40px calc(var(--roadh) - 6px);background:var(--palace) 50% 100%/cover no-repeat;will-change:transform}
 .gc .parade-line{position:absolute;inset:0;z-index:1}
 .gc .parade-line .car{--full:clamp(300px,30vw,590px);--w:calc(var(--full)*var(--k,1));bottom:112px}
 .gc .con-stage .road{z-index:0}
@@ -316,8 +323,16 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 @keyframes gc-pullin{from{transform:translateX(-130%)}}
 .gc .con-note{padding:1.2rem clamp(1.1rem,2.4vw,2.2rem) 1.5rem;color:var(--mute)}
 
+/* big photos further down load just before they are reached; engine.js adds "soon" */
+.gc :is(.con-stage,.sky):not(.soon) .palace,.gc .points:not(.soon)::before,.gc .night:not(.soon){background-image:none}
+.gc .trip:not(.soon) .worlds i{background-image:none!important}
+
 /* nothing animates off screen */
 .gc .rest .view img,.gc .rest .go,.gc .rest .bar-fill{animation-play-state:paused}
+/* scenes out of sight give back their graphics memory */
+.gc .rest :is(.car,.shell,.wheel,.layer,.lane,.kerb,.worlds i,.palace,.cab,.views,.heli,.rotor){will-change:auto}
+.gc .car .wheel.wheel-spin{will-change:auto}
+.gc .cab,.gc .views{will-change:transform}
 
 /* ---------- reviews: five photos, one opens at a time ---------- */
 .gc .reviews{padding-top:var(--gap)}
@@ -369,6 +384,7 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
 
 /* ---------- night drive ---------- */
 .gc .night{--roadh:120px;position:relative;isolation:isolate;background:linear-gradient(#0a1122 30%,rgb(10 17 34/.55) 70%,rgb(10 17 34/.2)),#0a1122 url(/design/photos/city-night.webp) 50% 100%/cover;color:#fff;padding:var(--gap) 0 0;height:clamp(680px,100svh,900px);overflow:clip}
+.mid-city-night .gc .night.soon{background-image:linear-gradient(#0a1122 30%,rgb(10 17 34/.55) 70%,rgb(10 17 34/.2)),url(/design/photos/city-night-m.webp)}
 .gc .night h2{max-width:none;text-align:center;font-size:min(5.7vw,6.6rem);font-weight:850;white-space:nowrap}
 .gc .beamtext{position:relative}
 .gc .beamtext span{display:block}
@@ -424,6 +440,16 @@ html:has(.gc){scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-a
   .gc .trip-card{grid-template-columns:1fr}
   .gc .trip-what{padding:.3rem 0 0}
   .gc .same{grid-template-columns:1fr 1fr}.gc .same-car{grid-column:1/-1;order:-1}.gc .same-stage{height:clamp(150px,30vw,262px)}
+}
+/* one-row dash on narrow screens: tighten it so the car name never runs under the speed */
+@media(min-width:821px) and (max-width:1100px){
+  .gc .dash{gap:.9rem}
+  .gc .keys{gap:.3rem}
+  .gc .keys button{width:58px;height:48px;padding:0 4px}
+  .gc .now b,.gc .now span{white-space:normal;text-wrap:balance}
+  .gc .now b{font-size:1rem}.gc .now span{font-size:.9rem}
+  .gc .speed{flex:none;gap:.25rem}.gc .speed b{font-size:1.8rem}.gc .speed span{font-size:.9rem}
+  .gc .pedal{flex:none;padding-inline:1rem}
 }
 @media(max-width:820px){
   .gc .top{inset:8px 0 auto}

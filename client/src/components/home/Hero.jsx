@@ -19,7 +19,31 @@ export default function Hero({ user, cars, ready }) {
   const car = carFor(cars, key);
 
   useEffect(() => { scene.current?.choose(key); }, [key, scene]);
+  // the next car is fetched before it drives in
+  useEffect(() => {
+    const t = setTimeout(() => { const all = keysNow.current; scene.current?.warm(all[(all.indexOf(key) + 1) % all.length]); }, 4000);
+    return () => clearTimeout(t);
+  }, [key, scene]);
   useEffect(() => { if (!keysNow.current.includes(key)) setKey(keysNow.current[0]); }, [cars, key]);
+
+  // while the dash is in the bottom corner of the screen, the chat button would cover the car's price
+  useEffect(() => {
+    const dash = el.current.querySelector(".dash");
+    const check = () => {
+      const box = dash.getBoundingClientRect();
+      document.documentElement.classList.toggle("dash-at-chat", box.top < window.innerHeight && box.bottom > window.innerHeight - 76);
+    };
+    const size = new ResizeObserver(check);
+    size.observe(el.current);
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      size.disconnect();
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      document.documentElement.classList.remove("dash-at-chat");
+    };
+  }, [el]);
 
   const press = (on) => { scene.current?.press(on); setDown(on); };
 
@@ -38,7 +62,7 @@ export default function Hero({ user, cars, ready }) {
       </div>
       <div className="dash">
         <div className="keys" role="group" aria-label="Choose the car on the road">
-          {keys.map((k) => <button type="button" key={k} aria-label={CARS[k].name} aria-pressed={k === key} onClick={() => { scene.current?.touch(); setKey(k); }}><img src={carImg(k)} alt="" /></button>)}
+          {keys.map((k) => <button type="button" key={k} aria-label={CARS[k].name} aria-pressed={k === key} onPointerEnter={() => scene.current?.warm(k)} onClick={() => { scene.current?.touch(); setKey(k); }}><img src={carImg(k)} alt="" decoding="async" fetchPriority={k === "mini" ? "high" : "low"} /></button>)}
         </div>
         <Link className="now" to={car ? `/cars/${car._id}` : `/cars?search=${slugOf(CARS[key].name).split("-")[0]}`}><b>{car?.displayName || CARS[key].name}</b><span>{car ? `${shortPrice(car)}, ${plural(car.seats, "seat")}` : "\u00a0"}</span></Link>
         <div className="speed" aria-hidden="true"><b>0</b><span>km/h</span></div>
