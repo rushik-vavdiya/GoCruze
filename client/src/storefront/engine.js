@@ -239,13 +239,17 @@ export function whenNear(el, fn) {
   return () => { list.delete(fn); if (!list.size && waiting.get(el) === list) { waiting.delete(el); if (!jobs.has(el)) ahead.unobserve(el); } };
 }
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 200));
+let lastScroll = 0;
+window.addEventListener("scroll", () => { lastScroll = Date.now(); }, { passive: true });
 const spare = () => setTimeout(function next() {
   if (document.documentElement.classList.contains("gc-intro")) return setTimeout(next, 800);
+  // Wait until scrolling stops, so warming the next scene does not hitch the page.
+  if (Date.now() - lastScroll < 240) return setTimeout(next, 240);
   idle(() => {
     const el = [...jobs.keys(), ...waiting.keys()].find((e) => !reached.has(e) && e.getClientRects().length);
     if (!el) return;
     soon(el);
-    setTimeout(next, 700);
+    setTimeout(next, 900);
   });
 }, 3000);
 if (!navigator.connection?.saveData) document.readyState === "complete" ? spare() : window.addEventListener("load", spare, { once: true });

@@ -2,7 +2,7 @@ import axios, { getAdapter } from "axios";
 
 // Public lists are reused for a short time, and identical requests made together
 // share one network call. Changes made through the API clear this saved data.
-const CACHE_TIME = 2 * 60 * 1000;
+const CACHE_TIME = 5 * 60 * 1000;
 // Public data is also kept in this browser. On the next visit it shows at once,
 // then refreshes quietly in the background (stale-while-revalidate).
 const STORE_KEY = "gc-public-cache-v1";
@@ -49,6 +49,23 @@ const copyResponse = (response) => ({
   data: typeof structuredClone === "function" ? structuredClone(response.data) : response.data,
 });
 
+// The HTML starts these calls before React boots. Use that answer when the URL matches.
+async function takePrefetch(config) {
+  const bag = typeof window !== "undefined" && window.__gcPrefetch;
+  if (!bag) return null;
+  const uri = axios.getUri(config).replace(/^https?:\/\/[^/]+/, "");
+  const wait = bag[uri] || bag[uri.replace(/\?.*$/, "") + (config.params ? "?" + new URLSearchParams(config.params).toString() : "")];
+  if (!wait) return null;
+  Object.keys(bag).forEach((key) => { if (bag[key] === wait) delete bag[key]; });
+  try {
+    const early = await wait;
+    if (!early || early.status !== 200) return null;
+    return { data: early.data, status: early.status, statusText: early.statusText || "OK", headers: {}, config, request: {} };
+  } catch {
+    return null;
+  }
+}
+
 async function cachedAdapter(config) {
   const method = (config.method || "get").toLowerCase();
 
@@ -84,7 +101,8 @@ async function cachedAdapter(config) {
   if (pendingRequests.has(key)) return copyResponse(await pendingRequests.get(key));
 
   const startedAt = cacheVersion;
-  const request = defaultAdapter(config)
+  const request = takePrefetch(config)
+    .then((early) => early || defaultAdapter(config))
     .then((response) => {
       if (startedAt === cacheVersion && response.status === 200) {
         cachedResponses.set(key, { response, expires: Date.now() + CACHE_TIME });
@@ -191,6 +209,11 @@ export const refreshSession = () => {
 // Add "Authorization: Bearer <token>" to every request
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  // Public lists do not need the login cookie, so the browser can reuse a plain GET.
+  const url = config.url || "";
+  if ((config.method || "get").toLowerCase() === "get" && publicData.test(url) && !url.startsWith("/reviews")) {
+    config.withCredentials = false;
+  }
   return config;
 });
 
@@ -225,4 +248,6 @@ api.interceptors.response.use(
 );
 
 // Wake the API as soon as the site opens, so the first real request is not slow
-if (typeof window !== "undefined") fetch("/api/v1/health", { cache: "no-store" }).catch(() => {});
+if (typeof window !== "undefined" && !window.__gcPrefetch?.["/api/v1/health"]) {
+  fetch("/api/v1/health", { cache: "no-store" }).catch(() => {});
+}

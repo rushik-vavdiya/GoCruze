@@ -31,7 +31,7 @@ export function useTitle(title) {
 /* ---------- Cars, types and pickup points, shared by every page ---------- */
 let kept = null; // the last answer, so moving between pages shows cars at once while a fresh copy loads
 let loading = null; // one request shared by the menu and the page
-const fetchFleet = () => (loading ||= Promise.all([carApi.getCars({ status: "available", all: true }), carApi.getCategories({ all: true }), locationApi.getLocations({ all: true })])
+const fetchFleet = () => (loading ||= Promise.all([carApi.getCars({ status: "available", all: true, view: "store" }), carApi.getCategories({ all: true }), locationApi.getLocations({ all: true })])
   .then(([cars, types, places]) => (kept = { cars: cars.items, categories: types.items.filter((c) => c.active !== false), locations: places.items.filter((l) => l.active !== false) }))
   .finally(() => { loading = null; }));
 // The front page and the menu always need the cars, so they are asked for while the page is still being built

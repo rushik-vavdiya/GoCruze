@@ -13,6 +13,8 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Overpass:wght@400..800&display=swap" />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://res.cloudinary.com" />
+    <link rel="preload" as="image" href="/design/cars/mini.webp?v=20" fetchpriority="high" />
+    <link rel="preload" as="image" href="/design/photos/asphalt.webp" />
     <link
       href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Overpass:wght@400..800&display=swap"
       rel="stylesheet"
@@ -23,6 +25,29 @@
       <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Overpass:wght@400..800&display=swap" rel="stylesheet" />
     </noscript>
     <title>%VITE_APP_NAME%</title>
+    <script>
+      // Start the public lists while the page scripts are still downloading, so cars show sooner.
+      (function () {
+        var path = location.pathname;
+        if (path.indexOf("/admin") === 0 || path.indexOf("/driver") === 0) return;
+        var boot = (window.__gcPrefetch = {});
+        var grab = function (url) {
+          boot[url] = fetch(url, { credentials: "omit" }).then(function (res) {
+            return res.json().then(function (data) {
+              return { data: data, status: res.status, statusText: res.statusText };
+            });
+          });
+        };
+        grab("/api/v1/health");
+        grab("/api/v1/cars?status=available&all=true&view=store");
+        grab("/api/v1/categories");
+        grab("/api/v1/locations?all=true");
+        if (path === "/" || path === "") {
+          grab("/api/v1/pages/convoy");
+          grab("/api/v1/reviews?limit=100");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
