@@ -18,13 +18,8 @@ const rank = (c) => (ORDER.indexOf(c.slug) + 1 || 99);
 function CarMenu({ open, warm }) {
   const { cars, categories } = useFleet();
   const [pics, setPics] = useState(false);
-  // The photos wait until the menu is about to open, or until the page has settled
+  // The photos wait until the menu is about to open
   useEffect(() => { if (open || warm) setPics(true); }, [open, warm]);
-  useEffect(() => {
-    if (pics) return;
-    const t = setTimeout(() => setPics(true), 9000);
-    return () => clearTimeout(t);
-  }, [pics]);
   const types = categories.map((c) => ({ ...c, list: carsOfType(cars, c) })).filter((c) => c.list.length).sort((a, b) => rank(a) - rank(b)).slice(0, 7);
   return (
     <div className={`car-menu${open ? " open" : ""}`} id="carMenu">

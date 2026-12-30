@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CARS, carImg } from "../../storefront/engine.js";
+import { CARS, carThumb } from "../../storefront/engine.js";
 import { carFor, plural, shortPrice, slugOf } from "../../storefront/fleet.js";
 import { heroScene } from "../../storefront/scenes.js";
 import { DrawnScene, useScene } from "../../storefront/scenes.jsx";
@@ -62,7 +62,7 @@ export default function Hero({ user, cars, ready }) {
       </div>
       <div className="dash">
         <div className="keys" role="group" aria-label="Choose the car on the road">
-          {keys.map((k) => <button type="button" key={k} aria-label={CARS[k].name} aria-pressed={k === key} onPointerEnter={() => scene.current?.warm(k)} onClick={() => { scene.current?.touch(); setKey(k); }}><img src={carImg(k)} alt="" decoding="async" fetchPriority={k === "mini" ? "high" : "low"} /></button>)}
+          {keys.map((k) => <button type="button" key={k} aria-label={CARS[k].name} aria-pressed={k === key} onPointerEnter={() => scene.current?.warm(k)} onClick={() => { scene.current?.touch(); setKey(k); }}><img src={carThumb(k)} alt="" decoding="async" fetchPriority="low" /></button>)}
         </div>
         <Link className="now" to={car ? `/cars/${car._id}` : `/cars?search=${slugOf(CARS[key].name).split("-")[0]}`}><b>{car?.displayName || CARS[key].name}</b><span>{car ? `${shortPrice(car)}, ${plural(car.seats, "seat")}` : "\u00a0"}</span></Link>
         <div className="speed" aria-hidden="true"><b>0</b><span>km/h</span></div>

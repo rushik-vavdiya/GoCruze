@@ -43,6 +43,9 @@ async function readPhoto(file) {
   return canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
 }
 
+// The button only brings its own few letters, so the panel's font is fetched when someone heads for it
+const loadFont = () => { document.fonts?.load("400 15px Inter"); };
+
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([HELLO]);
@@ -189,7 +192,7 @@ export default function Chatbot() {
   return (
     <div className={path.startsWith("/cars/") ? "chatbot chatbot-up" : "chatbot"}>
       {!open && (
-        <button type="button" className="chatbot-open" onClick={() => setOpen(true)}>
+        <button type="button" className="chatbot-open" onPointerEnter={loadFont} onFocus={loadFont} onClick={() => setOpen(true)}>
           <MessageCircle size={20} aria-hidden="true" /> Chat with us
         </button>
       )}

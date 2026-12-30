@@ -56,7 +56,9 @@ async function takePrefetch(config) {
   const uri = axios.getUri(config).replace(/^https?:\/\/[^/]+/, "");
   const wait = bag[uri] || bag[uri.replace(/\?.*$/, "") + (config.params ? "?" + new URLSearchParams(config.params).toString() : "")];
   if (!wait) return null;
+  const fresh = Date.now() - wait.at < CACHE_TIME;
   Object.keys(bag).forEach((key) => { if (bag[key] === wait) delete bag[key]; });
+  if (!fresh) return null;
   try {
     const early = await wait;
     if (!early || early.status !== 200) return null;
@@ -78,6 +80,7 @@ async function cachedAdapter(config) {
         cachedResponses.clear();
         pendingRequests.clear();
         clearStore();
+        if (window.__gcPrefetch) window.__gcPrefetch = {};
       }
     }
   }

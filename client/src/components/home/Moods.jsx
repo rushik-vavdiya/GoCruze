@@ -19,11 +19,11 @@ const CABIN = photoUrl("cabin-day", "", Math.min(screenSize.w, 1500) * (innerWid
 // The view from the driver's seat. Each road comes with cars that suit it.
 export default function Moods({ cars }) {
   const [i, setI] = useState(0);
-  const [el, scene] = useScene((root) => cabinScene(root, () => setI((n) => (n + 1) % MOODS.length)));
+  const [el, scene, on] = useScene((root) => cabinScene(root, () => setI((n) => (n + 1) % MOODS.length)), true);
   const [photo, name, line, hz, vx, slugs] = MOODS[i];
   const suited = slugs.map((s) => bySlug(cars, s)).filter(Boolean);
 
-  useEffect(() => { scene.current?.look(photo, hz, vx); }, [photo, hz, vx, scene]);
+  useEffect(() => { scene.current?.look(photo, hz, vx); }, [photo, hz, vx, scene, on]);
   // the next road is fetched while this one is being driven
   useEffect(() => {
     const t = setTimeout(() => { if (el.current?.classList.contains("soon") && !el.current.classList.contains("rest")) scene.current?.warm(MOODS[(i + 1) % MOODS.length][0]); }, 3000);

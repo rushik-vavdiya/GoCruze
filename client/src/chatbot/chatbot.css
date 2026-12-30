@@ -5,7 +5,7 @@
 .chatbot button:disabled { opacity: .35; cursor: default; }
 
 .chatbot-open { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 40px; padding: 13px 20px; background: #ffb900; color: #16171b; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
-.chatbot button.chatbot-open { font-weight: 800; }
+.chatbot button.chatbot-open { font-weight: 800; font-family: "Inter Label", var(--font-sans); }
 
 .chatbot-box { display: flex; flex-direction: column; width: min(390px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 100px)); background: #fff; border: 1px solid #e6e7ea; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgb(0 0 0 / .25); animation: chatbot-in .22s ease-out; }
 

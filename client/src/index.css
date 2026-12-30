@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/fonts.css";
 
 /* Design tokens. Change fonts or motion here, the whole site follows. */
 @theme {

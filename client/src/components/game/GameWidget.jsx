@@ -70,7 +70,7 @@ export default function GameWidget() {
         <span className="grid size-8 place-items-center rounded-full bg-amber-400 text-stone-900 transition-transform duration-300 group-hover:rotate-12">
           {open ? <X className="size-4" aria-hidden="true" /> : <Gamepad2 className="size-4" aria-hidden="true" />}
         </span>
-        <span className="hidden sm:inline">{open ? "Close game" : "Play game"}</span>
+        <span className="hidden sm:inline" style={open ? undefined : { fontFamily: '"Inter Label", var(--font-sans)' }}>{open ? "Close game" : "Play game"}</span>
       </button>
     </div>
   );

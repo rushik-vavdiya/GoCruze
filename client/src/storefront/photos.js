@@ -2,6 +2,8 @@
 // name-m.webp is 1400px wide and is used only where the photo is drawn no wider than that on this screen.
 // Sharper screens (2K, 4K, Retina) get the full photo.
 const COPIES = ["india-gate", "drive-coast", "drive-hills", "drive-highway", "road-hills", "road-coast", "road-lake", "palace-gold", "night-road", "heli-lawn"];
+// Raise the number when a -2k copy is replaced, so browsers fetch the new one
+const COPY_V = { "drive-coast": "?v=3", "india-gate": "?v=3", "road-hills": "?v=3", "drive-hills": "?v=3" };
 // width / height of the photos that have a name-m.webp copy
 const SHAPE = {
   "india-gate": 1.5, "drive-coast": 1.5, "drive-hills": 1.68, "drive-highway": 1.5, "road-hills": 1.5, "road-coast": 1.5, "road-lake": 1.5,
@@ -31,5 +33,5 @@ html.toggle("mid-city-night", fits("city-night", cover("city-night", W, Math.min
 // need: how many screen pixels wide the photo is drawn (see cover)
 export const photo = (name, version = "?v=2", need) => {
   if (fits(name, need ?? cover(name, W, H))) return `/design/photos/${name}-m.webp`;
-  return `/design/photos/${name}${COPIES.includes(name) && !big ? "-2k.webp" : `.webp${version}`}`;
+  return `/design/photos/${name}${COPIES.includes(name) && !big ? `-2k.webp${COPY_V[name] || ""}` : `.webp${version}`}`;
 };
