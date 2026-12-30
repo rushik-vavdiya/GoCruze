@@ -42,19 +42,28 @@ export async function list(user, query) {
 
   const sort = readSort(query, ["createdAt", "rating", "status"]);
 
-  const [items, total, [summary]] = await Promise.all([
-    Review.find(filter)
-      .populate(userFields)
-      .sort(sort)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
-    Review.countDocuments(filter),
+  const find = Review.find(filter)
+    .populate(isAdmin(user) ? userFields : { path: "userId", select: "name" })
+    .sort(sort)
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .lean();
+  // The website only shows the words, the stars, the name and the date
+  if (!isAdmin(user)) {
+    find.select("userId rating comment createdAt");
+  }
+
+  // With no search and only published reviews, the summary below already has the total
+  const plain = filter.status === "published" && !search;
+  const [items, counted, [summary]] = await Promise.all([
+    find,
+    plain ? null : Review.countDocuments(filter),
     Review.aggregate([
       { $match: { status: "published" } },
       { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
     ]),
   ]);
+  const total = plain ? summary?.count || 0 : counted;
 
   return {
     items,

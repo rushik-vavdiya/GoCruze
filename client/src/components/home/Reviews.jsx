@@ -23,7 +23,7 @@ export default function Reviews() {
   const [data, setData] = useState(null);
   const [on, setOn] = useState(0);
   const [mine, setMine] = useState(false); // the visitor picked one, so the panels stop turning by themselves
-  const [el] = useScene((root) => ({ stop: run(root) }));
+  const [el] = useScene((root) => ({ stop: run(root) }), true);
   const load = useCallback(() => { reviewApi.getReviews({ limit: 100 }).then(setData).catch(() => setData({ items: [] })); }, []);
   useEffect(load, [load]);
 

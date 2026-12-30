@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.js";
 import FaqTeaser from "../components/home/FaqTeaser.jsx";
@@ -38,25 +38,49 @@ function Convoy({ fleet }) {
   );
 }
 
+// The first visit draws the top of the page first and adds the sections below one at a time, so the first picture
+// does not wait for all of them. Later visits, reloads and links to a section get the whole page at once,
+// because the browser then has a scroll position to go back to.
+let whole = false;
+const wantsAll = () => whole || !!location.hash || performance.getEntriesByType("navigation")[0]?.type !== "navigate";
+function useParts(total) {
+  const [n, setN] = useState(() => (wantsAll() ? total : 1));
+  useEffect(() => {
+    if (n >= total) { whole = true; return; }
+    let timer = 0, frame = 0;
+    const next = () => { timer = setTimeout(() => setN(n + 1), 0); };
+    // after the browser has drawn what is there; a tab in the background draws nothing, so it does not wait
+    if (document.hidden) next(); else frame = requestAnimationFrame(next);
+    return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [n, total]);
+  return n;
+}
+
 // Public front page, built from the sections in components/home.
 export default function Home() {
   const { user } = useAuth();
   const fleet = useFleet(), { cars, categories, locations, ready } = fleet;
   useTitle("Self-drive and chauffeur car rental");
+  const parts = [
+    <Fleet key="fleet" {...fleet} cars={cars} categories={categories} />,
+    <ThreeSteps key="steps" />,
+    <Moods key="moods" cars={cars} />,
+    <TwoWays key="ways" cars={cars} />,
+    <PickupPoints key="points" cars={cars} locations={locations} />,
+    <dl key="facts" className="facts wrap">{FACTS.map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>,
+    <Convoy key="convoy" fleet={cars} />,
+    <Reviews key="reviews" />,
+    <FaqTeaser key="faq" />,
+    <NightCall key="night" />,
+  ];
+  const n = useParts(parts.length + 1);
   return (
     <>
       <Hero user={user} cars={cars} ready={ready} />
       <SearchForm locations={locations} />
-      <Fleet {...fleet} cars={cars} categories={categories} />
-      <ThreeSteps />
-      <Moods cars={cars} />
-      <TwoWays cars={cars} />
-      <PickupPoints cars={cars} locations={locations} />
-      <dl className="facts wrap">{FACTS.map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
-      <Convoy fleet={cars} />
-      <Reviews />
-      <FaqTeaser />
-      <NightCall />
+      {parts.slice(0, n - 1)}
+      {/* keeps the footer away until the sections are in */}
+      {n <= parts.length && <div aria-hidden="true" style={{ height: "500vh" }} />}
     </>
   );
 }

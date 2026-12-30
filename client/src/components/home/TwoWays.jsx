@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { carImg } from "../../storefront/engine.js";
+import { carThumb } from "../../storefront/engine.js";
 import { carPhoto, cutoutOf, dailyRate } from "../../storefront/fleet.js";
 import { compareScene, splitScene } from "../../storefront/scenes.js";
 import { useScene } from "../../storefront/scenes.jsx";
@@ -26,8 +26,8 @@ function SameCar({ cars }) {
   const list = cars.filter((c) => dailyRate(c, "self") && dailyRate(c, "driver")).sort((a, b) => Number(!cutoutOf(a.displayName)) - Number(!cutoutOf(b.displayName)));
   const [pick, setPick] = useState("");
   const car = list.find((c) => c._id === pick) || list[0], cut = car && cutoutOf(car.displayName);
-  const [stage, scene] = useScene(compareScene);
-  useEffect(() => { if (cut) scene.current?.show(cut); }, [cut, scene]);
+  const [stage, scene, on] = useScene(compareScene, true);
+  useEffect(() => { if (cut) scene.current?.show(cut); }, [cut, scene, on]);
 
   return (
     <div className="same" style={car ? undefined : { visibility: "hidden" }}>
@@ -43,7 +43,7 @@ function SameCar({ cars }) {
         <div className="same-keys" role="group" aria-label="Choose a car to compare">
           {list.map((c) => {
             const k = cutoutOf(c.displayName);
-            return <button type="button" key={c._id} aria-label={c.displayName} title={c.displayName} aria-pressed={c === car} onClick={() => setPick(c._id)}><img className={k ? undefined : "photo"} src={k ? carImg(k) : carPhoto(c, 200)} alt="" loading="lazy" /></button>;
+            return <button type="button" key={c._id} aria-label={c.displayName} title={c.displayName} aria-pressed={c === car} onClick={() => setPick(c._id)}><img className={k ? undefined : "photo"} src={k ? carThumb(k) : carPhoto(c, 200)} alt="" loading="lazy" /></button>;
           })}
         </div>
       </div>
@@ -55,7 +55,7 @@ function SameCar({ cars }) {
 }
 
 export default function TwoWays({ cars }) {
-  const [split] = useScene(splitScene);
+  const [split] = useScene(splitScene, true);
   return (
     <section className="ways wrap">
       <div className="head">

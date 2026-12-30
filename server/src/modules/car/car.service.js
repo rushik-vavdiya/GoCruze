@@ -91,15 +91,27 @@ export async function list(query) {
     "seats",
     "status",
   ]);
-  return pageOfQuery(Car, filter, query, {
+  const store = query.view === "store";
+  const result = await pageOfQuery(Car, filter, query, {
     sort,
     lean: true,
-    select: "-documentIds -__v",
+    select: store
+      ? "displayName make model year seats fuel transmission plans images status availability categoryId locationId createdAt"
+      : "-documentIds -__v",
     populate: [
       { path: "categoryId", select: "name slug" },
       { path: "locationId", select: "name address" },
     ],
   });
+  if (!store) {
+    return result;
+  }
+  // Storefront cards only need the first photo. The car page still loads the full gallery.
+  result.items = result.items.map((car) => ({
+    ...car,
+    images: car.images?.[0] ? [{ url: car.images[0].url }] : [],
+  }));
+  return result;
 }
 
 export async function create(data, files = []) {

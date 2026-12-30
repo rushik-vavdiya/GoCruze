@@ -71,11 +71,13 @@ export async function pageOfQuery(
     find = find.lean();
   }
 
-  const [items, total] = await Promise.all([find, model.countDocuments(filter)]);
-
+  // Asking for every row already knows the total, so a second count query is skipped.
   if (wantsAll) {
-    return { items, total, page: 1, limit: total, pages: 1 };
+    const items = await find;
+    return { items, total: items.length, page: 1, limit: items.length, pages: 1 };
   }
+
+  const [items, total] = await Promise.all([find, model.countDocuments(filter)]);
 
   return {
     items,

@@ -1,18 +1,26 @@
 // React wrappers for the moving scenes. React draws the still parts once; scenes.js moves them through refs.
-import { memo, useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ART, CARS, LAMPS, calm, carImg, clamp, tiles, whenNear } from "./engine.js";
 import * as make from "./scenes.js";
 
 /* useScene(setup): runs setup(element) when the element is on the page and stops it when it leaves.
-   Returns [ref for the element, ref to the running scene]. */
-export function useScene(setup) {
-  const el = useRef(null), scene = useRef(null), start = useRef(setup);
+   near: wait with the setup until the element is about to be reached, for scenes further down a page.
+   Returns [ref for the element, ref to the running scene, true once it runs]. */
+export function useScene(setup, near = false) {
+  const el = useRef(null), scene = useRef(null), start = useRef(setup), [on, setOn] = useState(!near);
   start.current = setup;
+  useEffect(() => {
+    if (!near) return;
+    const box = el.current;
+    box.classList.add("rest"); // nothing in it moves yet
+    return whenNear(box, () => { box.classList.remove("rest"); setOn(true); });
+  }, [near]);
   useLayoutEffect(() => {
+    if (!on) return;
     const s = (scene.current = start.current(el.current));
     return () => { s.stop(); scene.current = null; };
-  }, []);
-  return [el, scene];
+  }, [on]);
+  return [el, scene, on];
 }
 
 function Layer({ kind, speed }) {
@@ -66,12 +74,12 @@ export function AuthScene({ car, progress, leaving, title, text }) {
 }
 
 export function RoadStrip({ car }) {
-  const [el] = useScene((root) => make.stripScene(root, car));
+  const [el] = useScene((root) => make.stripScene(root, car), true);
   return <div className="strip" aria-hidden="true" ref={el}><Road /></div>;
 }
 
 export function NightDrive({ children }) {
-  const [el] = useScene(make.nightScene), line = "Your next trip starts here";
+  const [el] = useScene(make.nightScene, true), line = "Your next trip starts here";
   return (
     <section className="night" ref={el}>
       <h2 className="beamtext"><span className="dim">{line}</span><span className="lit" aria-hidden="true">{line}</span></h2>
@@ -83,7 +91,7 @@ export function NightDrive({ children }) {
 }
 
 export function FootRoad({ children }) {
-  const [el] = useScene(make.footScene);
+  const [el] = useScene(make.footScene, true);
   return (
     <footer className="foot" id="foot" ref={el}>
       {children}
@@ -95,8 +103,8 @@ export function FootRoad({ children }) {
 
 /* The street in front of the palace. cars: keys of the cars in driving order. title: text in the sky, which makes it a full banner. */
 export function ConvoyRoad({ cars, stageRef, title }) {
-  const [el, ctrl] = useScene(make.convoyScene), order = cars.join();
-  useEffect(() => { if (order) ctrl.current?.summon(order.split(",")); }, [order, ctrl]);
+  const [el, ctrl, on] = useScene(make.convoyScene, !title), order = cars.join();
+  useEffect(() => { if (order) ctrl.current?.summon(order.split(",")); }, [order, ctrl, on]);
   return (
     <div className={`con-stage${title ? " full" : ""}`} ref={(n) => { el.current = n; if (stageRef) stageRef.current = n; }}>
       {title && <div className="wrap sky-copy">{title}</div>}

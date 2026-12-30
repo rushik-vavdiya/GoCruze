@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const TTL = 60 * 1000;
+const TTL = 3 * 60 * 1000;
 const cache = new Map();
 let version = 0;
 
@@ -15,7 +15,7 @@ function sendSaved(req, res, saved, state) {
   res.set({
     "X-Data-Cache": state,
     ETag: saved.etag,
-    "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+    "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
     "Content-Type": "application/json; charset=utf-8",
   });
   if (req.get("if-none-match") === saved.etag) {

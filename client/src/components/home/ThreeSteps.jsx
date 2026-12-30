@@ -13,7 +13,7 @@ const STEPS = [
 
 // Scrolling drives a car across the page and through three real places.
 export default function ThreeSteps() {
-  const [el] = useScene(tripScene);
+  const [el] = useScene(tripScene, true);
   return (
     <section className="trip" ref={el}>
       <div className="trip-pin">

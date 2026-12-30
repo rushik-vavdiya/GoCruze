@@ -1,7 +1,7 @@
-const RUPEES = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+let rupeeFormat; // slow to build, so it is made with the first price and not while the page starts
 export function formatRupees(paise) {
   const rupees = (paise || 0) / 100;
-  return "₹" + RUPEES.format(rupees);
+  return "₹" + (rupeeFormat ||= new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 })).format(rupees);
 }
 
 export function lowestPlan(car) {

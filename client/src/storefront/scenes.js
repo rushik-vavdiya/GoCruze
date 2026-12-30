@@ -1,6 +1,6 @@
 // What moves in each scene. Every function sets a scene up on real elements and returns { stop, ...actions }.
 // stop() removes the cars, listeners and timers it added, so leaving a page leaves nothing running.
-import { Car, TILE, calm, clamp, ease, isSeen, moveRoad, onSize, put, run, shift, toward, view, warmCar, whenNear } from "./engine.js";
+import { Car, TILE, calm, carImg, carMid, carReady, clamp, ease, isSeen, moveRoad, onSize, put, run, shift, toward, view, warmCar, whenNear } from "./engine.js";
 import { photo as photoUrl, screenSize } from "./photos.js";
 
 const $ = (s, r) => r.querySelector(s);
@@ -26,14 +26,20 @@ const driveOff = (cars, dt, push, speed = 0, edge = 80) => cars.filter((c) => {
 /* ---------- Home: the driving stage ---------- */
 export function heroScene(hero, onIdle) {
   const bin = later(), stage = $(".stage", hero), headline = $("h1", hero), kmh = $(".speed b", hero), layers = layersOf(hero);
-  let current, leaving = [], odo = 0, speed = calm ? 0 : 340, pressed = false, touched = false, homeX = 0, lastWd = 0, lastK = -1;
+  let alive = true, wanted = null, current, leaving = [], odo = 0, speed = calm ? 0 : 340, pressed = false, touched = false, homeX = 0, lastWd = 0, lastK = -1;
 
   function size() {
     const vw = view.w, base = vw < 820 ? vw * (vw < 600 ? 0.86 : 0.7) : Math.min(vw * 0.49, hero.offsetHeight * 0.92, 880);
     [current, ...leaving].filter(Boolean).forEach((c) => { c.el.style.setProperty("--w", base * c.c.size + "px"); c.measure(); });
     if (current) { homeX = parkAt(current); if (calm) current.place(homeX); }
   }
+  /* a new car waits until its photos are here, so it never drives in half drawn */
   function choose(key) {
+    wanted = key;
+    if (!current || calm || carReady(key)) { drive(key); return; }
+    warmCar(key).then(() => { if (alive && wanted === key) drive(key); });
+  }
+  function drive(key) {
     if (current?.key === key) return;
     const first = !current;
     if (current) { current.v = 200; leaving.push(current); }
@@ -62,7 +68,6 @@ export function heroScene(hero, onIdle) {
     const k = Math.round((speed / 1900) * 118);
     if (k !== lastK) kmh.textContent = lastK = k;
   }), onSize(size));
-  let alive = true;
   document.fonts?.ready.then(() => alive && size());
   /* the stage changes car by itself until the visitor takes over */
   const timer = calm ? 0 : setInterval(() => {
@@ -353,7 +358,9 @@ export function footScene(foot) {
   const bin = later(), road = $(".foot-road", foot);
   let traffic = [], turn = 0;
   bin.add(whenNear(foot, () => {
-    traffic = ["mini", "thar", "bmw", "swift", "nexon"].map((k) => new Car(k, road));
+    /* drawn 232 to 370px wide (see .foot-road .car), so the 700px photo is enough unless the screen is very sharp */
+    const mid = clamp(view.w * 0.22, 232, 370) * (devicePixelRatio || 1) <= 700;
+    traffic = ["mini", "thar", "bmw", "swift", "nexon"].map((k) => new Car(k, road, false, null, mid ? carMid(k) : carImg(k)));
     traffic.forEach((c) => c.width); // measured together, before any of them is moved
     traffic.forEach((c, i) => c.place(calm && !i ? view.w * 0.56 : -c.width * 1.3));
   }));

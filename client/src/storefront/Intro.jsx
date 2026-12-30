@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CARS, Car, calm, carImg, clamp, put } from "./engine.js";
+import { CARS, Car, calm, carThumb, clamp, put } from "./engine.js";
 import { LogoArt } from "./logo.jsx";
 import { drape, dust, trailerArt } from "./introFx.js";
 
@@ -81,7 +81,7 @@ export default function Intro() {
     const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
     const rig = $(".in-rig"), holder = $(".in-car"), mark = $(".in-mark"), load = $(".in-load"), canvas = $(".in-fx"), trailer = $(".in-trailer"), man = $(".in-man"), yes = $(".in-yes");
     const legs = $$(".in-leg"), shins = $$(".in-shin"), far = $(".in-arm.far"), near = $(".in-arm.near"), fores = new Map([far, near].map((el) => [el, el.querySelector(".in-fore")])), wheels = $$(".in-wheel");
-    const car = new Car(CAR, holder);
+    const car = new Car(CAR, holder, false, null, carThumb(CAR));
     const ctx = canvas.getContext("2d");
     let frame = 0, started = 0, size = null, rigX = null, gone = false, items = [], cover = null;
     const rest = () => items.forEach((it) => ["translate", "scale", "rotate"].forEach((k) => put(it.el, k, "")));
@@ -291,7 +291,7 @@ export default function Intro() {
     fit();
     draw(0);
     // start once the car's photos and the fonts are here, so nothing shows half drawn
-    const files = [carImg(CAR), ...CARS[CAR].w.map((_, i) => `/design/cars/${CAR}-w${i}.webp?v=2`)];
+    const files = [carThumb(CAR), ...CARS[CAR].w.map((_, i) => `/design/cars/${CAR}-w${i}.webp?v=2`)];
     const ready = Promise.all([document.fonts.ready, ...files.map((src) => new Promise((ok) => { const img = new Image(); img.onload = img.onerror = ok; img.src = src; }))]);
     Promise.race([ready, new Promise((ok) => setTimeout(ok, 1500))]).then(() => { if (!gone) { fit(); frame = requestAnimationFrame(tick); } });
 

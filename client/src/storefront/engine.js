@@ -52,6 +52,8 @@ export const CARS = {
   t12: { row: "force-traveller-12-seater", name: "Force Traveller 12-seater", w: [[82.24, 85.747, 12.212], [20.519, 85.286, 12.62]], size: 0.94, by: "58%", long: 1.08 },
 };
 export const carImg = (key) => `/design/cars/${key}.webp?v=20`; // raise v when the photos change, so browsers fetch the new ones
+export const carThumb = (key) => `/design/cars/${key}-s.webp?v=20`; // 320px wide, for buttons and the small car in the header
+export const carMid = (key) => `/design/cars/${key}-m.webp?v=20`; // 700px wide, only for the cars in the footer
 
 const make = (tag, className, parent, attrs = {}) => {
   const el = document.createElement(tag);
@@ -63,22 +65,27 @@ const make = (tag, className, parent, attrs = {}) => {
 
 const wheelImg = (key, i) => `/design/cars/${key}-w${i}.webp?v=2`, blurImg = (key, i) => `/design/cars/${key}-w${i}b.webp`;
 // Fetches and unpacks a car's photos ahead of time, so it does not stutter when it drives in
-const warmed = new Map();
+const warmed = new Map(), unpacked = new Set();
+export const carReady = (key) => unpacked.has(key);
+// Resolves once the photos can be drawn. A photo that fails or takes too long does not hold the car back.
 export function warmCar(key) {
-  if (warmed.has(key)) return;
-  const list = [carImg(key), ...CARS[key].w.flatMap((_, i) => [wheelImg(key, i), blurImg(key, i)])].map((src) => {
+  if (warmed.has(key)) return warmed.get(key).ready;
+  const waits = [], list = [carImg(key), ...CARS[key].w.flatMap((_, i) => [wheelImg(key, i), blurImg(key, i)])].map((src) => {
     const im = new Image();
     im.decoding = "async";
     im.src = src;
-    im.decode().catch(() => {});
+    waits.push(im.decode().catch(() => {}));
     return im;
   });
-  warmed.set(key, list);
+  const ready = Promise.race([Promise.all(waits), new Promise((ok) => setTimeout(ok, 4000))]).then(() => { unpacked.add(key); });
+  warmed.set(key, { list, ready });
+  return ready;
 }
 
 export class Car {
   // later: the photos are only fetched once the scene around the car comes near (see whenNear)
-  constructor(key, parent, beam, later) {
+  // body: a smaller photo of the car, where it is drawn small
+  constructor(key, parent, beam, later, body = carImg(key)) {
     const c = (this.c = CARS[key]);
     this.key = key;
     this.dist = 0;
@@ -97,7 +104,7 @@ export class Car {
       if (later) waiting.push([el, src]);
       return el;
     };
-    img("", carImg(key));
+    img("", body);
     c.w.forEach((w, i) => {
       const at = `left:${w[0]}%;top:${w[1]}%;width:${w[2]}%`;
       this.wheels.push(img("wheel", wheelImg(key, i), at));
@@ -238,17 +245,36 @@ export function whenNear(el, fn) {
   ahead.observe(el);
   return () => { list.delete(fn); if (!list.size && waiting.get(el) === list) { waiting.delete(el); if (!jobs.has(el)) ahead.unobserve(el); } };
 }
+/* Phones and slow connections do not fetch scenes nobody has scrolled towards. Once the visitor scrolls,
+   the next scene below is fetched whenever the page rests, so it is there before they reach it. */
+const net = navigator.connection;
+const light = innerWidth <= 820 || /2g|3g/.test(net?.effectiveType || "") || net?.downlink < 2;
+const AHEAD = 5; // screens
+const nextScene = () => {
+  const left = [...jobs.keys(), ...waiting.keys()].filter((e) => !reached.has(e) && e.getClientRects().length);
+  if (!light) return left[0];
+  let best = null, top = view.h * AHEAD;
+  for (const e of left) { const r = e.getBoundingClientRect(); if (r.bottom > 0 && r.top < top) { best = e; top = r.top; } }
+  return best;
+};
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 200));
-const spare = () => setTimeout(function next() {
-  if (document.documentElement.classList.contains("gc-intro")) return setTimeout(next, 800);
+let lastScroll = 0;
+let warming = false;
+function warmNext() {
+  if (document.documentElement.classList.contains("gc-intro")) return setTimeout(warmNext, 800);
+  // Wait until scrolling stops, so warming the next scene does not hitch the page.
+  if (Date.now() - lastScroll < 240) return setTimeout(warmNext, 240);
   idle(() => {
-    const el = [...jobs.keys(), ...waiting.keys()].find((e) => !reached.has(e) && e.getClientRects().length);
-    if (!el) return;
+    const el = nextScene();
+    if (!el) { warming = false; return; }
     soon(el);
-    setTimeout(next, 700);
+    setTimeout(warmNext, 900);
   });
-}, 3000);
-if (!navigator.connection?.saveData) document.readyState === "complete" ? spare() : window.addEventListener("load", spare, { once: true });
+}
+const spare = (wait) => { if (!warming) { warming = true; setTimeout(warmNext, wait); } };
+const saver = net?.saveData;
+window.addEventListener("scroll", () => { lastScroll = Date.now(); if (light && !saver && scrollY > 0) spare(240); }, { passive: true });
+if (!light && !saver) document.readyState === "complete" ? spare(3000) : window.addEventListener("load", () => spare(3000), { once: true });
 
 export const isSeen = (el) => seen.has(el);
 // How many scenes are running. Used to check that leaving a page stops its scenes.
